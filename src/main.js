@@ -71,7 +71,7 @@ const PATTERNS = {
   pebble: [0.03, 0.03, 0, 0, 0.25], vinylWood: [1.2, 1.2, 0, 0.16, 0.08], floorWhite: [1, 1, 0, 0.12, 0.02], greyWood: [1e4, 0.03, 0, 0.12, 0.06], terrTile: [0.4, 0.4, 0, 0.3, 0.1], desk: [1e4, 0.03, 0, 0.12, 0.08], tableTop: [1e4, 0.04, 0, 0.1, 0.08], curtain: [0.09, 0.09, 0, 0.35, 0.15], ceiling: [0.6, 0.6, 0, 0.22, 0.03], roofUnder: [0.28, 1e4, 0, 0.35, 0], washed: [0.025, 0.025, 0, 0, 0.3], blockWhite: [0.4, 0.2, 1, 0.12, 0.05], vinyl: [0.6, 1.2, 0, 0.3, 0.05], rubber: [0.5, 0.5, 0, 0.15, 0.06], stage: [2.4, 0.15, 1, 0.15, 0.15],
   paver: [0.22, 0.11, 1, 0.4, 0.4], pebbleWhite: [0.11, 0.09, 1, 0.6, 0.15], pebbleDark: [0.1, 0.08, 1, 0.6, 0.4], darkWood: [0.09, 1e4, 0, 0.15, 0.1], deck: [1e4, 0.15, 0, 0.45, 0.06], moon: [0.05, 0.05, 0, 0.2, 0.02], rock: [0.07, 0.03, 1, 0, 0.45], blueMetal: [1e4, 0.22, 0, 0.45, 0.04], grassBlock: [0.24, 0.12, 1, 0.5, 0.3],
   zebra: [1e4, 0.16, 0, 0.5, 0.12], brickPath: [0.22, 0.11, 1, 0.38, 0.3], brickGrey: [0.22, 0.11, 1, 0.38, 0.16], brickGreen: [0.22, 0.11, 1, 0.38, 0.12], playMat: [0.5, 0.5, 0, 0.25, 0.1], orangeBrick: [0.24, 0.07, 1, 0.35, 0.18], stageFloor: [0.02, 0.02, 0, 0, 0.3], gravel: [0.05, 0.05, 0, 0, 0.45], diamond: [0.3, 0.3, 0, 0.3, 0.3], track: [0.03, 0.03, 0, 0, 0.18], courtGreen: [3, 3, 0, 0, 0.05], fieldGreen: [3, 3, 0, 0, 0.06], bush: [0.07, 0.07, 1, 0.15, 0.55], hedgeTop: [0.07, 0.07, 1, 0.15, 0.5], chain: [0.08, 0.08, 0, 0.5, 0.05],
-  vinylTile: [0.45, 0.45, 0, 0.18, 0.08], tileBlue: [0.45, 0.45, 0, 0.18, 0.08], tileCream: [0.45, 0.45, 0, 0.18, 0.08], tileTeal: [0.45, 0.45, 0, 0.18, 0.08], marble: [0.03, 0.03, 0, 0, 0.5], glassLight: [0.19, 0.19, 0, 0.3, 0.12], ceilPanel: [0.6, 0.6, 0, 0.25, 0.03], plaid: [0.09, 0.09, 0, 0.3, 0.25],
+  avFloor: [1.2, 0.16, 1, 0.12, 0.2], libWood: [1.2, 0.12, 1, 0.16, 0.18], oakFloor: [1.2, 0.15, 1, 0.14, 0.14], vinylTile: [0.45, 0.45, 0, 0.18, 0.08], tileBlue: [0.45, 0.45, 0, 0.18, 0.08], tileCream: [0.45, 0.45, 0, 0.18, 0.08], tileTeal: [0.45, 0.45, 0, 0.18, 0.08], marble: [0.03, 0.03, 0, 0, 0.5], glassLight: [0.19, 0.19, 0, 0.3, 0.12], ceilPanel: [0.6, 0.6, 0, 0.25, 0.03], plaid: [0.09, 0.09, 0, 0.3, 0.25],
   block: [0.4, 0.2, 1, 0.3, 0.08], shutter: [1e4, 0.11, 0, 0.45, 0], blueRoof: [0.45, 1e4, 0, 0.18, 0], solar: [1, 1.7, 0, -1.3, 0.06],
 };
 function patterned(mat, [w, h, bond, depth, vary]) {
@@ -102,7 +102,7 @@ const surfaces = new Map();
 function surface(color, side = THREE.FrontSide) {
   const key = color + side;
   if (!surfaces.has(key)) {
-    const m = material(color, { side, ...(color === 'lamp' ? { emissive: 0xffffff, emissiveIntensity: 0.6 } : {}), ...(color === 'glass' || color === 'net' || color === 'chain' ? { transparent: true, depthWrite: false, opacity: color === 'glass' ? 0.45 : color === 'net' ? 0.22 : 0.3 } : {}) });
+    const m = material(color, { side, ...(color === 'lamp' ? { emissive: 0xffffff, emissiveIntensity: 0.6 } : /^glass(Cream|Lime|Teal|BlueB|Lilac|Purple)$/.test(color) ? { emissive: COLORS[color], emissiveIntensity: 0.55 } : {}), ...(color === 'glass' || color === 'net' || color === 'chain' ? { transparent: true, depthWrite: false, opacity: color === 'glass' ? 0.45 : color === 'net' ? 0.22 : 0.3 } : {}) });
     surfaces.set(key, PATTERNS[color] ? patterned(m, PATTERNS[color]) : m);
   }
   return surfaces.get(key);
@@ -334,6 +334,24 @@ const PICTURES = (() => { // 大辦公室牆上的畫（照著樣子重畫的示
       const star = (x, y, r) => { g.fillStyle = '#f0a95a'; g.beginPath(); for (let i = 0; i < 10; i++) { const q = i * Math.PI / 5 - 1.4, k = i % 2 ? r * 0.5 : r; g.lineTo(x + k * Math.cos(q), y + k * Math.sin(q)); } g.fill(); }; star(w * 0.115, h * 0.28, h * 0.17); star(w * 0.78, h * 0.42, h * 0.16); star(w * 0.86, h * 0.8, h * 0.08);
       const X = w * 0.94, Y = h * 0.5; dot(g, '#f0b56a', X, Y - h * 0.18, h * 0.17); dot(g, '#3a3350', X - h * 0.03, Y - h * 0.18, h * 0.1); dot(g, '#f0b56a', X, Y + h * 0.12, h * 0.17, h * 0.2); for (const [a, b, q] of [[-0.24, 0.06, 0.5], [0.24, 0.02, -0.6], [-0.2, 0.36, -0.6], [0.16, 0.38, 0.3]]) dot(g, '#e09a4a', X + h * a, Y + h * b, h * 0.15, h * 0.06, q); dot(g, '#e8efe6', w * 0.2, h * 0.98, h * 0.16); dot(g, '#4c93a8', w * 0.2, h * 0.98, h * 0.1);
       g.fillStyle = '#f4ead6'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `700 ${h * 0.37}px Verdana, "DejaVu Sans", sans-serif`; g.fillText('He-ren Elementary School', w * 0.155, h * 0.3, w * 0.56); g.font = `700 ${h * 0.33}px Verdana, "DejaVu Sans", sans-serif`; g.fillText('Hemei Township Changhua', w * 0.3, h * 0.74, w * 0.5);
+    },
+    galaxy(g, w, h) { // 圖書館天花板：紫藍星空與漩渦
+      const k = g.createLinearGradient(0, 0, w, 0); k.addColorStop(0, '#6f5aa8'); k.addColorStop(0.5, '#3a3f92'); k.addColorStop(1, '#5a4f9e'); g.fillStyle = k; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 9; i++) { const x = w * (0.06 + i * 0.115), y = h * (0.25 + (i * 7 % 5) * 0.13), r = h * (0.16 + (i % 3) * 0.07); dot(g, ['#d9b48a', '#8f86c8', '#c98fb4'][i % 3], x, y, r); dot(g, ['#4a4a98', '#5a539e', '#443f8a'][i % 3], x + r * 0.25, y + r * 0.1, r * 0.72); dot(g, ['#e5cda0', '#a79fd8', '#d8a8c4'][i % 3], x + r * 0.2, y, r * 0.35); }
+      for (let i = 0; i < 160; i++) dot(g, '#f4f0ff', w * (i * 61.8 % 100) / 100, h * (i * 37.7 % 100) / 100, 0.8 + i % 3 * 0.5);
+    },
+    galaxy2(g, w, h) { // 書牆上方的弧面：粉紫色波浪雲
+      fill(g, '#4d4da6', 0, 0, w, h); ['#d9a3b4', '#8a72ba', '#efc6b4', '#5a4a9a', '#c58ab4'].forEach((c, n) => { g.strokeStyle = c; g.lineWidth = h * (0.24 - n * 0.03); g.lineCap = 'round'; g.beginPath(); for (let i = 0; i <= 120; i++) { const t = i / 120; g.lineTo(w * t, h * (0.25 + n * 0.14 + 0.26 * Math.sin(t * 19 + n * 0.7) * Math.sin(t * 3 + n))); } g.stroke(); });
+      for (let i = 0; i < 70; i++) dot(g, '#fff6ea', w * (i * 61.8 % 100) / 100, h * (i * 43 % 100) / 100, 1 + i % 2);
+    },
+    planet(g, w, h) { // 書牆中段：有光環的行星
+      fill(g, '#3c469c', 0, 0, w, h); dot(g, '#5a5fb4', w * 0.1, h * 0.95, w * 0.35, h * 0.4); dot(g, '#e4e2f2', w * 0.46, h * 0.5, h * 0.4); dot(g, '#4aa7b8', w * 0.46, h * 0.5, h * 0.35); dot(g, '#a8c86a', w * 0.42, h * 0.4, h * 0.15, h * 0.09, 0.5); dot(g, '#e8c46a', w * 0.52, h * 0.62, h * 0.13, h * 0.08, -0.4); dot(g, '#f0dfb0', w * 0.86, h * 0.24, h * 0.1); dot(g, '#c9b27c', w * 0.88, h * 0.26, h * 0.05);
+      g.strokeStyle = '#d8cfee'; g.lineWidth = h * 0.03; g.beginPath(); g.ellipse(w * 0.46, h * 0.5, h * 0.6, h * 0.14, -0.3, 0, 7); g.stroke(); for (let i = 0; i < 60; i++) dot(g, '#ffffff', w * (i * 61.8 % 100) / 100, h * (i * 29 % 100) / 100, 1.2 + i % 2);
+    },
+    bopomofo(g, w, h) { // 白板上直行的注音符號，由右往左
+      fill(g, '#fbfcfb', 0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${h * 0.085}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`;
+      [['#3aa35a', 'ㄅㄆㄇㄈㄉㄊㄋㄌ'], ['#3aa35a', 'ㄍㄎㄏㄐㄑㄒ'], ['#3aa35a', 'ㄓㄔㄕㄖㄗㄘㄙ'], ['#d8a72a', 'ㄧㄨㄩ'], ['#c8344a', 'ㄚㄛㄜㄝㄞㄟㄠㄡ'], ['#c8344a', 'ㄢㄣㄤㄥㄦ']].forEach(([c, s], i) => { g.fillStyle = c; [...s].forEach((q, k) => g.fillText(q, w * (0.95 - i * 0.045), h * (0.1 + k * 0.105 + (i % 3 ? 0.04 : 0)))); });
+      fill(g, '#f1f1ec', w * 0.6, h * 0.05, w * 0.08, h * 0.22); fill(g, '#b9433f', w * 0.6, h * 0.05, w * 0.08, h * 0.03); fill(g, '#eef3f8', w * 0.32, h * 0.42, w * 0.1, h * 0.2);
     },
     sunflower(g, w, h) {
       fill(g, '#2f66b5', 0, 0, w, h); hills(g, w, h, '#28406f', 0.3, 0.14, 1); hills(g, w, h, '#dfe7ef', 0.36, 0.04, 2); hills(g, w, h, '#2e5796', 0.4, 0.06, 1.6); fill(g, '#2f6b33', 0, h * 0.42, w, h);

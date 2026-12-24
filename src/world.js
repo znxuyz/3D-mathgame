@@ -11,6 +11,8 @@ const RAIL = 1.1;
 import { buildAiCenter } from './ai-center.js';
 import { CUSTOM, buildRooms } from './rooms.js';
 import { buildOutdoor } from './outdoor.js';
+import { AV } from './auditorium.js';
+import { LIB } from './library.js';
 import { buildCourtyard } from './courtyard.js';
 import { SPECIES, plantCampus, girth } from './plants.js';
 
@@ -28,6 +30,9 @@ export const COLORS = {
   roofUnder: 0xa4a9ab, aiBlue: 0x5f82ad, soffit: 0x35536e, fascia: 0x9fb4c8, cream: 0xeae5d8, creamOut: 0xe6e4d2, blind: 0xd6d0bf, frost: 0x93c1c0, frostGrey: 0xa9b3b4, greenWall: 0x86c283, vinylWood: 0x87604f, floorWhite: 0xd3dbd8, pebble: 0xa7a59f, greyWood: 0xb09a86, deskBlue: 0x6fa9d0, deskYellow: 0xe3b04f, steelBlue: 0x8394a8, pinkRack: 0xc8407c, lavender: 0xd9d2ea, terrTile: 0xa3a39d, desk: 0xd9b27c, tableTop: 0xa8755f, curtain: 0x94787c, cabinet: 0x3f7fc0, grass: 0x8fa568, mint: 0xa8cdbf, washed: 0xcbc5bc, ceiling: 0xe2e1dc, lamp: 0xffffff, chair: 0x2450c4, lightGreen: 0x7fce8f, blockWhite: 0xebe7db, stage: 0x65393b, net: 0x2a3036, navy: 0x2f4a78, vinyl: 0xcfc8c1, epoxy: 0x84696d, rubber: 0x5b6468, soil: 0x7d6a52, brown: 0x8c7565, amber: 0xe0a035,
   brickPath: 0xa3706d, brickGrey: 0x9b9c94, brickGreen: 0x93a08c, worn: 0xdcd6d2, leafFall: 0x9a6a45, bush: 0x4f8a3a, hedgeTop: 0x86a83f, benchGrey: 0x6a6460, fenceGreen: 0x2f6a4c, chain: 0x7f9a8c, playMat: 0x4a4e57, swingBlue: 0x2f4fb0, slideBlue: 0x2f6fd8, playWood: 0x6b4a3c, fireRed: 0xc03a4c, roofBrown: 0xa8674a, courtGreen: 0x4a8073, courtRed: 0xa8505a, padBlue: 0x24489a, coneOrange: 0xe8613a, gutter: 0x8a9a72, fieldGreen: 0x478478, fieldBlue: 0x4468c8, fieldPeach: 0xe0ab9b, diamond: 0xa78f93, orangeBrick: 0xd09a72, stageFloor: 0xa39e97, stageTeal: 0x3aa09c, gravel: 0xa9acb0, tyreGreen: 0x6f9270, tyreCream: 0xdcc58c, tyreBrown: 0x8a5446,
   flagWhite: 0xf6f4ee, flagSky: 0x6fb0dc, flagGold: 0xecae45, flagNavy: 0x34449c, bldGreen: 0x4a7f45, bldGrey: 0xa39c98, bldTan: 0xc79c86, bldCream: 0xdcd2c0,
+  avFloor: 0xb3aa9e, avRiser: 0x6e4c36, avPink: 0xc25a9e, avLilac: 0xc4bfcb, seatBlue: 0x3f6fae, seatNavy: 0x2c3f86, libBlue: 0x4a55b8, libBlue2: 0x343c92, libWood: 0x86604f, libGrey: 0x5d5d60, libGrey2: 0x6d6c6e, libGrey3: 0x565558, libNavy: 0x3a4660, shelfGrey: 0x8d8780, shelfYellow: 0xd9c43f,
+  glassCream: 0xeef0cf, glassLime: 0xcbdc8a, glassTeal: 0x5fb3b8, glassBlueB: 0x3f78b8, glassLilac: 0xb0a0dc, glassPurple: 0x6a4fc0,
+  oakFloor: 0xc9ae88, oak: 0xd8a860, kraft: 0xc09a68, blindGreen: 0x8fa397, blindBlue: 0x7f9fae, posterPink: 0xe3b0bb, cork: 0xb9946a, basketGreen: 0x35b04a,
   tileBlue: 0x9298a6, tileCream: 0xdcd2ae, tileTeal: 0x76998f, sofaRed: 0x5c2527, marble: 0x9fc0ad, peachWood: 0xc58d78, deepGreen: 0x3c5a58, deskGreen: 0x3f937f, glassLight: 0xdde6e2, leaf: 0x3f7a45,
   deepTeal: 0x24555c, carton: 0xb98f61, cartonTape: 0xd8bd92, zebra: 0xf0efe8, frosted: 0xdfe9e6, pinkTop: 0xe6c6c6, mintTop: 0xcfe2dd, steelCream: 0xd9d6c6, tote: 0xd990bd, peach: 0xecc49f, brickRed: 0xa4534a, aiSky: 0x2f86c4, vinylTile: 0xd2cbb8, ceilPanel: 0xe0dfda, plaid: 0x7d5358,
   paver: 0x8d6a6c, pebbleWhite: 0xf1f0ea, pebbleDark: 0x4a4f58, darkWood: 0x54423b, deck: 0x7f5a4a, moon: 0xb9bacb, rock: 0xd8cfc4, blueMetal: 0x2f72c8, postGrey: 0x77797c, grassBlock: 0x7c8170,
@@ -525,10 +530,10 @@ export function buildWorld() {
       ['資訊室', -12.3, -4, 20.2, 29.5, 'w', 27], ['人事室', 5.2, EX, 20.2, 24.75, 'e', 21.1], ['主計室', 5.2, EX, 24.95, 29.5, 'e', 28.4],
       ['電腦教室', -3.8, 5, 20.2, 29.5, 's', -2.8], ['資科程創教室', -9.8, 10.5, 32.7, 42.2, 'c', 0]],
   }, {
-    walls: [['x', 6.5, WX, EX + 0.2, 0.5], ['z', WX, 11.1, 37, 13.5, 25.5], ['z', EX, 11.1, 37, 15], ['z', -4, 11.1, 37, 28], ['z', 5, 11.1, 37, 28], ['x', 11.1, -8.1, -4], ['x', 11.1, 5, 8.9],
-      ['x', 21.5, -12.3, -4], ['x', 21, -3.8, 5]],
-    rooms: [['個團輔室', -12.3, -4, 11.3, 21.5, 'w', 13.5], ['陽光教室(3)', -12.3, -4, 21.7, 37, 'w', 25.5], ['視聽教室', -3.8, 5, 6.7, 21, 'n', 0.5],
-      ['圖書館', -3.8, 5, 21.2, 37, 'iw', 28], ['音樂教室', 5.2, EX, 11.3, 37, 'e', 15]],
+    walls: [['x', 6.5, WX, EX + 0.2, ...AV.doors], ['z', WX, 11.1, 37, 13.5, 25, LIB.doors[0]], ['z', EX, 11.1, 37, 15, LIB.doors[1]], ['z', -4, 6.7, 28.2], ['z', 5, 6.7, 28.2], ['x', 11.1, -8.1, -4], ['x', 11.1, 5, 8.9],
+      ['x', 21.5, -12.3, -4], ['x', AV.z1, -3.8, 5], ['x', 28.2, -12.3, EX]],
+    rooms: [['個團輔室', -12.3, -4, 11.3, 21.5, 'w', 13.5], ['陽光教室(3)', -12.3, -4, 21.7, 28.2, 'w', 25], ['視聽教室', AV.x0, AV.x1, AV.z0, AV.z1, 'n', AV.doors[0]],
+      ['圖書館', LIB.x0, LIB.x1, LIB.z0, 42.2, 'w', LIB.doors[0]], ['音樂教室', 5.2, EX, 11.3, 28.2, 'e', 15]],
   }];
   plans.forEach((plan, L) => {
     const y = FLOOR0 + L * FLOOR_H, yt = y + FLOOR_H - SLAB;
@@ -559,7 +564,6 @@ export function buildWorld() {
       rooms.push({ name, x0, x1, y, z0, z1, door: [x, z], dir: ry });
       if (!['人事室', '主計室', '資科程創教室'].includes(name)) doorSign(name, sx, y + (name === '校史室' ? 3.12 : 2.65), sz, ry);
       if (CUSTOM.includes(name)) continue;
-      if (side === 'iw') doorSign(name, 5.22, y + 2.65, d, Math.PI / 2);
       // 門口先留出走道再擺桌椅
       side === 's' ? furnish(kindOf(name), x0, x1, z0, z1, y) : side === 'n' ? furnish(kindOf(name), x0, x1, z0 + (z1 - z0 > 8 ? 1 : 0), z1, y, 3.4) : furnish(kindOf(name), x0, x1, z0, z1, y, 3.4);
     }
@@ -621,14 +625,14 @@ export function buildWorld() {
 
   // 中棟南端：兩側圓弧角、中央弧面
   const y1f = FLOOR0 + FLOOR_H;
-  box('whiteTile', -12.7, 13.5, 0, y1f - 0.3, 37.15, 40.2); box('whiteTile', -12.7, 13.5, r2 - 0.3, r3 + 0.9, 37.15, 40.2);
+  box('whiteTile', -12.7, 13.5, 0, y1f - 0.3, 37.15, 40.2);
   box('slab', -10, 10.7, y1f - 0.3, y1f, 37, 40.2); box('whiteTile', -12.7, -10, y1f - 0.3, r2 - 0.3, 37.15, 40.2); box('whiteTile', 10.7, 13.5, y1f - 0.3, r2 - 0.3, 37.15, 40.2);
   for (const x of [-12.7, 13.5]) {
     rod('whiteTile', [x, 0, 39.9], [x, r3 + 0.9, 39.9], 2.7);
     blocker(x - 2.3, x + 2.3, 37.6, 42.2);
   }
-  polys.push({ color: 'whiteTile', points: arcPoints(0.4, 25.2, 17.02, -0.475, 0.475), y0: y2 + 3.2, y1: y2 + 4.2 });
-  for (const y of [y2 + FLOOR_H + 1.6]) for (const x of [-8.5, -6, 6.8, 9.3]) box('teal', x - 0.8, x + 0.8, y, y + 0.9, 40.2, 40.24, false);
+  polys.push({ color: 'whiteTile', points: arcPoints(0.4, 25.2, 17.02, -0.475, 0.475), y0: y2 + 3.2, y1: y2 + FLOOR_H - 0.31 });
+  for (const y of [y2 + FLOOR_H + 1.6]) for (const x of [-8.5, 9.3]) box('teal', x - 0.8, x + 0.8, y, y + 0.9, 40.2, 40.24, false);
   signs.push({ text: '和仁國小', x: 0.4, y: r3 - 0.5, z: 40.27, ry: 0, w: 7, h: 1.2, fg: '#8a6a2a' });
   // 前棟與中棟交接處的半圓陽台
   for (const [x, a] of [[-15.5, -Math.PI], [16.3, 0]]) for (let L = 1; L <= 3; L++) {

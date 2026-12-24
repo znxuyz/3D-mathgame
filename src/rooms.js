@@ -1,6 +1,9 @@
 // 依照片重建的室內：教務處、人事室與主計室、資科程創教室、積木教室，以及二樓西走廊與後棟南側走廊。
 import { buildOffice } from './office.js';
-export const CUSTOM = ['教師辦公室', '教務處', '人事室', '主計室', '資科程創教室', '積木教室']; // 這些房間不用通用擺設
+import { buildKinder } from './kinder.js';
+import { buildAuditorium } from './auditorium.js';
+import { buildLibrary } from './library.js';
+export const CUSTOM = ['教師辦公室', '教務處', '人事室', '主計室', '資科程創教室', '積木教室', '幼兒教室', '視聽教室', '圖書館']; // 這些房間不用通用擺設
 
 export function buildRooms({ beams, rods, lumps, FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, bar, rod, boxes, signs, polys, arcs, arcPoints }) {
   const y1 = FLOOR0, y2 = FLOOR0 + FLOOR_H, H = FLOOR_H - SLAB;
@@ -110,6 +113,8 @@ export function buildRooms({ beams, rods, lumps, FLOOR0, FLOOR_H, SLAB, RAIL, BA
     for (const s of signs.slice(ns)) { s.x = X(s.x); s.z += 2.1; }
   }
 
+  const y3 = y2 + FLOOR_H; buildAuditorium({ y: y3, box, flat, beam, bar, rod, block, text, signs, polys }); buildLibrary({ y: y3, box, flat, beam, bar, rod, block, signs, polys, arcs, lumps, arcPoints, fan3, monitor });
+  buildKinder({ y: y1, box, flat, beam, bar, rod, block, text, lumps, signs, fan5, tube, room: { x0: -54, x1: -45.45, z0: 21.6, z1: 29.2 } });
   buildOffice({ y: y1, H, box, flat, beam, bar, rod, block, at, text, lumps, signs, desk, officeChair, monitor, papers, carton, fileCabinet, fan5 });
 
   // ---- 二樓人事室、主計室：一間教室從中間隔開，兩扇門 ----
@@ -176,7 +181,7 @@ export function buildRooms({ beams, rods, lumps, FLOOR0, FLOOR_H, SLAB, RAIL, BA
 
     // 室內：灰白大地磚、兩端白磁磚牆
     flat('floorWhite', W0, W1, y, y + 0.012, 32.7, 40); polys.push({ color: 'slab', points: arcPoints(CX, CZ, R, -Q, Q), y0: y - 0.3, y1: y }, { color: 'floorWhite', points: arcPoints(CX, CZ, R - 0.1, -Q, Q), y0: y, y1: y + 0.011 });
-    flat('white', W0, W1, y + 3.2, y + 3.29, 32.7, 40); polys.push({ color: 'white', points: arcPoints(CX, CZ, R, -Q, Q), y0: y + 3.15, y1: y + 4.2 });
+    flat('white', W0, W1, y + 3.2, y + 3.29, 32.7, 40); polys.push({ color: 'white', points: arcPoints(CX, CZ, R, -Q, Q), y0: y + 3.15, y1: y + 3.28 });
     for (const [a, b] of [[W0 - 0.2, W0], [W1, W1 + 0.2]]) box('whiteTile', a, b, y, y + H, 32.7, 40.2);
     flat('maroon', W0, D0, y, y + 0.1, Z + 0.2, Z + 0.215); flat('maroon', D1, W1, y, y + 0.1, Z + 0.2, Z + 0.215);
     const E0 = CX - R * Math.sin(Q), E1 = CX + R * Math.sin(Q); // 弧窗兩端

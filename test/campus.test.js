@@ -217,3 +217,22 @@ test('戶外：步道走到底、遊戲場、籃球場、後棟台階與無障�
   blocked(createPlayer(-68, 55), [[-72, 55]]);
   blocked(createPlayer(-8, 47), [[-8, 53]]);
 });
+
+test('幼兒教室：前門進、繞過矮櫃、從南側的門出去', () => {
+  walk(createPlayer(-52.6, 19.9, level(1) + 0.05), [[-52.6, 23], [-51.9, 24], [-51.9, 24.05]]);
+  const p = walk(createPlayer(-46.8, 19.9, level(1) + 0.05), [[-46.8, 23.5], [-46.35, 25], [-46.35, 28.6]]);
+  assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith('幼兒教室')); walk(p, [[-46.1, 28.8], [-46.1, 30.6]]);
+});
+
+test('視聽教室：兩扇後門都能進，走道一階一階下到舞台', () => {
+  for (const [door, aisle] of [[-2.8, -1.03], [4, 2.24]]) {
+    const p = walk(createPlayer(door, 5, level(3) + 0.05), [[door, 7.8], [aisle, 7.8], [aisle, 18.5], [-1, 18.5], [-1, 21.5]]); near(p.y, level(3) + 0.2);
+    assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith('視聽教室'));
+  }
+});
+
+test('圖書館：西門進、東門出，也能走上弧形平台', () => {
+  const p = walk(createPlayer(-14, 25.5, level(3) + 0.05), [[-14, 30.2], [-11.5, 30.2], [-3, 29.6], [-3, 34.5], [-3, 40]]); near(p.y, level(3) + 0.3);
+  assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith('圖書館'));
+  walk(p, [[-3, 34.5], [0.3, 31.2], [11.6, 31], [14.8, 31]]); near(p.y, level(3));
+});
