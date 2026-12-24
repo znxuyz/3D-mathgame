@@ -19,7 +19,7 @@ export const COLORS = {
   glass2: 0x5f8f93, floor: 0x6b8274, palm: 0x4f7a3a, cone: 0x9be52f, red: 0xd2402f, yellow: 0xf0c230, mural: 0x7cc3e6, wood: 0xc79c63, classFloor: 0xd8cdb8, board: 0x2f5b49, screen: 0x1d2733,
   pinkTile: 0xf0bfb0, whiteTile: 0xe6e6e2, lilac: 0xc6c4d2, floorTile: 0xb0949a, terrazzo: 0xaaa59a, granite: 0xb8a9a0, glassBlock: 0x7f918f,
   sill: 0x6f8f78, cyan: 0x25b9c6, maroon: 0x4f2d2a, stepGrey: 0x9a958c, lime: 0x7fb03c, sofa: 0x5b93d6, paleBlue: 0xcfdbe4,
-  roofUnder: 0xa4a9ab, washed: 0xcbc5bc, ceiling: 0xe2e1dc, lamp: 0xffffff, chair: 0x2450c4, lightGreen: 0x7fce8f, blockWhite: 0xebe7db, stage: 0x65393b, net: 0x2a3036, navy: 0x2f4a78, vinyl: 0xcfc8c1, epoxy: 0x84696d, rubber: 0x5b6468, soil: 0x7d6a52, brown: 0x8c7565, amber: 0xe0a035,
+  roofUnder: 0xa4a9ab, terrTile: 0xa3a39d, desk: 0xd9b27c, tableTop: 0xa8755f, curtain: 0x94787c, cabinet: 0x3f7fc0, washed: 0xcbc5bc, ceiling: 0xe2e1dc, lamp: 0xffffff, chair: 0x2450c4, lightGreen: 0x7fce8f, blockWhite: 0xebe7db, stage: 0x65393b, net: 0x2a3036, navy: 0x2f4a78, vinyl: 0xcfc8c1, epoxy: 0x84696d, rubber: 0x5b6468, soil: 0x7d6a52, brown: 0x8c7565, amber: 0xe0a035,
 };
 
 export function buildWorld() {
@@ -61,7 +61,7 @@ export function buildWorld() {
   // 室內擺設。kind：class 普通教室（黑板朝東）、lab 專科教室、library 圖書館、office 辦公室
   function furnish(kind, x0, x1, z0, z1, y, clear = 2) { // clear：東側牆邊留多寬的走道
     const cz = (z0 + z1) / 2;
-    paint2('classFloor', x0, x1, z0, z1, y);
+    paint2(kind === 'class' || kind === 'nature' ? 'terrTile' : 'classFloor', x0, x1, z0, z1, y);
     for (const z of [z0 + (z1 - z0) * 0.3, z0 + (z1 - z0) * 0.7]) box('line', x0 + 1.5, x1 - 1.5, y + 3.2, y + 3.28, z - 0.12, z + 0.12, false); // 日光燈
     if (kind === 'pc') { // 電腦教室：面向東側白板，五排長桌；門在右後方，南側（靠走廊）留走道
       const say = (text, x, h, z, ry, w, hh, bg, fg) => signs.push({ text, x, y: y + h, z, ry, w, h: hh, bg, fg, fine: true }), E = -Math.PI / 2;
@@ -104,19 +104,65 @@ export function buildWorld() {
       box('lightGreen', x1 - 2.6, x1 - 1.4, y, y + 0.8, z1 - 0.4, z1 - 0.02); box('screen', x1 - 1.9, x1 - 1.4, y + 1.95, y + 2.25, z1 - 0.3, z1 - 0.1, false);
       return;
     }
-    if (kind === 'class') {
-      box('board', x1 - 0.18, x1 - 0.12, y + 0.9, y + 2.2, cz - 3, cz + 3, false);
-      box('wood', x1 - 0.2, x1 - 0.12, y + 0.84, y + 0.9, cz - 3, cz + 3, false);
-      box('screen', x1 - 0.24, x1 - 0.18, y + 1, y + 2.1, cz - 1, cz + 1, false); // 大型觸控螢幕
-      box('wood', x1 - 1.7, x1 - 1.1, y, y + 0.8, cz + 1.8, cz + 3.1); // 講桌
-      box('tile', x0 + 0.12, x0 + 0.5, y, y + 1, z0 + 0.6, z1 - 3.2); // 置物櫃
-      for (let i = 0; i < 4; i++) for (let k = 0; k < 5; k++) {
-        const x = x0 + 3.2 + i * 1.3, z = cz + (k - 2) * 1.5;
-        box('wood', x, x + 0.45, y + 0.68, y + 0.72, z - 0.32, z + 0.32, false);
-        box('steel', x + 0.05, x + 0.4, y, y + 0.68, z - 0.27, z - 0.23, false); box('steel', x + 0.05, x + 0.4, y, y + 0.68, z + 0.23, z + 0.27, false);
-        box('wood', x - 0.5, x - 0.12, y + 0.4, y + 0.44, z - 0.19, z + 0.19, false); box('wood', x - 0.52, x - 0.48, y + 0.1, y + 0.85, z - 0.19, z + 0.19, false);
-        boxes.push({ color: null, solid: true, x0: x, x1: x + 0.45, y0: y, y1: y + 0.72, z0: z - 0.32, z1: z + 0.32 });
+    if (kind === 'class' || kind === 'nature') { // u：離黑板牆的距離。一般教室黑板朝東側，自然教室在西側
+      const nature = kind === 'nature', len = x1 - x0, s = nature ? 1 : -1; // s：面向黑板時，左手邊是 z 的正向或負向
+      const U = (c, a, b, ya, yb, za, zb, solid = false) => nature ? box(c, x0 + a, x0 + b, y + ya, y + yb, za, zb, solid) : box(c, x1 - b, x1 - a, y + ya, y + yb, za, zb, solid);
+      const Z = (c, a, b, ya, yb, p, q, solid) => U(c, a, b, ya, yb, cz + Math.min(s * p, s * q), cz + Math.max(s * p, s * q), solid); // p、q：由中央往左手邊為正
+      const block = (a, b, h, p, q) => boxes.push({ color: null, solid: true, x0: nature ? x0 + a : x1 - b, x1: nature ? x0 + b : x1 - a, y0: y, y1: y + h, z0: cz + Math.min(s * p, s * q), z1: cz + Math.max(s * p, s * q) });
+      U('ceiling', 0, len, 2.95, 3, z0, z1);
+      for (const u of [len * 0.33, len * 0.72]) for (const p of [-2.3, 2.3]) { // 四台吊扇
+        Z('dark', u - 0.12, u + 0.12, 2.5, 2.66, p - 0.12, p + 0.12); Z('dark', u - 0.02, u + 0.02, 2.66, 2.95, p - 0.02, p + 0.02);
+        for (let b = 0; b < 5; b++) { const q = b * 1.257 + p; beam('trunk', [(nature ? x0 + u : x1 - u) + 0.42 * Math.cos(q), y + 2.58, cz + s * p + 0.42 * Math.sin(q)], [0.62, 0.015, 0.14], [0.15, -q, 0]); }
       }
+      // 黑板：兩側綠板，中間一般教室是觸控螢幕、自然教室是白板；上方三支黑板燈
+      Z('white', 0.02, 0.06, 0.82, 2.13, -3.05, 3.05); Z('board', 0.06, 0.08, 0.88, 2.07, -3, 3); Z('white', 0.06, 0.16, 0.8, 0.84, -3.05, 3.05);
+      if (nature) Z('white', 0.08, 0.09, 0.88, 2.07, -1, 1);
+      else { Z('screen', 0.08, 0.17, 0.86, 2.09, -1.12, 1.12); Z('navy', 0.17, 0.18, 0.93, 2.03, -1.05, 1.05); }
+      for (const p of nature ? [-2, 0, 2] : [-1.9, 1.9]) { Z('white', 0.75, 0.9, 2.42, 2.5, p - 0.95, p + 0.95); for (const d of [-0.6, 0.6]) Z('steel', 0.81, 0.83, 2.5, 2.95, p + d, p + d + 0.02); }
+      Z('white', 0.45, 0.75, 2.22, 2.34, -0.18, 0.18); Z('dark', 0.58, 0.61, 2.34, 2.95, -0.015, 0.015); // 投影機
+      Z('white', 0.03, 0.12, 2.2, 2.28, -1.3, 1.3); // 布幕盒
+      for (const p of [-2.4, 2.4]) Z(nature ? 'dark' : 'white', 0.02, 0.2, 2.2, 2.5, p - 0.11, p + 0.11); // 喇叭
+      if (nature) {
+        for (const u of [1.8, 4.2, 6.2]) for (const p of [-3.6, 0, 3.6]) { Z('white', u - 0.6, u + 0.6, 2.42, 2.52, p - 0.16, p + 0.16); Z('steel', u - 0.55, u + 0.55, 2.41, 2.42, p - 0.12, p + 0.12); for (const d of [-0.4, 0.4]) Z('white', u + d, u + d + 0.02, 2.52, 2.95, p, p + 0.02); }
+        for (const u of [2.5, 4.95]) for (const p of [-3.2, 0, 3.2]) { // 六張實驗桌，每側三張藍椅
+          Z('tableTop', u, u + 1.9, 0.72, 0.76, p - 0.45, p + 0.45); Z('dark', u + 0.1, u + 1.8, 0.56, 0.58, p - 0.35, p + 0.35);
+          for (const a of [u + 0.08, u + 1.78]) for (const q of [-0.4, 0.36]) Z('white', a, a + 0.04, 0, 0.72, p + q, p + q + 0.04);
+          block(u, u + 1.9, 0.76, p - 0.45, p + 0.45);
+          for (const q of [-1, 1]) for (let k = 0; k < 3; k++) { const a = u + 0.12 + k * 0.62; Z('chair', a, a + 0.4, 0.42, 0.46, p + q * 0.4, p + q * 0.75); Z('chair', a, a + 0.4, 0.55, 0.82, p + q * 0.75, p + q * 0.79); Z('white', a + 0.03, a + 0.06, 0, 0.42, p + q * 0.44, p + q * 0.72); Z('white', a + 0.34, a + 0.37, 0, 0.42, p + q * 0.44, p + q * 0.72); }
+        }
+        Z('white', 1.1, 1.75, 0.7, 0.74, -1.1, 0.9); for (const p of [-1, 0.8]) Z('dark', 1.15, 1.7, 0, 0.7, p, p + 0.04); block(1.1, 1.75, 0.74, -1.1, 0.9); // 前方摺疊桌
+        for (const [c, p] of [['navy', 0.6], ['key', 0.1], ['dark', -0.6]]) Z(c, 1.25, 1.55, 0.74, 0.95, p, p + 0.28);
+        Z('trunk', 0.5, 1.2, 0.68, 0.74, 1.5, 2.6); Z('trunk', 0.55, 1.15, 0, 0.68, 1.55, 1.65); Z('trunk', 0.55, 1.15, 0, 0.68, 2.45, 2.55); Z('red', 0.7, 1.1, 0.74, 0.86, 1.6, 2);
+        Z('ceiling', 0.5, 1.2, 0.68, 0.74, 2.6, 3.7); Z('screen', 0.7, 0.74, 0.8, 1.15, 2.8, 3.3); block(0.5, 1.2, 0.74, 1.5, 3.7);
+        Z('trunk', 0.3, 0.75, 0.68, 0.72, -2.7, -1.9); Z('trunk', 0.35, 0.7, 0, 0.68, -2.65, -1.95);
+        Z('sill', 0.02, 0.1, 1.2, 1.8, -4.4, -3.6); Z('ceiling', 0.02, 0.15, 1.95, 2.5, -4.5, -3.9); // 配電箱
+      } else {
+        for (const u of [2.2, 4.6, 7]) for (const p of [-3, 0, 3]) U('lamp', u - 0.6, u + 0.6, 2.935, 2.95, cz + p - 0.3, cz + p + 0.3);
+        for (let i = 0; i < 5; i++) for (let k = 0; k < 6; k++) { // 三十張木桌椅
+          const u = 2.35 + i * 1.12, p = (k - 2.5) * 1.22;
+          Z('desk', u, u + 0.45, 0.68, 0.72, p - 0.32, p + 0.32); Z('desk', u + 0.03, u + 0.42, 0.52, 0.54, p - 0.28, p + 0.28);
+          for (const q of [-0.3, 0.26]) { Z('steel', u + 0.03, u + 0.07, 0, 0.68, p + q, p + q + 0.04); Z('steel', u + 0.38, u + 0.42, 0, 0.68, p + q, p + q + 0.04); }
+          Z('wood', u + 0.4, u + 0.76, 0.4, 0.44, p - 0.19, p + 0.19); Z('wood', u + 0.74, u + 0.78, 0.55, 0.82, p - 0.19, p + 0.19);
+          for (const q of [-0.18, 0.14]) { Z('trunk', u + 0.42, u + 0.45, 0, 0.4, p + q, p + q + 0.04); Z('trunk', u + 0.74, u + 0.77, 0, 0.8, p + q, p + q + 0.04); }
+          block(u, u + 0.45, 0.72, p - 0.32, p + 0.32);
+        }
+        Z('white', 1.05, 1.65, 0.7, 0.74, -1.2, 1.2); for (const p of [-1.1, 1.06]) Z('steel', 1.1, 1.6, 0, 0.7, p, p + 0.04); block(1.05, 1.65, 0.74, -1.2, 1.2); // 講桌
+        Z('dark', 0.4, 1.1, 0, 0.95, 2.6, 3.2, true); Z('white', 0.5, 1.1, 0.68, 0.74, 3.3, 4.2); Z('screen', 0.65, 0.69, 0.8, 1.15, 3.5, 4); Z('steel', 0.5, 1.1, 0, 0.68, 3.3, 3.35);
+        ['yellow', 'red', 'navy', 'orange'].forEach((c, i) => { const p = 1.05 - i * 0.7; Z(c, 0.02, 0.04, 2.36, 2.7, p - 0.2, p + 0.2); Z('white', 0.04, 0.05, 2.4, 2.66, p - 0.16, p + 0.16); }); // 四幅字畫
+        rod('white', [x1 - 0.03, y + 2.1, cz - s * 3.6], [x1 - 0.07, y + 2.1, cz - s * 3.6], 0.17); U('dark', 0.07, 0.08, 2.09, 2.22, cz - s * 3.6 - 0.01, cz - s * 3.6 + 0.01);
+        Z('green', 0.02, 0.04, 1.4, 2.2, 3.35, 4.3); // 教室布置
+        // 教室後方：作品布告欄與矮櫃
+        U('board', len - 0.05, len - 0.02, 1, 2.2, z0 + 1, z1 - 2.4);
+        for (let k = 0; k < 8; k++) U(['yellow', 'mural', 'red', 'white', 'lightGreen', 'orange', 'paleBlue', 'key'][k], len - 0.07, len - 0.05, 1.15 + (k % 2) * 0.08, 2, z0 + 1.2 + k * 0.72, z0 + 1.75 + k * 0.72);
+        U('cabinet', len - 0.45, len - 0.02, 0, 0.75, z0 + 0.6, z1 - 2.4, true); U('white', len - 0.47, len - 0.02, 0.75, 0.79, z0 + 0.6, z1 - 2.4);
+      }
+      // 兩側窗下：一般教室是藍色矮櫃，自然教室是白色窗台；格紋窗簾
+      for (const [a, b, w] of [[z0, z0 + 0.4, z0 + 0.12], [z1 - 0.4, z1, z1 - 0.2]]) {
+        if (!nature) { box('cabinet', x0 + 2.7, x1 - 1.3, y, y + 0.72, a, b); for (let x = x0 + 3.2; x < x1 - 1.4; x += 0.6) box('dark', x, x + 0.015, y + 0.08, y + 0.68, a - 0.003, b + 0.003, false); }
+        box('white', x0 + 2.7, x1 - (nature ? 0.4 : 1.3), y + (nature ? 0.84 : 0.72), y + (nature ? 0.88 : 0.76), a, b, false);
+        for (const x of [x0 + 2.6, (x0 + x1) / 2 + 0.6, x1 - 1.1]) box('curtain', x, x + 0.35, y + 0.95, y + 2.6, w, w + 0.08, false);
+      }
+      box('white', x1 - (nature ? 2.4 : 1.6), x1 - (nature ? 1.4 : 0.6), y + 2.5, y + 2.8, nature ? z1 - 0.25 : z0 + 0.02, nature ? z1 - 0.02 : z0 + 0.25, false); // 冷氣
     } else if (kind === 'wc') { // 隔間與洗手台
       for (let z = z0 + 0.4; z < z1 - 3.4; z += 1.2) {
         box('mural', x1 - 1.5, x1 - 0.1, y + 0.1, y + 2, z, z + 0.05);
@@ -138,7 +184,7 @@ export function buildWorld() {
     }
   }
   const paint2 = (c, x0, x1, z0, z1, y) => box(c, x0, x1, y, y + 0.012, z0, z1, false);
-  const kindOf = n => n === '廁所' ? 'wc' : n === '電腦教室' ? 'pc' : /^\d{3}$/.test(n) ? 'class' : /自然|積木|資科|食育|音樂|視聽|陽光|幼兒/.test(n) ? 'lab' : /圖書/.test(n) ? 'library' : 'office';
+  const kindOf = n => n === '廁所' ? 'wc' : n === '電腦教室' ? 'pc' : /^自然/.test(n) ? 'nature' : /^\d{3}$/.test(n) ? 'class' : /自然|積木|資科|食育|音樂|視聽|陽光|幼兒/.test(n) ? 'lab' : /圖書/.test(n) ? 'library' : 'office';
   const doorSign = (text, x, y, z, ry) => signs.push({ text, x, y, z, ry, w: Math.min(2.6, 0.5 + text.length * 0.3), h: 0.42, bg: '#2b6652', fg: '#ffffff' });
 
   // 一排教室。a = 沿走廊方向，d = 從走廊外緣往室內的深度。
