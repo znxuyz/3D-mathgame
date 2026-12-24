@@ -67,6 +67,7 @@ const PATTERNS = {
   step: [0.3, 0.15, 1, 0.3, 0.15], plaza: [0.4, 0.2, 1, 0.3, 0.28], paving: [0.6, 0.6, 0, 0.18, 0.08],
   pinkTile: [0.115, 0.1, 0, 0.5, 0.08], whiteTile: [0.115, 0.1, 0, 0.42, 0.03], lilac: [0.115, 0.1, 0, 0.2, 0.03], floorTile: [0.11, 0.11, 0, 0.35, 0.1],
   glassBlock: [0.19, 0.19, 0, -0.9, 0.5], granite: [0.02, 0.02, 0, 0, 0.4], terrazzo: [0.02, 0.02, 0, 0, 0.35],
+  roofUnder: [0.28, 1e4, 0, 0.35, 0], washed: [0.025, 0.025, 0, 0, 0.3], blockWhite: [0.4, 0.2, 1, 0.12, 0.05], vinyl: [0.6, 1.2, 0, 0.3, 0.05], rubber: [0.5, 0.5, 0, 0.15, 0.06], stage: [2.4, 0.15, 1, 0.15, 0.15],
   block: [0.4, 0.2, 1, 0.3, 0.08], shutter: [1e4, 0.11, 0, 0.45, 0], blueRoof: [0.45, 1e4, 0, 0.18, 0], solar: [1, 1.7, 0, -1.3, 0.06],
 };
 function patterned(mat, [w, h, bond, depth, vary]) {
@@ -97,7 +98,7 @@ const surfaces = new Map();
 function surface(color, side = THREE.FrontSide) {
   const key = color + side;
   if (!surfaces.has(key)) {
-    const m = material(color, { side, ...(color === 'glass' ? { transparent: true, opacity: 0.45 } : {}) });
+    const m = material(color, { side, ...(color === 'glass' || color === 'net' ? { transparent: true, opacity: color === 'net' ? 0.22 : 0.45 } : {}) });
     surfaces.set(key, PATTERNS[color] ? patterned(m, PATTERNS[color]) : m);
   }
   return surfaces.get(key);
@@ -118,10 +119,11 @@ for (const { color, at, size, rot } of world.beams) {
 for (const [color, list] of groups) {
   const mesh = new THREE.InstancedMesh(unit, surface(color), list.length);
   list.forEach((m, i) => mesh.setMatrixAt(i, m));
-  mesh.castShadow = color !== 'glass'; mesh.receiveShadow = true;
+  mesh.castShadow = color !== 'glass' && color !== 'net'; mesh.receiveShadow = true;
   scene.add(mesh);
 }
-for (const { color, a, b, ra, rb } of world.rods) {
+for (const { color, a, b, ra, rb, ball } of world.rods) {
+  if (ball) { add(new THREE.SphereGeometry(ball, 16, 12), surface(color)).position.set(...a); continue; }
   const from = new THREE.Vector3(...a), dir = new THREE.Vector3(...b).sub(from), len = dir.length();
   const mesh = add(new THREE.CylinderGeometry(rb, ra, len, ra > 0.5 ? 40 : 12), surface(color));
   mesh.position.copy(from).addScaledVector(dir, 0.5);
@@ -159,9 +161,9 @@ leaf.computeVertexNormals();
 const TUFTS = [[0, 4.7, 0, 1.75], [1.25, 3.8, 0.4, 1.45], [-1.1, 3.9, 0.8, 1.5], [0.2, 3.7, -1.3, 1.45], [-0.7, 4.3, -0.9, 1.4], [0.5, 4.2, 1.2, 1.4]];
 const crowns = new THREE.InstancedMesh(leaf, material(0xffffff, { flatShading: true }), world.trees.length * TUFTS.length);
 const spin = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-world.trees.forEach(([x, z, s], i) => TUFTS.forEach(([dx, dy, dz, size], k) => {
+world.trees.forEach(([x, z, s, y = 0], i) => TUFTS.forEach(([dx, dy, dz, size], k) => {
   const a = i * 1.7, c = Math.cos(a), q = Math.sin(a), n = i * TUFTS.length + k;
-  matrix.compose(new THREE.Vector3(x + (dx * c - dz * q) * s, dy * s, z + (dx * q + dz * c) * s), spin.setFromAxisAngle(up, a + k * 2), new THREE.Vector3(size * s, size * s * 0.85, size * s));
+  matrix.compose(new THREE.Vector3(x + (dx * c - dz * q) * s, y + dy * s, z + (dx * q + dz * c) * s), spin.setFromAxisAngle(up, a + k * 2), new THREE.Vector3(size * s, size * s * 0.85, size * s));
   crowns.setMatrixAt(n, matrix);
   crowns.setColorAt(n, new THREE.Color().setHSL(0.26 + (i % 7) * 0.009, 0.4, 0.2 + (i % 5) * 0.014 + k * 0.012));
 }));
@@ -182,8 +184,55 @@ for (const t of world.tracks) {
   for (let i = 0; i <= lanes; i++) ring(t.inner + i * w + 0.06, t.inner + i * w - 0.06, 'line', 0.09);
 }
 
+const FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+const circle = (g, x, y, r, fill) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = fill; g.fill(); };
+// 羽球館舞台背板：藍天、彩虹、布幕、熱氣球（依照片重畫）
+function paintStage(g, w, h) {
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#6cbbe8'); bg.addColorStop(1, '#cfeaf6');
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  ['#e2574c', '#f08a3c', '#f5cf4a', '#6cb35a', '#3f8f8a'].forEach((c, i) => { g.beginPath(); g.arc(w / 2, h * 1.02, h * (0.86 - i * 0.05), Math.PI, 0); g.strokeStyle = c; g.lineWidth = h * 0.052; g.stroke(); });
+  g.save(); g.beginPath(); g.arc(w / 2, h * 1.02, h * 0.6, Math.PI, 0); g.clip();
+  for (let x = 0; x < w; x += h * 0.09) { const c = g.createLinearGradient(x, 0, x + h * 0.09, 0); c.addColorStop(0, '#5b2230'); c.addColorStop(0.5, '#a4584f'); c.addColorStop(1, '#5b2230'); g.fillStyle = c; g.fillRect(x, 0, h * 0.09 + 1, h); }
+  g.restore();
+  const cloud = (x, y, r) => [[-1, 0.2, 0.6], [0, 0, 0.85], [0.95, 0.2, 0.62], [0, 0.35, 0.7]].forEach(([dx, dy, k]) => circle(g, x + dx * r, y + dy * r, r * k, '#ffffff'));
+  cloud(w * 0.12, h * 0.34, h * 0.09); cloud(w * 0.88, h * 0.36, h * 0.09);
+  circle(g, w * 0.24, h * 0.22, h * 0.07, '#f7c83c'); circle(g, w * 0.225, h * 0.21, h * 0.008, '#7a4a10'); circle(g, w * 0.255, h * 0.21, h * 0.008, '#7a4a10');
+  for (const [x, y, r, a, b] of [[0.8, 0.27, 0.1, '#a8325e', '#f0c64a'], [0.93, 0.6, 0.11, '#f0c64a', '#d99a2e'], [0.17, 0.52, 0.06, '#d8433c', '#ffffff']]) { // 熱氣球
+    for (let i = 3; i > -4; i--) { g.beginPath(); g.ellipse(w * x + i * r * h * 0.22, h * y, r * h * 0.5, r * h, 0, 0, 7); g.fillStyle = i % 2 ? a : b; g.fill(); }
+    g.fillStyle = '#8a5a34'; g.fillRect(w * x - r * h * 0.22, h * (y + r * 1.25), r * h * 0.44, r * h * 0.35);
+  }
+  for (const [x, y, c] of [[0.07, 0.7, '#f0c64a'], [0.1, 0.76, '#a45ab4'], [0.73, 0.62, '#4fae72'], [0.78, 0.74, '#e8804a'], [0.83, 0.78, '#3f8fd0']]) { circle(g, w * x, h * y, h * 0.05, c); g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.moveTo(w * x, h * (y + 0.05)); g.lineTo(w * x, h * (y + 0.18)); g.stroke(); }
+  for (let i = 0; i < 22; i++) { const x = w * i / 22, s = w / 24, y = h * (0.03 + 0.05 * Math.abs(Math.sin(i / 22 * Math.PI * 2))); g.beginPath(); g.moveTo(x, y); g.lineTo(x + s, y); g.lineTo(x + s / 2, y + s * 1.1); g.fillStyle = ['#d8433c', '#f08a3c', '#f5cf4a', '#8cc04a', '#3f8fd0', '#6a56b0'][i % 6]; g.fill(); }
+  for (let i = 0; i < 17; i++) circle(g, w * i / 16, h * (1 - (i % 2) * 0.03), h * 0.1, '#ffffff');
+  g.fillStyle = '#b58a3c'; g.beginPath(); g.roundRect(w * 0.33, h * 0.12, w * 0.34, h * 0.2, h * 0.05); g.fill();
+  g.font = `900 ${h * 0.15}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = h * 0.025; g.strokeStyle = '#ffffff'; g.strokeText('和仁國小', w / 2, h * 0.225); g.fillStyle = '#c2308a'; g.fillText('和仁國小', w / 2, h * 0.225);
+}
+// 二樓資科程創教室外牆：左到右是 ITCM 標語、機冠王、機器人、小朋友與電腦（簡化重畫）
+function paintItcm(g, w, h) {
+  g.fillStyle = '#f0efea'; g.fillRect(0, 0, w, h);
+  const s = h / 100, text = (t, x, y, size, fill, weight = 700) => { g.font = `${weight} ${size * s}px ${FONT}`; g.fillStyle = fill; g.fillText(t, x * s, y * s); };
+  g.textBaseline = 'middle'; g.textAlign = 'left';
+  [['資', 'I', 'Information', '#2e9a58'], ['科', 'T', 'Technology', '#e0a82e'], ['程', 'C', 'Coding', '#c23458'], ['創', 'M', 'Maker', '#2f5fb0']].forEach(([a, b, c, col], i) => {
+    const y = 9 + i * 13; text(a, 14, y, 11, '#1c1c24', 900);
+    g.fillStyle = col; g.fillRect(27 * s, (y - 5) * s, 10 * s, 10.5 * s); g.fillRect(30 * s, (y - 7) * s, 4 * s, 3 * s); text(b, 30.2, y, 8, '#ffffff'); text(c, 40, y, 7.5, '#23262e');
+  });
+  text('機冠王', 14, 61, 9, '#1c1c24', 900);
+  g.fillStyle = '#5b9bd8'; g.fillRect(46 * s, 53 * s, 17 * s, 12 * s); g.fillStyle = '#2e9a58'; g.fillRect(50 * s, 55 * s, 2 * s, 8 * s); g.fillRect(57 * s, 55 * s, 2 * s, 8 * s); circle(g, 54.5 * s, 57 * s, 1.6 * s, '#d8433c');
+  g.strokeStyle = '#1c1c24'; g.lineWidth = 1.2 * s; g.beginPath(); g.moveTo(46 * s, 53 * s); g.lineTo(43 * s, 90 * s); g.stroke();
+  g.fillStyle = '#b03a5a'; g.beginPath(); g.moveTo(30 * s, 73 * s); g.lineTo(20 * s, 92 * s); g.lineTo(32 * s, 88 * s); g.fill();
+  circle(g, 32 * s, 69 * s, 3 * s, '#1c1c24'); g.fillStyle = '#1c1c24'; g.fillRect(29.5 * s, 72 * s, 5 * s, 12 * s); g.fillRect(34 * s, 73 * s, 10 * s, 2 * s); g.fillRect(29.5 * s, 83 * s, 2 * s, 11 * s); g.fillRect(33 * s, 83 * s, 2 * s, 9 * s); g.beginPath(); g.moveTo(22 * s, 99 * s); g.lineTo(34 * s, 90 * s); g.lineTo(46 * s, 99 * s); g.fill();
+  g.fillStyle = '#f0c030'; g.beginPath(); g.moveTo(29 * s, 66 * s); g.lineTo(28.5 * s, 62 * s); g.lineTo(31 * s, 64 * s); g.lineTo(32 * s, 61 * s); g.lineTo(33 * s, 64 * s); g.lineTo(35.5 * s, 62 * s); g.lineTo(35 * s, 66 * s); g.fill();
+  text('HRES', 52, 72, 7, '#7a5ab0', 900); g.fillStyle = '#e08a3a'; g.fillRect(56 * s, 77 * s, 10 * s, 7 * s); g.fillRect(57 * s, 85 * s, 8 * s, 8 * s); circle(g, 59 * s, 80 * s, 1.2 * s, '#ffffff'); circle(g, 63 * s, 80 * s, 1.2 * s, '#ffffff');
+  for (const [x, shirt, pants] of [[84, '#3f78c0', '#26344e'], [106, '#e6b03a', '#b03a6a']]) { circle(g, x * s, 72 * s, 5.4 * s, '#26222a'); circle(g, x * s, 73.5 * s, 4.4 * s, '#f0c8a0'); g.fillStyle = shirt; g.fillRect((x - 3.5) * s, 78 * s, 7 * s, 9 * s); g.fillStyle = pants; g.fillRect((x - 3) * s, 87 * s, 6 * s, 9 * s); }
+  g.fillStyle = '#f0c030'; g.fillRect(90 * s, 80 * s, 6 * s, 6 * s); g.fillStyle = '#5b9bd8'; g.fillRect(93 * s, 88 * s, 6 * s, 6 * s); g.fillStyle = '#2e9a88'; g.fillRect(97 * s, 74 * s, 6 * s, 6 * s);
+  for (const [dx, dy] of [[0, -8], [-7, 1], [7, 1]]) circle(g, (138 + dx) * s, (78 + dy) * s, 7.5 * s, '#2a7f78');
+  g.fillStyle = '#23262e'; g.fillRect(166 * s, 68 * s, 22 * s, 15 * s); g.fillStyle = '#d8ecf4'; g.fillRect(167.5 * s, 69.5 * s, 19 * s, 12 * s); g.fillStyle = '#4a9ad0'; g.fillRect(172 * s, 85 * s, 14 * s, 3 * s);
+  [['#3f78c0', 212], ['#d8553c', 226], ['#e0a82e', 250], ['#5bb070', 280], ['#c25a90', 310], ['#3f78c0', 340], ['#e08a3a', 370]].forEach(([c, x], i) => { if (i < 2) { g.fillStyle = c; g.fillRect(x * s, 70 * s, 9 * s, 18 * s); } else { circle(g, x * s, 74 * s, 4 * s, '#f0c8a0'); g.fillStyle = c; g.fillRect((x - 3) * s, 78 * s, 6 * s, 14 * s); } });
+}
 // 川堂的彩繪：依照片的配色與題材重新畫（星球、雲浪、燈塔般的屋頂、花），不是原圖
 function paintMural(g, w, h, kind) {
+  if (kind === 'stage') return paintStage(g, w, h);
+  if (kind === 'itcm') return paintItcm(g, w, h);
   let seed = kind === 'sky' ? 7 : kind * 31;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const sky = kind === 'sky', base = sky ? ['#b9b8c4', '#a9a8b6'] : [['#6f86c9', '#c79ad6'], ['#3f5f55', '#d79aa8'], ['#4f9ac0', '#e6c06a'], ['#7a4a35', '#e39a4a']][kind - 1];
