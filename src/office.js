@@ -3,7 +3,7 @@
 export const HALL = { x0: -4.5, x1: 5.6, z1: 37, passage: [11.3, 13.2] };
 
 export function buildOffice(kit) {
-  const { y, H, box, flat, beam, bar, rod, block, at, text, lumps, signs, desk, officeChair, monitor, papers, carton, fileCabinet, fan5 } = kit;
+  const { y, H, box, flat, beam, bar, rod, block, at, text, lumps, signs, desk, officeChair, monitor, papers, carton, fileCabinet, fan5, door } = kit;
   const { x0, x1, z1, passage: [p0, p1] } = HALL, C = (x0 + x1) / 2, E = Math.PI / 2, N = Math.PI;
   const picture = (mural, x, h, z, ry, w, t, frame = 'gold') => { // 掛畫：畫框加畫面；ry 只有朝東、朝西、朝北
     const X = ry !== N, s = ry === E ? 1 : -1, d = 0.045;
@@ -42,15 +42,8 @@ export function buildOffice(kit) {
     for (const h of [2.05, 2.89]) flat('shutter', ...D(0.05, 0.15), y + h, y + h + 0.06, p0, p1); flat('glass', ...D(0.09, 0.11), y + 2.11, y + 2.89, p0, p1);
     for (const k of [1, 0.45]) for (let i = 0; i < 12; i++) { const P = q => [e + 0.08, y + 2.1 + 0.78 * k * Math.sin(q), mid + r * k * Math.cos(q)]; bar('dark', P(i * N / 12), P((i + 1) * N / 12), 0.025); }
     for (const q of [0.25, 0.5, 0.75]) bar('dark', [e + 0.08, y + 2.1 + 0.35 * Math.sin(q * N), mid + r * 0.45 * Math.cos(q * N)], [e + 0.08, y + 2.1 + 0.78 * Math.sin(q * N), mid + r * Math.cos(q * N)], 0.025);
-    const leaf = (open) => { // open：靠北那扇往走廊反方向推開，貼著北牆
-      const u0 = open ? 0 : mid + 0.02, u1 = open ? r - 0.08 : p1 - 0.06, L = (c, a, b, h0, h1, t = 0.03) => open ? flat(c, s > 0 ? e - b : e + 0.2 + a, s > 0 ? e - a : e + 0.2 + b, y + h0, y + h1, p0 + 0.05 - t / 2, p0 + 0.05 + t / 2) : flat(c, e + 0.1 - t / 2, e + 0.1 + t / 2, y + h0, y + h1, a, b);
-      const put = (c, a, b, h0, h1, t) => L(c, a, b, h0, h1, t);
-      for (const [a, b] of [[u0, u0 + 0.07], [u1 - 0.07, u1]]) put('shutter', a, b, 0.02, 2.04, 0.045);
-      for (const [a, b] of [[0.02, 0.14], [0.9, 1.12], [1.96, 2.04]]) put('shutter', u0, u1, a, b, 0.045);
-      put('glass', u0 + 0.07, u1 - 0.07, 0.14, 0.9, 0.012); put('glass', u0 + 0.07, u1 - 0.07, 1.12, 1.96, 0.012);
-      for (let a = u0 + 0.17; a < u1 - 0.1; a += 0.12) put('steel', a, a + 0.01, 0.14, 1.96, 0.02); for (let h = 0.24; h < 1.95; h += 0.12) if (h < 0.9 || h > 1.12) put('steel', u0 + 0.07, u1 - 0.07, h, h + 0.01, 0.02);
-      if (!open) block(e + 0.05, e + 0.15, u0, u1, y, 2.05);
-    }; leaf(true); leaf(false);
+    // 兩扇方格玻璃門往辦公室裡開；照片裡北邊那扇開著、南邊那扇關著
+    for (const [k, open] of [[-1, true], [1, false]]) door({ x: e + 0.1, z: k < 0 ? p0 + 0.06 : p1 - 0.06, y, w: r - 0.08, h: 2.04, dir: [0, -k], into: [-s, 0], swing: 1.57, style: 'grid', open });
   }
   plate('教務處', x1 - 0.012, 14.7, -E); plate('總務處', x0 + 0.012, 14.7, E); plate('學務處', x1 - 0.012, 24, -E); plate('輔導室', x0 + 0.012, 25.2, E);
   text('10:25', x1 - 0.62, y + 2.5, 13.7, -E, 0.36, 0.2, '#15100f', '#ff4a3c');

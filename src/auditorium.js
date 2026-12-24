@@ -2,7 +2,7 @@
 export const AV = { x0: -4.8, x1: 6, z0: 6.7, z1: 24.2, doors: [-3.8, 5] };
 
 export function buildAuditorium(kit) {
-  const { y, box, flat, bar, beam, rod, block, text, signs, polys } = kit, { x0, x1, z0, z1, doors } = AV, N = Math.PI, E = N / 2;
+  const { y, box, flat, bar, beam, rod, block, text, signs, polys, door } = kit, { x0, x1, z0, z1, doors } = AV, N = Math.PI, E = N / 2;
   // ---- 階梯地板：後方最高，往前五階 ----
   flat('avFloor', x0, x1, y, y + 0.012, z0, z1); box('avFloor', x0, x1, y, y + 0.25, z0, 7.2);
   // 前後 11 排：第一排在最低的平地，第二、三排高一階，之後每兩排再高一階
@@ -44,7 +44,7 @@ export function buildAuditorium(kit) {
       for (const s of [-0.72, 0.66]) flat('maroon', d + s, d + s + 0.06, y, y + 2.95, z0 - 0.12, z0 + 0.05); flat('maroon', d - 0.72, d + 0.72, y + 2.27, y + 2.33, z0 - 0.12, z0 + 0.05); B('frosted', d - 0.66, d + 0.66, 2.33, 2.95, 0, 0.006);
       for (let i = 0; i < 12; i++) { const P = q => [d + 0.62 * Math.cos(q), y + 2.34 + 0.55 * Math.sin(q), z0 + 0.03]; bar('dark', P(i * N / 12), P((i + 1) * N / 12), 0.02); }
       for (let i = 1; i < 6; i++) { const q = i * N / 6, c = [d + 0.47 * Math.cos(q), y + 2.34 + 0.41 * Math.sin(q)]; bar('dark', [d, y + 2.34, z0 + 0.03], [d + 0.4 * Math.cos(q), y + 2.34 + 0.34 * Math.sin(q), z0 + 0.03], 0.014); for (let k = 0; k < 8; k++) bar('dark', [c[0] + 0.07 * Math.cos(k * N / 4), c[1] + 0.07 * Math.sin(k * N / 4), z0 + 0.03], [c[0] + 0.07 * Math.cos((k + 1) * N / 4), c[1] + 0.07 * Math.sin((k + 1) * N / 4), z0 + 0.03], 0.012); }
-      for (const s of [-1, 1]) { const u = d + s * 0.68; for (const [p, q] of [[6.76, 6.82], [7.34, 7.4]]) flat('maroon', u - 0.02, u + 0.02, y + 0.52, y + 2.25, p, q); for (const h of [0.52, 1.2, 2.19]) flat('maroon', u - 0.02, u + 0.02, y + h, y + h + 0.06, 6.76, 7.4); flat('glass', u - 0.006, u + 0.006, y + 0.58, y + 2.19, 6.82, 7.34); for (let k = 1; k < 5; k++) flat('steel', u - 0.01, u + 0.01, y + 0.58, y + 2.19, 6.82 + k * 0.105, 6.828 + k * 0.105); } // 往內推開的門片
+      for (const s of [-1, 1]) door({ x: d + s * 0.65, z: 6.74, y, w: 0.64, h: 2.24, dir: [-s, 0], into: [0, 1], swing: 1.6, style: 'glass', pair: `av${d}` }); // 往內推開的門片
     }
     box('white', a + 0.8, a + 1.25, y + 2.55, y + 2.9, z0 + 0.02, z0 + 0.14, false);
   }

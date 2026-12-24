@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { aiPoint } from '../src/ai-center.js';
 import { SPECIES, plantView } from '../src/plants.js';
-import { buildWorld, PLACES, placeAt, FLOOR0, FLOOR_H } from '../src/world.js';
+import { buildWorld, OFFICES, OFFICE_DOORS, PLACES, placeAt, FLOOR0, FLOOR_H } from '../src/world.js';
 import { SKY, skyVolume } from '../src/look.js';
+import { addDoor, doorAhead, toggle } from '../src/doors.js';
 import { createPhysics, createPlayer } from '../src/physics.js';
 
 const world = buildWorld();
@@ -158,8 +159,8 @@ test('正門的無障礙坡道可以走到穿堂', () => {
 test('AI 中心可以從正門走進去，繞過家具走到最裡面，而且穿不過牆', () => {
   const world = buildWorld(), physics = createPhysics(world.boxes), p = createPlayer(...aiPoint(6.5, -0.2), 0);
   const go = (u, v) => { const [x, z] = aiPoint(u, v); for (let i = 0; i < 400; i++) { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < 0.15) return true; physics.step(p, dx / d * 3, dz / d * 3, false, 1 / 60); } return false; };
-  for (const [u, v] of [[8.6, -0.2], [10.6, -0.3], [11.4, -1.6], [13.5, -0.8], [16.5, 0], [20, 0]]) assert.ok(go(u, v), `走不到 AI 中心 (${u}, ${v})`);
-  assert.equal(go(20, -9), false);
+  for (const [u, v] of [[8.6, -0.2], [10.6, -0.3], [11.6, -1.7], [14, -0.8], [18, 0], [23, 0]]) assert.ok(go(u, v), `走不到 AI 中心 (${u}, ${v})`);
+  assert.equal(go(20, -11), false);
 });
 
 test('38 種植物都種在校園裡，而且都有地方可以站著看', () => {
@@ -251,4 +252,47 @@ test('視聽教室：11 排，中間 8 人、兩側各 4 人；第一排最低�
 test('天光分布：操場全亮、教室深處暗、走廊介於中間', () => {
   const data = skyVolume(world), at = (x, y, z) => data[Math.floor((y - SKY.y0) / SKY.up) * SKY.nx * SKY.nz + Math.floor((z - SKY.z0) / SKY.cell) * SKY.nx + Math.floor((x - SKY.x0) / SKY.cell)] / 255;
   assert.ok(at(0, 1.5, 75) > 0.95); assert.ok(at(0.6, 9.5, 15) < 0.05); const c = at(15.8, 9.5, 20); assert.ok(c > 0.1 && c < 0.9, `走廊 ${c}`);
+});
+
+test('四個處室：靠走廊的牆左右兩端都有門，都走得進去；三張一排的兩排桌與大桌合成 I 字', () => {
+  for (const name of OFFICES) {
+    const r = world.rooms.find(q => q.name === name), east = r.x0 > 0, ds = OFFICE_DOORS[east ? 1 : 0].filter(z => z > r.z0 && z < r.z1);
+    assert.equal(ds.length, 2, name);
+    for (const z of ds) { const p = walk(createPlayer(east ? 14.8 : -14, z, r.y + 0.05), [[east ? 12.6 : -11.8, z]]); assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith(name)); }
+    const desks = world.boxes.filter(b => !b.color && b.y0 === r.y && Math.abs(b.y1 - b.y0 - 0.75) < 1e-6 && b.x0 > r.x0 && b.x1 < r.x1 && b.z0 > r.z0 && b.z1 < r.z1);
+    const wide = desks.filter(b => b.x1 - b.x0 > 1.3), [big] = desks.filter(b => b.x1 - b.x0 < 1);
+    assert.equal(wide.length, 6, name); assert.equal(desks.length, 7, name);
+    near(Math.min(...wide.map(b => b.z0)), big.z0, 0.01); near(Math.max(...wide.map(b => b.z1)), big.z1, 0.01); // 大桌剛好蓋住兩排
+    near(east ? big.x1 : big.x0, east ? Math.min(...wide.map(b => b.x0)) : Math.max(...wide.map(b => b.x1)), 0.01);
+  }
+});
+
+test('每個門口都淨空：鐵窗、桌椅、櫃子都不會長在門上', () => {
+  assert.ok(world.doors.length > 100);
+  for (const d of world.doors) if (Math.abs(d.ux * d.uz) < 1e-6) {
+    const a = d.w * 0.15, cx = [d.x + d.ux * a, d.x + d.ux * (d.w - a)], cz = [d.z + d.uz * a, d.z + d.uz * (d.w - a)], t = d.ux ? [0, 0.32] : [0.32, 0];
+    const v = [Math.min(...cx) - t[0], Math.max(...cx) + t[0], Math.min(...cz) - t[1], Math.max(...cz) + t[1]];
+    const bad = world.boxes.find(b => b.color && b.x1 > v[0] && b.x0 < v[1] && b.z1 > v[2] && b.z0 < v[3] && b.y1 > d.y + 0.35 && b.y0 < d.y + d.h - 0.1);
+    assert.ok(!bad, `門 (${d.x.toFixed(2)}, ${d.y}, ${d.z.toFixed(2)}, ${d.style}) 被 ${bad?.color} 擋住：${JSON.stringify(bad)}`);
+  }
+});
+
+test('門：關上就擋住、打開就能過，站在門口關不起來', () => {
+  const w = buildWorld(), ph = createPhysics(w.boxes), y = level(1) + 0.05;
+  const go = (p, x, z) => { for (let i = 0; i < 300; i++) { const d = Math.hypot(x - p.x, z - p.z); if (d < 0.15) return true; ph.step(p, (x - p.x) / d * 3, (z - p.z) / d * 3, false, 1 / 60); } return false; };
+  const p = createPlayer(14.6, 14.85, y); go(p, 14.4, 14.85);
+  const d = doorAhead(w.doors, p, Math.PI / 2); assert.ok(d && Math.abs(d.z + d.uz * d.w / 2 - 14.85) < 0.1);
+  assert.equal(doorAhead(w.doors, p, -Math.PI / 2), null); // 背對門就搆不到
+  assert.ok(toggle(w.doors, d, p)); assert.equal(go(p, 12, 14.85), false);
+  assert.ok(toggle(w.doors, d, p)); assert.ok(go(p, 13.1, 14.85));
+  assert.equal(toggle(w.doors, d, p), false); assert.equal(d.open, true); assert.ok(go(p, 12, 14.85));
+  const ai = w.doors.filter(q => q.pair === 'ai'), [ax, az] = aiPoint(7, 0), q = createPlayer(ax, az, 0.05); // 斜的雙開門一起開關
+  assert.equal(ai.length, 2); toggle(w.doors, ai[0], q); assert.ok(ai.every(k => !k.open)); assert.equal(go(q, ...aiPoint(10, 0)), false);
+  toggle(w.doors, ai[1], q); assert.ok(go(q, ...aiPoint(10, 0)));
+});
+
+test('每扇門關上時都蓋住整個門口', () => {
+  const w = { boxes: [], doors: [] }, d = addDoor(w, { x: 0, z: 0, y: 0, w: 1, h: 2, dir: [0, 1], into: [1, 0] });
+  assert.ok(d.turn > 0 && w.boxes.length === 1 && w.boxes[0].off);
+  assert.ok(Math.cos(d.base + d.turn) > 0.9); // 往 +x 開
 });

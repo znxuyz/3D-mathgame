@@ -3,7 +3,7 @@
 export const LIB = { x0: -12.3, x1: 13.1, z0: 28.4, doors: [30.2, 31] };
 
 export function buildLibrary(kit) {
-  const { y, box, flat, bar, beam, rod, block, signs, polys, arcs, lumps, arcPoints, fan3, monitor } = kit, { x0, x1, z0, doors } = LIB, N = Math.PI, E = N / 2;
+  const { y, box, flat, bar, beam, rod, block, signs, polys, arcs, lumps, arcPoints, fan3, monitor, door } = kit, { x0, x1, z0, doors } = LIB, N = Math.PI, E = N / 2;
   const CX = 0.4, CZ = 25.2, R = 17, Q = 0.475, W0 = -9.8, W1 = 10.5, CEIL = 2.95, arcZ = (x, r) => Math.abs(x - CX) < r * Math.sin(Q) ? CZ + Math.sqrt(r * r - (x - CX) ** 2) : 40;
   const edge = x => 36.7 - 1.15 * Math.sin((x + 9.4) / 18.8 * N * 2 - 0.5) - Math.max(0, Math.abs(x - CX) - 8) * 0.4; // 平台前緣的 S 形曲線
   const ribbon = (c, a, b, h0, h1, front, back, n = 48) => { for (let i = 0; i < n; i++) { const p = a + (b - a) * i / n, q = a + (b - a) * (i + 1) / n; polys.push({ color: c, points: [[p, front(p)], [q, front(q)], [q, back(q)], [p, back(p)]], y0: y + h0, y1: y + h1 }); } };
@@ -88,7 +88,7 @@ export function buildLibrary(kit) {
   for (const [X, z, s] of [[x0, doors[0], 1], [x1, doors[1], -1]]) {
     const D = (c, d0, d1, h0, h1, a, b) => flat(c, Math.min(X + s * d0, X + s * d1), Math.max(X + s * d0, X + s * d1), y + h0, y + h1, a, b);
     for (const q of [z - 0.7, z + 0.65]) D('maroon', -0.2, 0.03, 0, 2.95, q, q + 0.05); D('maroon', -0.2, 0.03, 2.25, 2.3, z - 0.7, z + 0.7); D('frosted', 0, 0.01, 2.3, 2.95, z - 0.65, z + 0.65);
-    for (const k of [-1, 1]) { const q = z + k * 0.66; for (const [a, b] of [[0.05, 0.1], [0.58, 0.63]]) D('maroon', a, b, 0.02, 2.2, q - 0.02, q + 0.02); for (const h of [0.02, 1, 2.14]) D('maroon', 0.05, 0.63, h, h + 0.07, q - 0.02, q + 0.02); D('glass', 0.1, 0.58, 0.09, 2.14, q - 0.006, q + 0.006); }
+    for (const k of [-1, 1]) door({ x: X + s * 0.07, z: z + k * 0.63, y, w: 0.62, h: 2.2, dir: [0, -k], into: [s, 0], swing: 1.6, style: 'glass', pair: `lib${z}` });
   }
 
   // ---- 東門外的走廊：拱形氣窗、玻璃告示板、直式木匾、成排的冷氣室外機 ----

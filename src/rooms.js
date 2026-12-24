@@ -3,9 +3,10 @@ import { buildOffice } from './office.js';
 import { buildKinder } from './kinder.js';
 import { buildAuditorium } from './auditorium.js';
 import { buildLibrary } from './library.js';
-export const CUSTOM = ['教師辦公室', '教務處', '人事室', '主計室', '資科程創教室', '積木教室', '幼兒教室', '視聽教室', '圖書館']; // 這些房間不用通用擺設
+import { PRESUMED, buildPresumed } from './presumed.js';
+export const CUSTOM = ['教師辦公室', '教務處', '學務處', '總務處', '輔導室', '人事室', '主計室', '資科程創教室', '積木教室', '幼兒教室', '視聽教室', '圖書館', ...PRESUMED]; // 這些房間不用通用擺設
 
-export function buildRooms({ beams, rods, lumps, FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, bar, rod, boxes, signs, polys, arcs, arcPoints }) {
+export function buildRooms({ door, beams, rods, lumps, FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, bar, rod, boxes, signs, polys, arcs, arcPoints }) {
   const y1 = FLOOR0, y2 = FLOOR0 + FLOOR_H, H = FLOOR_H - SLAB;
   const block = (x0, x1, z0, z1, y, h) => boxes.push({ color: null, solid: true, x0, x1, y0: y, y1: y + h, z0, z1 });
   const flat = (c, ...v) => box(c, ...v, false);
@@ -23,7 +24,7 @@ export function buildRooms({ beams, rods, lumps, FLOOR0, FLOOR_H, SLAB, RAIL, BA
     P('steelCream', -w / 2, w / 2, 0.7, 0.74, -d / 2, d / 2); P(top, -w / 2 + 0.03, w / 2 - 0.03, 0.74, 0.75, -d / 2 + 0.03, d / 2 - 0.03);
     P('steelCream', w / 2 - 0.45, w / 2 - 0.03, 0.06, 0.7, -d / 2 + 0.04, d / 2 - 0.04); P('steelCream', -w / 2 + 0.03, -w / 2 + 0.07, 0, 0.7, -d / 2 + 0.05, d / 2 - 0.05); P('steelCream', -w / 2 + 0.07, w / 2 - 0.45, 0.3, 0.7, -0.02, 0.02);
     for (const h of [0.27, 0.48]) for (const s of [-1, 1]) P('steel', w / 2 - 0.44, w / 2 - 0.04, h, h + 0.012, s * (d / 2 - 0.035) - 0.004, s * (d / 2 - 0.035) + 0.004);
-    const hw = (rot ? d : w) / 2, hd = (rot ? w : d) / 2; block(x - hw, x + hw, z - hd, z + hd, y, 0.75);
+    const side = Math.abs(Math.sin(rot)) > 0.5, hw = (side ? d : w) / 2, hd = (side ? w : d) / 2; block(x - hw, x + hw, z - hd, z + hd, y, 0.75);
   };
   const officeChair = (x, y, z, rot, c = 'deepTeal') => { // 旋轉椅，椅背在 +b 側
     const P = at(x, y, z, rot);
@@ -68,54 +69,66 @@ export function buildRooms({ beams, rods, lumps, FLOOR0, FLOOR_H, SLAB, RAIL, BA
     });
   };
 
-  // ---- 一樓教務處：往西看，正面隔間牆的門通教師辦公室，再過去是總務處 ----
-  {
-    const from = [boxes, beams, rods, signs].map(a => a.length);
-    const y = y1, x0 = 5.2, x1 = 13.1, z0 = 11.3, z1 = 18;
+  // ---- 不鏽鋼單人門：門框、有幾何窗花的氣窗、門片。z 門中央、k 開到底時門片往哪邊、s 走廊在哪一側（1 東、−1 西）----
+  const steelDoor = (y, z, k, s) => {
+    const F = s > 0 ? 13.06 : -12.26, X = (a, b) => [Math.min(F + s * a, F + s * b), Math.max(F + s * a, F + s * b)];
+    for (const q of [z - 0.52, z + 0.48]) flat('shutter', ...X(0, 0.28), y, y + 2.95, q, q + 0.04);
+    for (const h of [2.08, 2.9]) flat('shutter', ...X(0, 0.28), y + h, y + h + 0.06, z - 0.48, z + 0.48);
+    flat('frostGrey', ...X(0.12, 0.16), y + 2.14, y + 2.9, z - 0.48, z + 0.48);
+    for (let i = 0; i < 3; i++) { const q = z - 0.36 + i * 0.27, d = (i % 2) * 0.08; for (const p of [q, q + 0.14]) flat('steel', ...X(0.17, 0.19), y + 2.22 + d, y + 2.74 + d, p, p + 0.02); for (const h of [2.22, 2.72]) flat('steel', ...X(0.17, 0.19), y + h + d, y + h + d + 0.02, q, q + 0.16); }
+    door({ x: F - s * 0.03, z: z + k * 0.46, y, w: 0.92, h: 2.05, dir: [0, -k], into: [-s, 0], swing: 3.08, style: 'steel' });
+    flat('granite', ...X(0.24, 0.69), y + 0.012, y + 0.02, z - 0.6, z + 0.6);
+  };
+
+  // ---- 一樓四個處室：同一種配置。中間六張公文桌三張一排、面對面靠齊，最內側一張大桌橫在兩排頂端，合成「I」字 ----
+  // s：走廊在哪一側（1 東、−1 西）；a 由最內側的牆往走廊算，b 沿著走廊
+  const bureau = ({ x0, x1, z0, z1, s, doors, inner, tops }) => {
+    const y = y1, X = a => s > 0 ? x0 + a : x1 - a, D = x1 - x0, mid = (doors[0] + doors[1]) / 2, face = s > 0 ? 'e' : 'w';
+    const R = (c, a0, a1, h0, h1, p, q, solid = false) => box(c, Math.min(X(a0), X(a1)), Math.max(X(a0), X(a1)), y + h0, y + h1, p, q, solid);
     flat('vinylTile', x0, x1, y, y + 0.012, z0, z1); flat('ceilPanel', x0, x1, y + 2.95, y + 3, z0, z1);
-    for (const [x, z] of [[5.6, 12.2], [6.1, 13.2], [9.4, 12.6], [11.2, 13.1]]) flat('sill', x, x + 0.45, y + 0.012, y + 0.016, z, z + 0.45); // 補過的綠色地磚
-    for (const x of [6.8, 9.2, 11.6]) for (const z of [13.1, 16.2]) flat('lamp', x - 0.3, x + 0.3, y + 2.935, y + 2.95, z - 0.6, z + 0.6);
-    fan5(8, y + 2.95, 14.6, 0.3); fan5(10.6, y + 2.95, 14.6, 1);
-    box('white', x0, x0 + 0.6, y, y + 2.95, 16.35, 16.95); flat('cream', x0 + 0.6, x0 + 0.72, y + 2.45, y + 2.75, 16.55, 16.75); // 柱子與喇叭
-    fileCabinet(x0 + 0.02, x0 + 0.45, 16.98, 17.95, y, 'e'); carton(x0 + 0.25, y + 1.85, 17.25, 0.36, 0.22, 0.4, false); carton(x0 + 0.25, y + 1.85, 17.7, 0.36, 0.28, 0.4, false); carton(x0 + 0.25, y + 2.07, 17.25, 0.3, 0.18, 0.34, false);
-    fileCabinet(6.2, 11.2, z0 + 0.02, z0 + 0.45, y, 's'); // 北牆整排公文櫃，上面堆箱子
-    [['carton', 6.8], ['mural', 7.3], ['carton', 8.6], ['deepTeal', 9.2], ['pinkRack', 9.9], ['carton', 10.6]].forEach(([c, x], i) => flat(c, x - 0.22, x + 0.2, y + 1.85, y + 2.1 + (i % 3) * 0.1, z0 + 0.06, z0 + 0.4));
-    // 牆上：月曆、公告、行事曆白板
-    const cal = (x, z, ry) => { text('12', x, y + 1.32, z, ry, 0.48, 0.42, '#fbfbf7', '#c8323a'); const e = ry === E; e ? flat('red', x - 0.004, x + 0.001, y + 1.53, y + 1.82, z - 0.24, z + 0.24) : flat('red', x - 0.24, x + 0.24, y + 1.53, y + 1.82, z - 0.001, z + 0.004); };
-    cal(x0 + 0.012, 14.75, E); cal(9.3, z1 - 0.012, N);
-    [[13.75, 1.45, 0.3, 0.42], [14.15, 1.5, 0.3, 0.4], [15.25, 1.55, 0.42, 0.62], [15.72, 1.55, 0.42, 0.62], [14.2, 1.95, 0.5, 0.2], [13.8, 1.0, 0.24, 0.32]].forEach(([z, h, w, t], i) => flat(['white', 'paleBlue', 'white', 'lavender', 'steelCream', 'white'][i], x0, x0 + 0.006, y + h - t / 2, y + h + t / 2, z - w / 2, z + w / 2));
-    [[10.4, 1.55, 0.3, 0.5], [10, 1.2, 0.3, 0.4], [8.6, 1.5, 0.42, 0.6], [8.12, 1.5, 0.42, 0.6]].forEach(([x, h, w, t], i) => flat(['paleBlue', 'white', 'white', 'lavender'][i], x - w / 2, x + w / 2, y + h - t / 2, y + h + t / 2, z1 - 0.006, z1));
-    flat('steel', 6.1, 7.7, y + 1.2, y + 2, z1 - 0.03, z1); flat('white', 6.14, 7.66, y + 1.24, y + 1.96, z1 - 0.034, z1 - 0.03); for (let i = 1; i < 5; i++) flat('steel', 6.14, 7.66, y + 1.24 + i * 0.144, y + 1.244 + i * 0.144, z1 - 0.036, z1 - 0.034);
-    // 中央相對的四張公文桌，椅子在南北兩側
-    for (const x of [7.7, 9.15]) for (const s of [-1, 1]) { const z = 15.05 + s * 0.36; desk(x, y, z, 0); monitor(x - 0.1, y + 0.75, z - s * 0.12, s > 0 ? 0 : N); officeChair(x - 0.1, y, z + s * 0.75, s > 0 ? 0 : N); papers(x + 0.45, y + 0.75, z, 4 + s, x | 0); }
-    for (const [x, c] of [[9.62, 'pinkTop'], [9.75, 'white'], [9.5, 'mural'], [7.2, 'yellow']]) flat(c, x, x + 0.07, y + 0.75, y + 0.95, 15.62, 15.69);
-    flat('brown', 8.75, 8.9, y + 0.75, y + 0.93, 15.5, 15.62); flat('brown', 8.78, 8.87, y + 0.93, y + 1.03, 15.51, 15.6); // 小熊
-    flat('white', 8.78, 9.26, y + 0.5, y + 1.0, 16.1, 16.2); // 披在椅背上的外套
-    // 桌尾的黑腳邊桌：放資料夾，下面是印表機
-    flat('dark', 9.95, 10.75, y + 0.7, y + 0.74, 14.7, 15.4); for (const x of [10, 10.66]) { flat('dark', x, x + 0.04, y, y + 0.7, 15, 15.06); flat('dark', x, x + 0.04, y, y + 0.04, 14.7, 15.4); } flat('white', 10.1, 10.6, y + 0.05, y + 0.32, 14.85, 15.25); for (let i = 0; i < 3; i++) flat(i % 2 ? 'dark' : 'red', 10.05 + i * 0.2, 10.2 + i * 0.2, y + 0.74, y + 0.8, 14.75, 15.05); block(9.95, 10.75, 14.7, 15.4, y, 0.8);
-    // 西牆：電腦桌、印表機、電扇、影印紙
-    desk(5.62, y, 15.55, E, 'white', 1.3, 0.7); monitor(5.5, y + 0.75, 15.6, E, 'mural'); officeChair(6.4, y, 15.5, E);
-    box('dark', 5.25, 5.8, y, y + 0.62, 14.1, 14.8); flat('screen', 5.27, 5.78, y + 0.62, y + 0.8, 14.12, 14.78); flat('white', 5.4, 5.62, y + 0.8, y + 0.82, 14.3, 14.6);
-    rod('steel', [6.05, y + 0.95, 14.75], [6.13, y + 0.95, 14.75], 0.2); flat('white', 6.06, 6.1, y, y + 0.85, 14.73, 14.77); flat('white', 5.95, 6.21, y, y + 0.03, 14.62, 14.88);
-    box('mural', 5.3, 5.7, y, y + 0.28, 13.66, 13.98); text('Double A', 5.705, y + 0.14, 13.82, E, 0.3, 0.2, '#3f8fd0', '#ffffff');
-    // 南牆：書桌堆滿簿本；東南角的鐵櫃、紙箱、整理箱
-    for (const x of [8.1, 9.6]) { desk(x, y, 17.6, N, 'white', 1.4, 0.65); for (let i = 0; i < 4; i++) papers(x - 0.5 + i * 0.32, y + 0.75, 17.65, 4 + (i * 3 + x * 2 | 0) % 6, i); } officeChair(8.2, y, 16.95, 0);
-    box('steelCream', 11.6, 13, y, y + 1.05, 16.3, 16.85); flat('sill', 11.7, 12.2, y + 1.05, y + 1.06, 16.28, 16.87); flat('pinkRack', 12.2, 12.6, y + 1.05, y + 1.06, 16.28, 16.87);
-    carton(12.6, y, 17.4, 0.7, 0.5, 0.6); carton(11.9, y, 17.45, 0.55, 0.45, 0.5); flat('navy', 12.35, 12.85, y + 0.5, y + 0.95, 17.2, 17.6); for (const [a, b] of [[12.42, 0.6], [12.6, 0.78], [12.72, 0.62]]) flat('yellow', a, a + 0.06, y + b, y + b + 0.06, 17.195, 17.2); // 藍底星星包裝紙
-    box('white', 11.1, 11.55, y, y + 0.35, 16.4, 16.95); rod('white', [12.7, y + 1.1, 16.4], [11.7, y + 1.1, 16.7], 0.04);
-    flat('white', 11.4, 12.3, y + 2.35, y + 2.68, z1 - 0.24, z1); // 冷氣
-    for (const z of [12, 12.6]) flat('dark', 11.6, 11.65, y, y + (z > 12 ? 0.05 : 1.7), z - (z > 12 ? 0.6 : 0.02), z + (z > 12 ? 0 : 0.02)); flat('white', 11.56, 11.6, y + 0.6, y + 1.6, 11.9, 12.1);
-    // 量好大辦公室後，這間實際往南 2.1 公尺、窄 0.6 公尺：整組一起搬
-    const X = v => 13.1 - (13.1 - v) * 7.3 / 7.9, [nb, nm, nr, ns] = from;
-    for (const b of boxes.slice(nb)) { b.x0 = X(b.x0); b.x1 = X(b.x1); b.z0 += 2.1; b.z1 += 2.1; }
-    for (const b of beams.slice(nm)) b.at = [X(b.at[0]), b.at[1], b.at[2] + 2.1];
-    for (const r of rods.slice(nr)) for (const k of ['a', 'b']) r[k] = [X(r[k][0]), r[k][1], r[k][2] + 2.1];
-    for (const s of signs.slice(ns)) { s.x = X(s.x); s.z += 2.1; }
+    for (const z of doors) steelDoor(y, z, z === doors[0] ? 1 : -1, s);
+    const n = Math.max(2, Math.round((z1 - z0) / 3.4));
+    for (let i = 0; i < n; i++) { const z = z0 + (z1 - z0) * (i + 0.5) / n; for (const a of [1.5, 3.7, 5.9]) flat('lamp', X(a) - 0.3, X(a) + 0.3, y + 2.935, y + 2.95, z - 0.6, z + 0.6); if (i < n - 1) for (const a of [2.6, 4.8]) fan5(X(a), y + 2.95, z0 + (z1 - z0) * (i + 1) / n, a + i); }
+    // 大桌：寬 1.4 公尺 = 兩張一般桌的深度；坐在最內側、面向門
+    const W = 1.4, d = 0.7, big = 0.8, a0 = 1.25;
+    desk(X(a0 + big / 2), y, mid, -s * E, tops[2], W, big); officeChair(X(a0 - 0.42), y, mid, -s * E, 'navy'); monitor(X(a0 + big * 0.62), y + 0.75, mid + 0.3, -s * E); papers(X(a0 + 0.4), y + 0.75, mid - 0.5, 5, 2); R('screen', a0 + 0.2, a0 + 0.36, 0.755, 0.8, mid - 0.24, mid - 0.1);
+    for (let i = 0; i < 3; i++) for (const k of [-1, 1]) {
+      const x = X(a0 + big + W * (i + 0.5)), z = mid + k * d / 2, r = k > 0 ? 0 : N;
+      desk(x, y, z, r, tops[(i + (k > 0)) % 2], W, d); monitor(x - 0.12, y + 0.75, z - k * 0.14, r); officeChair(x - 0.1, y, z + k * 0.72, r, i % 2 ? 'navy' : 'deepTeal');
+      papers(x + 0.46, y + 0.75, z + k * 0.05, 3 + (i * 2 + k + 1) % 5, i + k + 1); if ((i + k) % 2) R('mural', a0 + big + W * i + 0.1, a0 + big + W * i + 0.17, 0.75, 0.85, z - 0.04, z + 0.03);
+    }
+    // 兩端短牆的公文櫃，最內側牆面避開通往教師辦公室的門
+    fileCabinet(X(s > 0 ? 0.9 : 5.6), X(s > 0 ? 5.6 : 0.9), z0 + 0.02, z0 + 0.45, y, 's'); [['carton', 1.4], ['mural', 2], ['carton', 3.2], ['deepTeal', 3.8], ['carton', 4.9]].forEach(([c, a], i) => R(c, a - 0.2, a + 0.22, 1.85, 2.08 + (i % 3) * 0.1, z0 + 0.07, z0 + 0.4));
+    fileCabinet(X(s > 0 ? 1.6 : 4.8), X(s > 0 ? 4.8 : 1.6), z1 - 0.45, z1 - 0.02, y, 'n'); carton(X(2.1), y + 1.85, z1 - 0.24, 0.42, 0.26, 0.34, false); carton(X(3.9), y + 1.85, z1 - 0.24, 0.46, 0.3, 0.34, false);
+    const wallX = X(0), ry = s * E, [b0, b1] = inner > mid ? [z0 + 0.6, inner - 0.9] : [inner + 0.9, z1 - 0.6], m = Math.min(b1 - 0.9, Math.max(b0 + 0.9, mid)); // 內側牆：行事曆白板、月曆、公告
+    R('steel', 0, 0.03, 1.15, 2.05, m - 0.85, m + 0.85); R('white', 0.03, 0.034, 1.19, 2.01, m - 0.81, m + 0.81); for (let i = 1; i < 5; i++) R('steel', 0.034, 0.036, 1.19 + i * 0.164, 1.194 + i * 0.164, m - 0.81, m + 0.81);
+    text('12', X(6.3), y + 1.5, z0 + 0.012, 0, 0.48, 0.42, '#fbfbf7', '#c8323a'); flat('red', X(6.3) - 0.24, X(6.3) + 0.24, y + 1.71, y + 1.95, z0, z0 + 0.01);
+    [[-0.5, 1.55, 0.3, 0.5, 'paleBlue'], [0, 1.45, 0.42, 0.6, 'white'], [0.55, 1.5, 0.42, 0.6, 'lavender']].forEach(([a, h, w, t, c]) => flat(c, X(5.7) + a - w / 2, X(5.7) + a + w / 2, y + h - t / 2, y + h + t / 2, z1 - 0.007, z1));
+    flat('white', X(3.4) - 0.45, X(3.4) + 0.45, y + 2.35, y + 2.66, z0, z0 + 0.22);  // 冷氣
+    text('10:25', X(0.012), y + 2.55, m, ry, 0.36, 0.2, '#15100f', '#ff4a3c');
+    if (z1 - z0 > 10) { // 較長的房間：兩頭剩下的空間放沙發茶几與影印機
+      const far = z1 - 2.2;
+      for (const q of [far - 1.25, far + 0.35]) { box('sofa', X(3.2) - 0.95, X(3.2) + 0.95, y, y + 0.42, q, q + 0.72); const back = q < far - 0.5 ? q : q + 0.54; box('sofa', X(3.2) - 0.95, X(3.2) + 0.95, y + 0.42, y + 0.82, back, back + 0.18); }
+      box('greyWood', X(3.2) - 0.55, X(3.2) + 0.55, y + 0.36, y + 0.42, far - 0.4, far + 0.22); for (const p of [-0.5, 0.45]) flat('dark', X(3.2) + p, X(3.2) + p + 0.05, y, y + 0.36, far - 0.35, far + 0.17);
+      R('white', 5.6, 6.3, 0, 1.05, far - 0.6, far + 0.1, true); R('dark', 5.62, 6.28, 1.05, 1.15, far - 0.58, far + 0.08); R('screen', 5.7, 5.95, 1.15, 1.17, far - 0.5, far - 0.2);
+      fileCabinet(...(s > 0 ? [X(0.02), X(0.45)] : [X(0.45), X(0.02)]), z1 - 4.6, z1 - 1.2, y, face);
+    }
+  };
+  for (const [i, o] of [
+    { x0: -12.3, x1: -4.7, z0: 13.4, z1: 21.5, s: -1, doors: [14.85, 20.7], inner: 14.7 }, { x0: -12.3, x1: -4.7, z0: 21.7, z1: 37, s: -1, doors: [22.4, 28.2], inner: 25.2 },
+    { x0: 5.8, x1: 13.1, z0: 13.4, z1: 20.1, s: 1, doors: [14.85, 19.45], inner: 14.7 }, { x0: 5.8, x1: 13.1, z0: 20.3, z1: 37, s: 1, doors: [21, 31.9], inner: 24 },
+  ].entries()) bureau({ ...o, tops: [['mint', 'paleBlue', 'white'], ['paleBlue', 'white', 'mint'], ['mint', 'white', 'paleBlue'], ['white', 'mint', 'mint']][i] });
+  { // 教務處照片裡的東西：綠色補磚、柱子與喇叭、影印紙、立扇
+    const y = y1;
+    for (const [x, z] of [[6.2, 14.4], [9.7, 14.8], [11.3, 15.3]]) flat('sill', x, x + 0.45, y + 0.012, y + 0.016, z, z + 0.45);
+    box('white', 5.8, 6.35, y, y + 2.95, 18.5, 19.1); flat('cream', 6.35, 6.47, y + 2.45, y + 2.75, 18.65, 18.85);
+    box('mural', 5.85, 6.25, y, y + 0.28, 15.6, 15.92); text('Double A', 6.256, y + 0.14, 15.76, E, 0.3, 0.2, '#3f8fd0', '#ffffff');
   }
 
-  const y3 = y2 + FLOOR_H; buildAuditorium({ y: y3, box, flat, beam, bar, rod, block, text, signs, polys }); buildLibrary({ y: y3, box, flat, beam, bar, rod, block, signs, polys, arcs, lumps, arcPoints, fan3, monitor });
+  const y3 = y2 + FLOOR_H; buildAuditorium({ door, y: y3, box, flat, beam, bar, rod, block, text, signs, polys }); buildLibrary({ door, y: y3, box, flat, beam, bar, rod, block, signs, polys, arcs, lumps, arcPoints, fan3, monitor });
+  buildPresumed({ y1, y2, y3, box, flat, rod, block, text, desk, officeChair, monitor, papers, carton, fileCabinet, fan5 });
   buildKinder({ y: y1, box, flat, beam, bar, rod, block, text, lumps, signs, fan5, tube, room: { x0: -54, x1: -45.45, z0: 21.6, z1: 29.2 } });
-  buildOffice({ y: y1, H, box, flat, beam, bar, rod, block, at, text, lumps, signs, desk, officeChair, monitor, papers, carton, fileCabinet, fan5 });
+  buildOffice({ door, y: y1, H, box, flat, beam, bar, rod, block, at, text, lumps, signs, desk, officeChair, monitor, papers, carton, fileCabinet, fan5 });
 
   // ---- 二樓人事室、主計室：一間教室從中間隔開，兩扇門 ----
   {
@@ -136,14 +149,7 @@ export function buildRooms({ beams, rods, lumps, FLOOR0, FLOOR_H, SLAB, RAIL, BA
     for (const z of [23.5, 25.3]) { flat('white', 13.42, 13.77, y + 2.45, y + 3.02, z, z + 0.85); flat('dark', 13.77, 13.78, y + 2.5, y + 2.97, z + 0.08, z + 0.55); }
     for (const x of [13.45, 13.74]) flat('dark', x, x + 0.03, y + 2.4, y + 2.45, 23.4, 26.3); for (const z of [23.5, 26.1]) bar('dark', [13.35, y + 1.9, z], [13.75, y + 2.4, z], 0.03);
     for (const s of [0, N]) text('人事・主計室', 14, y + 2.12, 24.82 + (s ? -0.02 : 0.02), s, 0.62, 0.24, '#eee6bd', '#2b4a35'); flat('steel', 13.65, 14.32, y + 1.99, y + 2.25, 24.81, 24.83);
-    for (const [z, k] of [[19.1, 1], [21.1, 1], [28.4, -1]]) { // 不鏽鋼門框、有幾何窗花的氣窗、開著的門
-      for (const q of [z - 0.52, z + 0.48]) flat('shutter', 13.06, 13.34, y, y + 2.95, q, q + 0.04);
-      for (const h of [2.08, 2.9]) flat('shutter', 13.06, 13.34, y + h, y + h + 0.06, z - 0.48, z + 0.48);
-      flat('frostGrey', 13.18, 13.22, y + 2.14, y + 2.9, z - 0.48, z + 0.48);
-      for (let i = 0; i < 3; i++) { const q = z - 0.36 + i * 0.27, d = (i % 2) * 0.08; for (const p of [q, q + 0.14]) flat('steel', 13.23, 13.25, y + 2.22 + d, y + 2.74 + d, p, p + 0.02); for (const h of [2.22, 2.72]) flat('steel', 13.23, 13.25, y + h + d, y + h + d + 0.02, q, q + 0.16); }
-      const q0 = k > 0 ? z + 0.55 : z - 1.45; flat('shutter', 12.98, 13.03, y + 0.03, y + 2.05, q0, q0 + 0.9); flat('window', 12.97, 12.98, y + 0.2, y + 0.85, q0 + 0.12, q0 + 0.78); flat('frostGrey', 12.97, 12.98, y + 1.15, y + 1.95, q0 + 0.12, q0 + 0.78);
-      flat('granite', 13.3, 13.75, y + 0.012, y + 0.02, z - 0.6, z + 0.6);
-    }
+    for (const [z, k] of [[19.1, 1], [21.1, 1], [28.4, -1]]) steelDoor(y, z, k, 1);
     text('為確保場域品質，\n請勿擅入校史室。', 13.32, y + 1.35, 18.35, E, 0.26, 0.2, '#f6f2dc', '#26221c');
   }
 
@@ -170,7 +176,7 @@ export function buildRooms({ beams, rods, lumps, FLOOR0, FLOOR_H, SLAB, RAIL, BA
       for (const h of [0, 0.62, 1.95, 2.54]) flat('white', a, b, y + h, y + h + 0.07, z - 0.03, z + 0.03);
       box('frosted', a + 0.06, b - 0.06, y + 0.07, y + 1.95, z - 0.01, z + 0.01, solid); flat('glass', a + 0.06, b - 0.06, y + 2.02, y + 2.54, z - 0.01, z + 0.01);
     };
-    pane(D0, -0.72, Z + 0.06, true); pane(0.75, D1, Z + 0.06, true); pane(-1.46, -0.72, Z + 0.16, false); pane(0.75, 1.5, Z + 0.16, false);
+    pane(D0, -0.72, Z + 0.06, true); pane(0.75, D1, Z + 0.06, true); for (const k of [-1, 1]) door({ x: k < 0 ? -0.71 : 0.74, z: Z + 0.16, y, w: 0.72, h: 2.5, dir: [-k, 0], slide: -0.74, style: 'slide', pair: 'itcm' });
     flat('white', -0.72, 0.75, y + 2.5, y + 2.6, Z, Z + 0.2);
     for (const [t, x] of [['馬到成功', 1.15], ['億馬當先', -1.1]]) text(t, x, y + 1.5, Z + 0.02, N, 0.24, 0.8, '#b3203c', '#17110f', { vertical: true });
     [['lightGreen', -0.8, -0.4], ['yellow', -0.4, 0.45], ['lightGreen', 0.45, 0.85]].forEach(([c, a, b]) => flat(c, a, b, y + 0.012, y + 0.03, 31.85, 32.4)); // 巧拼地墊

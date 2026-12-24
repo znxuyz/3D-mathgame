@@ -1,3 +1,4 @@
+import { doorAhead, leaf, pose, toggle } from './doors.js';
 import * as THREE from 'three';
 import { buildWorld, COLORS, PLACES, placeAt } from './world.js';
 import { separate, seatSigns } from './skin.js';
@@ -111,6 +112,33 @@ for (const [color, list] of groups) {
   mesh.castShadow = color !== 'glass' && color !== 'net' && color !== 'chain'; mesh.receiveShadow = true;
   if (color === 'net' || color === 'chain') mesh.renderOrder = 1; else if (color === 'glass') mesh.renderOrder = 2; // 固定透明物件的先後，才不會隨視角跳動
   scene.add(mesh);
+}
+// 門：同色零件合併成一次繪製，開關時只更新那扇門的位置
+const doorParts = new Map(), moving = new Set();
+{
+  const sets = new Map();
+  for (const d of world.doors) { d.show = d.t; doorParts.set(d, leaf(d).map(([color, ...v]) => { const list = sets.get(color) ?? sets.set(color, []).get(color); list.push(d); return { color, index: list.length - 1, v }; })); }
+  for (const [color, list] of sets) {
+    const mesh = new THREE.InstancedMesh(unit, surface(color), list.length); mesh.castShadow = color !== 'glass'; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    if (color === 'glass') mesh.renderOrder = 2; scene.add(mesh); sets.set(color, mesh);
+  }
+  for (const parts of doorParts.values()) for (const p of parts) p.mesh = sets.get(p.color);
+}
+const hinge = new THREE.Matrix4(), part = new THREE.Matrix4();
+function hang(d) {
+  const [x, z, r] = pose(d, d.show); hinge.makeRotationY(r).setPosition(x, d.y, z);
+  for (const { mesh, index, v: [a0, a1, h0, h1, b0, b1] } of doorParts.get(d)) {
+    mesh.setMatrixAt(index, part.makeScale(a1 - a0, h1 - h0, b1 - b0).setPosition((a0 + a1) / 2, (h0 + h1) / 2, (b0 + b1) / 2).premultiply(hinge)); mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+world.doors.forEach(hang);
+function swingDoors(dt) {
+  if (!moving.size) return;
+  for (const d of moving) {
+    const goal = d.open ? 1 : 0; d.t += Math.sign(goal - d.t) * Math.min(Math.abs(goal - d.t), dt / 0.7);
+    d.show = d.t * d.t * (3 - 2 * d.t); hang(d); if (d.t === goal) moving.delete(d);
+  }
+  if (!moving.size) renderer.shadowMap.needsUpdate = true; // 停下來才重算陰影
 }
 { // 石頭、小盆栽
   const g = new THREE.IcosahedronGeometry(1, 3), at = g.attributes.position, sets = new Map(), up = new THREE.Vector3(0, 1, 0);
@@ -519,11 +547,28 @@ for (const place of PLACES.filter(p => p.spawn)) {
   };
 }
 
+// ---- 開關門：E 鍵、點一下、或按畫面上的按鈕 ----
+let facing = null, refuse = 0;
+const act = $('act');
+function useDoor() {
+  if (!playing || bird || !facing) return;
+  if (!toggle(world.doors, facing, player)) { refuse = performance.now() + 1500; return; }
+  for (const d of world.doors) if (d.t !== (d.open ? 1 : 0)) moving.add(d);
+}
+function lookForDoor(now) {
+  facing = playing && !bird ? doorAhead(world.doors, player, yaw) : null;
+  act.hidden = !facing;
+  const text = !facing ? '' : now < refuse ? '站在門口，關不起來' : `${facing.open ? '關門' : '開門'}${document.body.classList.contains('touch') ? '' : '（E）'}`;
+  if (act.textContent !== text) act.textContent = text;
+}
+act.onclick = () => { useDoor(); canvas.focus(); };
+
 addEventListener('keydown', e => {
   if (!playing || e.target.closest?.('button, select')) return;
   keys.add(e.code);
   if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
   if (e.code === 'KeyB' && !e.repeat) setBird(!bird);
+  if (e.code === 'KeyE' && !e.repeat) useDoor();
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
@@ -537,7 +582,7 @@ canvas.addEventListener('pointerdown', e => {
   if (!playing) return;
   openList(false);
   drags.set(e.pointerId, [e.clientX, e.clientY]);
-  if (e.pointerType === 'mouse' && !bird) lock();
+  if (document.pointerLockElement === canvas) useDoor(); else if (e.pointerType === 'mouse' && !bird) lock();
   try { canvas.setPointerCapture(e.pointerId); } catch { /* 指標已鎖定 */ }
 });
 canvas.addEventListener('pointermove', e => {
@@ -670,12 +715,12 @@ function frame(now) {
   $('place').textContent = over ? '和仁國小校園' : placeAt(player.x, player.y, player.z, world.rooms) + plantNear();
   for (const { mesh, reach, nx, nz } of labels) { const dx = camera.position.x - mesh.position.x, dz = camera.position.z - mesh.position.z; mesh.visible = dx * nx + dz * nz > 0 && Math.hypot(dx, dz) < (over ? 1e4 : reach); }
   sky.position.copy(camera.position);
-  drawMap();
+  drawMap(); swingDoors(dt); lookForDoor(now);
   draw(); watchSpeed(now);
   requestAnimationFrame(frame);
 }
 
 goTo(PLACES[0]);
 { const q = new URLSearchParams(location.search).get('q'); chosen = !!q; setFine(q !== 'low'); }
-window.campus = { player, goTo, look: (y, p) => { yaw = y; pitch = p; eyeY = player.y; }, PLACES, renderer, camera, draw }; // 測試與除錯用
+window.campus = { doors: world.doors, useDoor, player, goTo, look: (y, p) => { yaw = y; pitch = p; eyeY = player.y; }, PLACES, renderer, camera, draw }; // 測試與除錯用
 requestAnimationFrame(frame);
