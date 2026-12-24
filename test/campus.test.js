@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { aiPoint } from '../src/ai-center.js';
 import { SPECIES, plantView } from '../src/plants.js';
 import { buildWorld, PLACES, placeAt, FLOOR0, FLOOR_H } from '../src/world.js';
+import { SKY, skyVolume } from '../src/look.js';
 import { createPhysics, createPlayer } from '../src/physics.js';
 
 const world = buildWorld();
@@ -225,8 +226,8 @@ test('幼兒教室：前門進、繞過矮櫃、從南側的門出去', () => {
 });
 
 test('視聽教室：兩扇後門都能進，走道一階一階下到舞台', () => {
-  for (const [door, aisle] of [[-2.8, -1.03], [4, 2.24]]) {
-    const p = walk(createPlayer(door, 5, level(3) + 0.05), [[door, 7.8], [aisle, 7.8], [aisle, 18.5], [-1, 18.5], [-1, 21.5]]); near(p.y, level(3) + 0.2);
+  for (const [door, aisle] of [[-3.8, -2.07], [5, 3.27]]) {
+    const p = walk(createPlayer(door, 5, level(3) + 0.05), [[door, 7.6], [aisle, 7.6], [aisle, 18.5], [-1, 18.5], [-1, 21.5]]); near(p.y, level(3) + 0.2);
     assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith('視聽教室'));
   }
 });
@@ -235,4 +236,19 @@ test('圖書館：西門進、東門出，也能走上弧形平台', () => {
   const p = walk(createPlayer(-14, 25.5, level(3) + 0.05), [[-14, 30.2], [-11.5, 30.2], [-3, 29.6], [-3, 34.5], [-3, 40]]); near(p.y, level(3) + 0.3);
   assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith('圖書館'));
   walk(p, [[-3, 34.5], [0.3, 31.2], [11.6, 31], [14.8, 31]]); near(p.y, level(3));
+});
+
+test('視聽教室：11 排，中間 8 人、兩側各 4 人；第一排最低，第二、三排起每兩排高一階', () => {
+  const seats = world.boxes.filter(b => /^seat/.test(b.color) && b.y1 - b.y0 < 0.04), rows = new Map();
+  for (const b of seats) { const z = ((b.z0 + b.z1) / 2).toFixed(2); rows.has(z) ? rows.get(z).push(b) : rows.set(z, [b]); }
+  const list = [...rows].sort((a, b) => b[0] - a[0]).map(([, r]) => r);
+  assert.equal(list.length, 11); for (const r of list) assert.equal(r.length, 16);
+  assert.deepEqual(list.map(r => Math.round((r[0].y0 - list[0][0].y0) * 10)), [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+  const xs = list[0].map(b => b.x0).sort((a, b) => a - b), gaps = xs.slice(1).flatMap((x, i) => x - xs[i] > 1 ? [i + 1] : []);
+  assert.deepEqual(gaps, [4, 12]);
+});
+
+test('天光分布：操場全亮、教室深處暗、走廊介於中間', () => {
+  const data = skyVolume(world), at = (x, y, z) => data[Math.floor((y - SKY.y0) / SKY.up) * SKY.nx * SKY.nz + Math.floor((z - SKY.z0) / SKY.cell) * SKY.nx + Math.floor((x - SKY.x0) / SKY.cell)] / 255;
+  assert.ok(at(0, 1.5, 75) > 0.95); assert.ok(at(0.6, 9.5, 15) < 0.05); const c = at(15.8, 9.5, 20); assert.ok(c > 0.1 && c < 0.9, `走廊 ${c}`);
 });

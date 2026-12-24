@@ -16,6 +16,7 @@
 - `src/ai-center.js`：AI 中心的室內外
 - `src/rooms.js`：依照片重建的室內（教務處、人事主計室、資科程創教室、積木教室）與二樓走廊
 - `src/office.js`：中棟一樓大辦公室與兩側通道
+- `src/look.js`：畫面質感（材質紋理與反光、小物件圓角、室內外光線差、牆角暗影、色調）；左上按鈕可切換「精細／流暢」
 - `src/kinder.js`、`src/auditorium.js`、`src/library.js`：幼兒教室、三樓視聽教室、三樓圖書館
 - `src/outdoor.js`：紅磚步道、中棟南側弧牆、後棟台階與坡道、遊戲場、籃球場、操場、司令台、幼兒園遊戲區
 - `src/courtyard.js`：中庭、西側兩層連廊與月洞圓環、停車場

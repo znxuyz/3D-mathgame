@@ -1,18 +1,19 @@
 // 依照片重建的三樓視聽教室：北側（後方）兩扇門，座位一階一階往南降到舞台。單位公尺，y 是走廊地板高。
-export const AV = { x0: -3.8, x1: 5, z0: 6.7, z1: 24.2, doors: [-2.8, 4] };
+export const AV = { x0: -4.8, x1: 6, z0: 6.7, z1: 24.2, doors: [-3.8, 5] };
 
 export function buildAuditorium(kit) {
   const { y, box, flat, bar, beam, rod, block, text, signs, polys } = kit, { x0, x1, z0, z1, doors } = AV, N = Math.PI, E = N / 2;
   // ---- 階梯地板：後方最高，往前五階 ----
   flat('avFloor', x0, x1, y, y + 0.012, z0, z1); box('avFloor', x0, x1, y, y + 0.25, z0, 7.2);
-  const steps = [7.2, 9.2, 10.9, 12.6, 14.3, 16], level = z => { for (let i = 4; i >= 0; i--) if (z >= steps[i]) return z < 16 ? 0.5 - i * 0.1 : 0; return 0.25; };
+  // 前後 11 排：第一排在最低的平地，第二、三排高一階，之後每兩排再高一階
+  const steps = [7.2, 9.93, 11.63, 13.33, 15.03, 16.73], level = z => { for (let i = 4; i >= 0; i--) if (z >= steps[i]) return z < 16.73 ? 0.5 - i * 0.1 : 0; return 0.25; };
   for (let i = 0; i < 5; i++) { const h = 0.5 - i * 0.1; box('avFloor', x0, x1, y, y + h, steps[i], steps[i + 1]); flat('avRiser', x0, x1, y + h - 0.1, y + h - 0.004, steps[i + 1], steps[i + 1] + 0.012); flat('steel', x0, x1, y + h - 0.004, y + h + 0.004, steps[i + 1] - 0.03, steps[i + 1] + 0.014); }
 
   // ---- 天花板：燈盤、出風口、循環扇 ----
   flat('ceilPanel', x0, x1, y + 2.95, y + 3, z0, z1);
-  for (const z of [8.2, 10.6, 13, 15.4, 17.8, 20.2, 22.6]) for (const x of [-2.4, 0.6, 3.6]) flat('lamp', x - 0.6, x + 0.6, y + 2.94, y + 2.95, z - 0.3, z + 0.3);
-  for (const z of [9.4, 14.2, 19, 23.2]) for (const x of [-2.4, 0.6, 3.6]) { for (let k = 0; k < 4; k++) flat(k % 2 ? 'dark' : 'cream', x - 0.3 + k * 0.06, x + 0.3 - k * 0.06, y + 2.938 - k * 0.004, y + 2.95, z - 0.3 + k * 0.06, z + 0.3 - k * 0.06); flat('pinkRack', x, x + 0.012, y + 2.76, y + 2.94, z, z + 0.004); }
-  for (const z of [11.8, 16.6, 21.4]) for (const x of [-0.9, 2.1]) { flat('white', x - 0.3, x + 0.3, y + 2.935, y + 2.95, z - 0.3, z + 0.3); rod('steel', [x, y + 2.9, z], [x, y + 2.935, z], 0.26); rod('white', [x, y + 2.89, z], [x, y + 2.9, z], 0.1); for (let k = 0; k < 6; k++) beam('white', [x, y + 2.896, z], [0.5, 0.008, 0.015], [0, k * N / 6, 0]); }
+  for (const z of [8.2, 10.6, 13, 15.4, 17.8, 20.2, 22.6]) for (const x of [-3.2, 0.6, 4.4]) flat('lamp', x - 0.6, x + 0.6, y + 2.94, y + 2.95, z - 0.3, z + 0.3);
+  for (const z of [9.4, 14.2, 19, 23.2]) for (const x of [-3.2, 0.6, 4.4]) { for (let k = 0; k < 4; k++) flat(k % 2 ? 'dark' : 'cream', x - 0.3 + k * 0.06, x + 0.3 - k * 0.06, y + 2.938 - k * 0.004, y + 2.95, z - 0.3 + k * 0.06, z + 0.3 - k * 0.06); flat('pinkRack', x, x + 0.012, y + 2.76, y + 2.94, z, z + 0.004); }
+  for (const z of [11.8, 16.6, 21.4]) for (const x of [-1.3, 2.5]) { flat('white', x - 0.3, x + 0.3, y + 2.935, y + 2.95, z - 0.3, z + 0.3); rod('steel', [x, y + 2.9, z], [x, y + 2.935, z], 0.26); rod('white', [x, y + 2.89, z], [x, y + 2.9, z], 0.1); for (let k = 0; k < 6; k++) beam('white', [x, y + 2.896, z], [0.5, 0.008, 0.015], [0, k * N / 6, 0]); }
   flat('white', 0.4, 0.8, y + 2.62, y + 2.76, 18.3, 18.62); rod('screen', [0.68, y + 2.69, 18.62], [0.68, y + 2.69, 18.65], 0.05); rod('steel', [0.6, y + 2.76, 18.45], [0.6, y + 2.95, 18.45], 0.03); // 投影機
 
   // ---- 牆：白底、桃紅斜帶；前方是淡紫色吸音板與木條 ----
@@ -27,7 +28,7 @@ export function buildAuditorium(kit) {
     for (const z of [F + 0.02, 19.75, 21.35, 22.4, 23.6]) V(z); H(2.2, 19.75, 23.6); H(1.4, 21.35, 22.4); H(0.75, 22.4, 23.6);
     flat('dark', x1 - 0.034, x1 - 0.03, y, y + 2.18, 19.78, 21.33); flat('avLilac', x1 - 0.045, x1 - 0.034, y + 0.01, y + 2.17, 19.79, 20.54); flat('avLilac', x1 - 0.045, x1 - 0.034, y + 0.01, y + 2.17, 20.56, 21.32); V(20.55, 0, 2.18); H(1.4, 20.55, 21.33); H(0.7, 19.78, 20.55); // 通往準備室的雙開門（關著）
     for (const z of [20.43, 20.64, 22.52]) flat('screen', x1 - 0.06, x1 - 0.045, y + 0.98, y + 1.14, z, z + 0.05); flat('white', x1 - 0.045, x1 - 0.03, y + 1.15, y + 1.27, F + 0.12, F + 0.24); flat('red', x1 - 0.024, x1 - 0.014, y + 1.2, y + 1.3, F - 0.22, F - 0.16);
-    for (const x of [4.55, 4.3, 4.05]) flat('wood', x, x + 0.045, y, y + 2.95, z1 - 0.055, z1 - 0.03);
+    for (const x of [x1 - 0.45, x1 - 0.7, x1 - 0.95]) flat('wood', x, x + 0.045, y, y + 2.95, z1 - 0.055, z1 - 0.03);
   }
   for (const [x, z, s] of [[x0 + 0.24, 11.4, 1], [x1 - 0.24, 11.4, -1], [x0 + 0.24, 18.9, 1], [x1 - 0.24, 18.9, -1]]) { beam('screen', [x, y + 2.55, z], [0.3, 0.42, 0.28], [0, 0, -s * 0.2]); bar('dark', [x, y + 2.7, z], [x, y + 2.95, z], 0.03); }
   flat('cream', x1 - 0.1, x1 - 0.014, y + 2.05, y + 2.28, 18.8, 19.05);
@@ -58,17 +59,17 @@ export function buildAuditorium(kit) {
     for (let i = 0; i <= n; i++) { const x = xa + i * P; flat('screen', x - 0.022, x + 0.022, f + 0.6, f + 0.64, z - 0.2, z + 0.16); flat('screen', x - 0.018, x + 0.018, f + 0.36, f + 0.6, z + 0.12, z + 0.16); if (i < n) flat('cream', x + 0.024, x + 0.036, f + 0.34, f + 0.6, z - 0.14, z + 0.1); if (i % 2 === 0) { flat('screen', x - 0.03, x + 0.03, f, f + 0.4, z - 0.03, z + 0.03); flat('screen', x - 0.03, x + 0.03, f, f + 0.025, z - 0.2, z + 0.2); } }
     flat('screen', xa, xa + n * P, f + 0.34, f + 0.38, z - 0.02, z + 0.02); block(xa - 0.02, xa + n * P + 0.02, z - 0.27, z + 0.2, f, 0.8);
   };
-  for (const [i, z] of [8.65, 9.65, 10.5, 11.35, 12.2, 13.05, 13.9, 14.75, 15.6].entries()) { row(-3.74, 4, z, 'seatBlue'); row(-0.44, 4, z, 'seatBlue'); row(2.84, 4, z, 'seatBlue'); if (i === 8) row(-0.44, 4, 16.75, 'seatNavy'); }
+  for (let i = 0; i < 11; i++) { const z = 17.15 - i * 0.85, c = i ? 'seatBlue' : 'seatNavy'; row(x0 + 0.06, 4, z, c); row(0.6 - 2.08, 8, z, c); row(x1 - 2.14, 4, z, c); } // 中間 8 人、兩側各 4 人
 
   // ---- 舞台：左前方圓角、木紋立面；移動白板、三支麥克風、講桌、布幕盒 ----
   {
-    const h = 0.2, edge = (g, r) => [[x0, 20.4 - g], ...Array.from({ length: 7 }, (_, i) => [3.6 - r + (r + g) * Math.sin(i * E / 6), 20.4 + r - (r + g) * Math.cos(i * E / 6)]), [3.6 + g, z1], [x0, z1]];
+    const h = 0.2, edge = (g, r) => [[x0, 20.4 - g], ...Array.from({ length: 7 }, (_, i) => [x1 - 1.4 - r + (r + g) * Math.sin(i * E / 6), 20.4 + r - (r + g) * Math.cos(i * E / 6)]), [x1 - 1.4 + g, z1], [x0, z1]];
     polys.push({ color: 'avRiser', points: edge(0, 0.6), y0: y, y1: y + h - 0.02 }, { color: 'wood', points: edge(0.02, 0.6), y0: y + h - 0.03, y1: y + h - 0.01 }, { color: 'avFloor', points: edge(0, 0.6), y0: y + h - 0.02, y1: y + h });
-    block(x0, 3.2, 20.4, 20.7, y, h); block(x0, 3.6, 20.7, z1, y, h);
+    block(x0, x1 - 1.8, 20.4, 20.7, y, h); block(x0, x1 - 1.4, 20.7, z1, y, h);
     const s = y + h; flat('white', -1.9, 3, y + 2.82, y + 2.94, z1 - 0.32, z1 - 0.18); flat('screen', -1.8, 2.9, y + 2.81, y + 2.82, z1 - 0.27, z1 - 0.24);
     flat('steel', 2, 3.5, s + 0.92, s + 1.82, 23.7, 23.72); flat('white', 2.03, 3.47, s + 0.95, s + 1.79, 23.69, 23.7); flat('navy', 2.35, 2.85, s + 1.02, s + 1.76, 23.684, 23.69); text('英語\n朗讀比賽', 2.6, s + 1.58, 23.68, N, 0.44, 0.24, '#2f4a78', '#f5f1d8'); rod('amber', [2.55, s + 1.2, 23.684], [2.55, s + 1.2, 23.68], 0.13);
     for (const x of [2, 3.46]) { flat('screen', x, x + 0.04, s + 0.08, s + 1.5, 23.72, 23.76); flat('screen', x, x + 0.04, s + 0.08, s + 0.12, 23.46, 24.02); for (const z of [23.5, 23.98]) rod('screen', [x, s + 0.04, z], [x + 0.04, s + 0.04, z], 0.04); } flat('screen', 2, 3.5, s + 0.3, s + 0.35, 23.72, 23.76); flat('screen', 2, 3.5, s + 0.86, s + 0.9, 23.62, 23.76); block(1.98, 3.52, 23.5, 24.02, s, 1.8);
     for (const [x, z] of [[2.5, 22.2], [1.6, 22], [0.7, 21.8]]) { rod('screen', [x, s + 0.12, z], [x, s + 1.12, z], 0.014); for (let k = 0; k < 3; k++) bar('screen', [x, s + 0.16, z], [x + 0.28 * Math.cos(k * 2.1), s + 0.015, z + 0.28 * Math.sin(k * 2.1)], 0.02); bar('screen', [x + 0.22, s + 0.96, z + 0.18], [x - 0.3, s + 1.3, z - 0.28], 0.016); rod('steel', [x - 0.3, s + 1.3, z - 0.28], [x - 0.4, s + 1.37, z - 0.37], 0.025, 0.03); block(x - 0.12, x + 0.12, z - 0.12, z + 0.12, s, 1.2); }
-    box('maroon', -3.2, -2.55, y, y + 1.08, 19.5, 19.95); flat('white', -3.3, -2.45, y + 1.02, y + 1.16, 19.42, 20.02); flat('white', -3.22, -2.53, y, y + 0.08, 19.46, 19.98); bar('screen', [-2.85, y + 1.16, 19.6], [-2.85, y + 1.42, 19.5], 0.014); // 講桌
+    box('maroon', -4.2, -3.55, y, y + 1.08, 19.5, 19.95); flat('white', -4.3, -3.45, y + 1.02, y + 1.16, 19.42, 20.02); flat('white', -4.22, -3.53, y, y + 0.08, 19.46, 19.98); bar('screen', [-3.85, y + 1.16, 19.6], [-3.85, y + 1.42, 19.5], 0.014); // 講桌
   }
 }

@@ -1,0 +1,202 @@
+// 畫面質感：材質紋理與反光、小物件的圓角、室內外光線差、牆角暗影。全部即時算，不下載貼圖。
+import * as THREE from 'three';
+
+// 色調：中間調照原色，只把過亮的部分壓下來，並稍微降低彩度，接近相機拍出來的樣子
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
+  'vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposure; color = mix(vec3(dot(color, vec3(0.2126, 0.7152, 0.0722))), color, 0.96); color = mix(color, color * color * (3.0 - 2.0 * min(color, 1.0)), 0.3 * step(color, vec3(1.0))); vec3 hi = max(color - 0.62, 0.0); return min(color, vec3(0.62)) + 0.38 * (1.0 - exp(-hi / 0.38)); }');
+
+// ---- 每種顏色的表面。[粗糙, 金屬, 斑駁, 木紋, 顆粒, 凹凸]；依名稱比對，第一個符合的生效 ----
+const FINISHES = [
+  [/^(screen|glass2|window|solar|marble|glassBlock|frosted|aiSky)$/, [0.18, 0, 0, 0, 0, 0]],
+  [/^glass/, [0.12, 0, 0, 0, 0, 0]],
+  [/^(floorWhite|floorTile|vinylTile|tile(Blue|Cream|Teal)|epoxy|vinyl|classFloor|terrTile)$/, [0.36, 0, 0.1, 0, 0.05, 0.1]],
+  [/^(terrazzo|granite|stageFloor)$/, [0.38, 0, 0.12, 0, 0.3, 0.05]],
+  [/^(tile|pinkTile|whiteTile|lilac|pink|block(White)?|moon)$/, [0.3, 0, 0.1, 0, 0, 0.12]],
+  [/wood|oak|^(desk|tableTop|trunk|avFloor|avRiser|stage|deck|vinylWood|kraft)$/i, [0.5, 0, 0.1, 0.42, 0, 0.35]],
+  [/^(steel|shutter|blueMetal|blueRoof|gutter|gold|roofUnder|postGrey|rail)$/, [0.38, 0.35, 0.08, 0, 0, 0]],
+  [/^(grass|lawn|garden|fieldGreen|courtGreen|courtRed|track|fieldBlue|fieldPeach)$/, [0.95, 0, 0.35, 0, 0.18, 0.5]],
+  [/^(asphalt|concrete|paving|paver|plaza|washed|gravel|pebble\w*|brick\w*|orangeBrick|step\w*|rock|grassBlock|diamond|slab|roof|house\d|bld\w+)$/, [0.88, 0, 0.28, 0, 0.16, 0.5]],
+  [/^avLilac$/, [0.95, 0, 0.04, 0, 0.1, 0.2]],
+  [/^(curtain|sofa\w*|libGrey\d?|plaid|cork|blind\w*|playMat|rubber)$/, [0.97, 0, 0.12, 0, 0.14, 0.3]],
+  [/^(seat\w+|chair|slideBlue|swingBlue|basketGreen|tote|dark)$/, [0.42, 0, 0.04, 0, 0, 0]],
+  [/^(lamp|flag\w+|line)$/, [0.9, 0, 0, 0, 0, 0]],
+];
+const finishOf = color => FINISHES.find(([re]) => re.test(color))?.[1] ?? [0.72, 0, 0.05, 0, 0, 0.06];
+
+// 可無縫重複的雜訊：RG = 高低起伏的斜率、B = 起伏、A = 顆粒
+function grainTexture(N = 256) {
+  let seed = 5; const rnd = () => (seed = seed * 48271 % 2147483647) / 2147483647, h = new Float32Array(N * N), data = new Uint8Array(N * N * 4);
+  for (const [cells, amp] of [[4, 0.4], [8, 0.27], [16, 0.17], [32, 0.1], [64, 0.06]]) {
+    const v = Float32Array.from({ length: cells * cells }, rnd), size = N / cells;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = x / size | 0, j = y / size | 0, i1 = (i + 1) % cells, j1 = (j + 1) % cells; let u = x / size - i, w = y / size - j; u = u * u * (3 - 2 * u); w = w * w * (3 - 2 * w);
+      const a = v[j * cells + i], b = v[j * cells + i1], c = v[j1 * cells + i], d = v[j1 * cells + i1];
+      h[y * N + x] += amp * (a + (b - a) * u + (c - a) * w + (a - b - c + d) * u * w);
+    }
+  }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const k = y * N + x, dx = h[y * N + (x + 1) % N] - h[k], dy = h[((y + 1) % N) * N + x] - h[k], o = k * 4;
+    data[o] = 128 + dx * 1400; data[o + 1] = 128 + dy * 1400; data[o + 2] = Math.max(0, Math.min(255, (h[k] - 0.5) * 420 + 128)); data[o + 3] = rnd() * 255;
+  }
+  const t = new THREE.DataTexture(data, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
+  return t;
+}
+
+// 天光分布：每一格是否露天，再往水平方向暈開。教室深處暗、走廊與窗邊亮
+export const SKY = { x0: -84, z0: -44, y0: 0, cell: 0.5, up: 0.5, nx: 372, nz: 352, ny: 27 };
+export function skyVolume(world) {
+  const { x0, z0, y0, cell, up, nx, nz, ny } = SKY, top = new Float32Array(nx * nz), clamp = (v, n) => Math.max(0, Math.min(n, v));
+  const cover = (a, b, c, d, h, inside) => { for (let k = clamp(Math.ceil((c - z0) / cell - 0.5), nz); k < clamp(Math.ceil((d - z0) / cell - 0.5), nz); k++) for (let i = clamp(Math.ceil((a - x0) / cell - 0.5), nx); i < clamp(Math.ceil((b - x0) / cell - 0.5), nx); i++) if (h > top[k * nx + i] && (!inside || inside(x0 + (i + 0.5) * cell, z0 + (k + 0.5) * cell))) top[k * nx + i] = h; };
+  for (const b of world.boxes) if (b.color && !/^(glass|net|chain)/.test(b.color) && b.y0 > 1.9 && Math.min(b.x1 - b.x0, b.z1 - b.z0) > 0.9) cover(b.x0, b.x1, b.z0, b.z1, b.y1);
+  for (const { color, at, size, rot } of world.beams) if (size[0] > 1.5 && size[2] > 1.5 && size[1] < 0.6 && at[1] > 2 && !/^(glass|net|chain)/.test(color)) { const c = Math.abs(Math.cos(rot[1])), s = Math.abs(Math.sin(rot[1])), w = (size[0] * c + size[2] * s) / 2, d = (size[0] * s + size[2] * c) / 2; cover(at[0] - w, at[0] + w, at[2] - d, at[2] + d, at[1]); }
+  for (const { points: P, y0: a, y1 } of world.polys) {
+    const lo = Math.min(...[a].flat()), hi = Math.max(...[y1].flat()); if (lo < 1.9) continue;
+    const xs = P.map(p => p[0]), zs = P.map(p => p[1]); if (Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) < 0.9) continue;
+    cover(Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs), hi, (x, z) => { let on = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) on = !on; return on; });
+  }
+  const data = new Uint8Array(nx * nz * ny), R = 4, line = new Float32Array(Math.max(nx, nz));
+  let layer = new Float32Array(nx * nz);
+  const blur = (n, m, step, next) => { for (let q = 0; q < m; q++) { const o = q * next; let s = 0; for (let i = -R; i <= R; i++) s += layer[o + clamp(i, n - 1) * step]; for (let i = 0; i < n; i++) { line[i] = s / (2 * R + 1); s += layer[o + Math.min(n - 1, i + R + 1) * step] - layer[o + Math.max(0, i - R) * step]; } for (let i = 0; i < n; i++) layer[o + i * step] = line[i]; } };
+  for (let j = 0; j < ny; j++) {
+    const y = y0 + (j + 0.5) * up; for (let k = 0; k < layer.length; k++) layer[k] = y > top[k] - 0.05 ? 1 : 0;
+    for (let p = 0; p < 2; p++) { blur(nx, nz, 1, nx); blur(nz, nx, nx, 1); }
+    for (let k = 0; k < layer.length; k++) data[j * nx * nz + k] = layer[k] * 255 + 0.5;
+  }
+  return data;
+}
+
+export function createLook(world, renderer) {
+  const vol = new THREE.Data3DTexture(skyVolume(world), SKY.nx, SKY.nz, SKY.ny);
+  vol.format = THREE.RedFormat; vol.minFilter = vol.magFilter = THREE.LinearFilter; vol.unpackAlignment = 1; vol.needsUpdate = true;
+  const shared = { tGrain: { value: grainTexture() }, tSky: { value: vol }, uFine: { value: 1 } };
+  const size = new THREE.Vector3(SKY.nx * SKY.cell, SKY.nz * SKY.cell, SKY.ny * SKY.up), v3 = (a, b, c) => `vec3(${[a, b, c].map(n => n.toFixed(4)).join()})`;
+
+  const VERT = `varying vec3 vPos; varying vec3 vNor;`, VERT_AT = `
+    vec4 wp = vec4(transformed, 1.0); vec3 wn = normal;
+    #ifdef USE_INSTANCING
+      wp = instanceMatrix * wp; wn = mat3(instanceMatrix) * (wn / vec3(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz), dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz)));
+    #endif
+    vPos = (modelMatrix * wp).xyz; vNor = mat3(modelMatrix) * wn;`;
+  const FRAG = `varying vec3 vPos; varying vec3 vNor; uniform highp sampler3D tSky;
+    float skyAt(vec3 n) { vec3 p = (vPos + n * 0.4 - ${v3(SKY.x0, SKY.y0, SKY.z0)}).xzy / ${v3(size.x, size.y, size.z)}; return texture(tSky, p).r; }`;
+  // 室內：天光減弱，改由天花板的燈照亮（朝上的面亮、朝下的面靠地板反光）
+  const LIGHT = `
+    { vec3 gn = normalize(vNor) * (gl_FrontFacing ? 1.0 : -1.0); float sk = smoothstep(0.0, 0.95, skyAt(gn));
+      vec3 room = vec3(1.0, 0.975, 0.93) * (0.95 + 0.06 * gn.y + 0.05 * gn.x);
+      irradiance = baseLight * mix(room, vec3(1.0), sk);
+      #ifdef RE_IndirectSpecular
+        radiance *= mix(vec3(0.3, 0.29, 0.27), vec3(0.8), sk);
+      #endif
+    }`;
+  const chunk = (src, name, after) => src.replace(`#include <${name}>`, `#include <${name}>\n${after}`);
+  const relight = f => chunk(chunk(f, 'lights_fragment_begin', 'vec3 baseLight = irradiance;'), 'lights_fragment_maps', LIGHT); // 漫射只用天光，天空貼圖只負責反光
+  // 只套用室內外光線（植物、牌子）
+  function lit(mat) {
+    mat.onBeforeCompile = s => {
+      Object.assign(s.uniforms, { tSky: shared.tSky });
+      s.vertexShader = chunk(chunk(s.vertexShader, 'common', VERT), 'begin_vertex', VERT_AT);
+      s.fragmentShader = relight(chunk(s.fragmentShader, 'common', FRAG));
+    };
+    mat.customProgramCacheKey = () => 'lit';
+    return mat;
+  }
+  // 完整表面：磁磚縫、木紋、斑駁、圓角。所有顏色共用同一支著色器，差別只在參數，載入時不必重複編譯
+  function surface(color, hex, pattern, extra) {
+    const [rough, metal, mottle, grain, speck, bump] = finishOf(color), [w, h, bond, depth, vary] = pattern ?? [1e4, 1e4, 0, 0, 0];
+    const mat = new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: metal, ...extra });
+    mat.onBeforeCompile = s => {
+      Object.assign(s.uniforms, shared, { uTile: { value: new THREE.Vector4(w, h, bond, depth) }, uMix: { value: new THREE.Vector4(mottle, grain, speck, bump) }, uVary: { value: new THREE.Vector2(vary, pattern ? 0 : 1) } });
+      s.vertexShader = chunk(chunk(s.vertexShader, 'common', `${VERT} varying vec3 vLoc; flat varying vec3 vSize; flat varying mat3 vRot;`), 'begin_vertex', `${VERT_AT}
+        vSize = vec3(0.0); vLoc = vec3(0.0); vRot = mat3(1.0);
+        #ifdef USE_INSTANCING
+          vSize = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vLoc = transformed * vSize;
+          vRot = mat3(instanceMatrix[0].xyz / vSize.x, instanceMatrix[1].xyz / vSize.y, instanceMatrix[2].xyz / vSize.z);
+        #endif`);
+      let f = chunk(s.fragmentShader, 'common', `${FRAG} varying vec3 vLoc; flat varying vec3 vSize; flat varying mat3 vRot;
+        uniform sampler2D tGrain; uniform vec4 uTile, uMix; uniform vec2 uVary; uniform float uFine;
+        vec3 gBump = vec3(0.0); float gGrout = 0.0, gWear = 0.0;`);
+      f = chunk(f, 'color_fragment', `
+        vec3 an = abs(normalize(vNor)); bool flatY = an.y > 0.6, sideX = !flatY && an.x > an.z;
+        vec2 m = flatY ? vPos.xz : sideX ? vPos.zy : vPos.xy, uvw = m / uTile.xy, fw = max(fwidth(uvw), 1e-5);
+        uvw.x += 0.5 * mod(floor(uvw.y), 2.0) * uTile.z;
+        vec2 cell = fract(uvw) - 0.5, edge = 0.5 - abs(cell), ln = 1.0 - smoothstep(vec2(0.03), vec2(0.03) + fw * 1.2, edge);
+        float fade = 1.0 - smoothstep(0.15, 0.6, max(fw.x, fw.y)), rnd = fract(sin(dot(floor(uvw), vec2(12.99, 78.23))) * 43758.5) - 0.5;
+        gGrout = max(ln.x, ln.y) * fade * step(0.05, abs(uTile.w));
+        diffuseColor.rgb *= (1.0 - gGrout * uTile.w) * (1.0 + rnd * uVary.x * fade);
+        vec2 nudge = vec2(0.0);
+        if (uFine > 0.5) {
+          vec2 q = m * 0.9; bool turn = false;
+          if (uMix.y > 0.0) { // 木紋沿著長邊走；一片一片錯開
+            vec2 L = flatY ? vSize.xz : sideX ? vSize.zy : vSize.xy; turn = uVary.y > 0.5 ? L.y > L.x : uTile.y > uTile.x;
+            q = (turn ? m.yx : m) * vec2(0.22, 2.6) + (uVary.y > 0.5 ? vec2(0.0) : vec2(rnd * 7.0, rnd * 3.0));
+          }
+          vec4 t = texture2D(tGrain, q), big = texture2D(tGrain, m * 0.11 + 0.37);
+          float near = (1.0 - smoothstep(14.0, 40.0, vViewPosition.z)) * smoothstep(0.08, 0.4, abs(dot(normalize(vNormal), normalize(vViewPosition)))); // 遠處與斜看時淡出，避免拉成條紋
+          diffuseColor.rgb *= 1.0 + (t.b - 0.5) * (uMix.x * 0.7 + uMix.y) * near + (big.b - 0.5) * uMix.x * (1.0 - smoothstep(35.0, 110.0, vViewPosition.z)) + (texture2D(tGrain, m * 3.7).a - 0.5) * uMix.z * near;
+          gWear = (t.b - 0.5) * 0.25;
+          vec2 slope = (t.rg - 0.5) * uMix.w * near; if (uMix.y > 0.0) slope = turn ? vec2(slope.g, slope.r * 0.1) : vec2(slope.r * 0.1, slope.g);
+          nudge = -slope;
+          vec2 lip = smoothstep(vec2(0.09), vec2(0.02), edge) * sign(cell) * fade * step(0.05, uTile.w) * step(uTile.xy, vec2(50.0)); nudge += lip * 0.32; // 磚縫旁的倒角
+        }
+        gBump = flatY ? vec3(nudge.x, 0.0, nudge.y) : sideX ? vec3(0.0, nudge.y, nudge.x) : vec3(nudge, 0.0);`);
+      f = chunk(f, 'roughnessmap_fragment', 'roughnessFactor = clamp(roughnessFactor + gWear + gGrout * 0.5, 0.05, 1.0);');
+      f = chunk(f, 'normal_fragment_maps', `
+        if (uFine > 0.5) {
+          vec3 add = gBump;
+          if (uVary.y > 0.5 && vSize.x > 0.0 && max(vSize.x, max(vSize.y, vSize.z)) < 2.6) { // 小物件的邊緣磨圓，反光才會亮一條邊
+            float r = min(0.014, 0.3 * min(vSize.x, min(vSize.y, vSize.z)));
+            vec3 d = vSize * 0.5 - abs(vLoc), px = fwidth(vLoc); float pix = max(px.x, max(px.y, px.z));
+            vec3 round_ = clamp(1.0 - d / max(r, pix), 0.0, 1.0) * sign(vLoc) * clamp(r / max(pix, 1e-5), 0.0, 1.0); vec3 face = step(d, vec3(1e-4));
+            add += vRot * (round_ * (1.0 - face)) * 0.8;
+          }
+          normal = normalize(normal + (viewMatrix * vec4(add, 0.0)).xyz);
+        }`);
+      s.fragmentShader = relight(f);
+    };
+    mat.customProgramCacheKey = () => 'surface';
+    return mat;
+  }
+  return { lit, surface, setFine: on => { shared.uFine.value = on ? 1 : 0; } };
+}
+
+// ---- 後製：牆角與家具底下的暗影，再做色調壓縮 ----
+export function createPost(renderer, camera) {
+  const quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)));
+  quad.frustumCulled = false; const stage = new THREE.Scene(), cam = new THREE.Camera(); stage.add(quad);
+  const depth = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType), target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthTexture: depth });
+  const shade = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  const vertexShader = 'varying vec2 uvS; void main() { uvS = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  const uniforms = { tDepth: { value: depth }, tColor: { value: target.texture }, tAO: { value: shade.texture }, inv: { value: camera.projectionMatrixInverse }, px: { value: new THREE.Vector2() }, proj: { value: 1 } };
+  const VIEW = 'varying vec2 uvS; uniform highp sampler2D tDepth; uniform mat4 inv; uniform vec2 px; vec3 at(vec2 p) { p = (floor(p / px) + 0.5) * px; vec4 q = inv * vec4(vec3(p, texture2D(tDepth, p).r) * 2.0 - 1.0, 1.0); return q.xyz / q.w; }';
+  const ao = new THREE.ShaderMaterial({ uniforms, vertexShader, depthTest: false, depthWrite: false, fragmentShader: `${VIEW} uniform float proj;
+    void main() {
+      vec2 o0 = uvS + px * 0.25; vec3 p = at(o0); if (-p.z > 120.0) { gl_FragColor = vec4(1.0); return; }
+      vec3 l = p - at(o0 - vec2(px.x, 0.0)), r = at(o0 + vec2(px.x, 0.0)) - p, d = p - at(o0 - vec2(0.0, px.y)), u = at(o0 + vec2(0.0, px.y)) - p; // 取樣一律對齊像素中心，牆面才不會有條紋
+      vec3 n = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(d.z) < abs(u.z) ? d : u));
+      float R = max(0.55, -p.z * 0.035), turn = 6.2832 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))), sum = 0.0;
+      float reach = min(0.5 * R * proj / -p.z, 0.16);
+      for (int i = 0; i < 12; i++) {
+        float k = (float(i) + 0.5) / 12.0, a = turn + float(i) * 2.39996; vec2 o = vec2(cos(a), sin(a)) * k * reach; o.x *= px.x / px.y;
+        vec3 v = at(o0 + o) - p; float dd = dot(v, v), c = dot(v, n) - 0.012 - 0.002 * -p.z;
+        sum += max(c, 0.0) / (sqrt(dd) + 0.02) * max(0.0, 1.0 - dd / (R * R));
+      }
+      gl_FragColor = vec4(vec3(clamp(1.0 - sum / 12.0 * 2.5, 0.0, 1.0)), 1.0);
+    }` });
+  const final = new THREE.ShaderMaterial({ uniforms, vertexShader, depthTest: false, depthWrite: false, fragmentShader: `${VIEW} uniform sampler2D tColor, tAO;
+    void main() {
+      vec4 c = texture2D(tColor, uvS); float z = -at(uvS).z, sum = 0.0, w = 0.0; vec2 s = px * 2.0;
+      for (int i = -2; i <= 1; i++) for (int j = -2; j <= 1; j++) { vec2 q = uvS + (vec2(i, j) + 0.5) * s; float k = 1e-3 + max(0.0, 1.0 - abs(-at(q).z - z) / (0.06 + z * 0.02)); sum += texture2D(tAO, q).r * k; w += k; }
+      float a = mix(sum / w, 1.0, smoothstep(50.0, 110.0, z));
+      gl_FragColor = vec4(c.rgb * mix(vec3(a), vec3(1.0), 0.08 * (1.0 - a)), 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` });
+  const pass = (mat, out) => { quad.material = mat; renderer.setRenderTarget(out); renderer.render(stage, cam); };
+  return {
+    size(w, h) { target.setSize(w, h); shade.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); uniforms.px.value.set(1 / w, 1 / h); },
+    draw(scene) {
+      renderer.setRenderTarget(target); renderer.render(scene, camera);
+      uniforms.proj.value = camera.projectionMatrix.elements[5]; pass(ao, shade); pass(final, null);
+    },
+  };
+}

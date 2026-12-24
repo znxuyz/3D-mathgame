@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildWorld, COLORS, PLACES, placeAt } from './world.js';
 import { separate, seatSigns } from './skin.js';
 import { SPECIES, SHAPES, grow, plantView } from './plants.js';
+import { createLook, createPost } from './look.js';
 import { createPhysics, createPlayer, EYE } from './physics.js';
 
 const $ = id => document.getElementById(id);
@@ -13,7 +14,8 @@ seatSigns(world.signs, skin);
 
 // ---- 場景 ----
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.toneMapping = THREE.CustomToneMapping; renderer.info.autoReset = false;
+const look3d = createLook(world, renderer);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.autoUpdate = false; // 場景是靜止的，陰影只算一次
 renderer.shadowMap.needsUpdate = true;
@@ -44,16 +46,20 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), new THREE.Shad
       return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y); }
     void main() {
       vec3 v = normalize(d); float y = max(v.y, 0.0);
-      vec3 c = mix(vec3(0.76, 0.88, 0.95), vec3(0.24, 0.5, 0.82), pow(y, 0.55));
+      vec3 c = mix(vec3(0.76, 0.88, 0.95), vec3(0.24, 0.5, 0.82), pow(y, 0.55)); if (v.y < -0.2) c = vec3(0.6, 0.6, 0.55);
       vec2 p = v.xz / (y + 0.18) * 1.6;
       float cloud = n(p) * 0.5 + n(p * 2.1) * 0.28 + n(p * 4.3) * 0.15 + n(p * 9.0) * 0.07;
       gl_FragColor = vec4(mix(c, vec3(1.0), smoothstep(0.55, 0.85, cloud) * smoothstep(0.02, 0.25, y) * 0.75), 1.0);
+      gl_FragColor.rgb = pow(gl_FragColor.rgb, vec3(2.2));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
     }`,
 }));
 sky.renderOrder = -1;
+{ const s = new THREE.Scene(), gen = new THREE.PMREMGenerator(renderer); s.add(sky); scene.environment = gen.fromScene(s, 0, 0.1, 1000).texture; gen.dispose(); } // 反光用的天空
 scene.add(sky);
 
-const material = (color, extra) => new THREE.MeshLambertMaterial({ color: COLORS[color] ?? color, ...extra });
+const material = (color, extra) => look3d.lit(new THREE.MeshLambertMaterial({ color: COLORS[color] ?? color, ...extra }));
 const add = (geometry, mat, cast = true) => {
   const m = new THREE.Mesh(geometry, mat);
   m.castShadow = cast; m.receiveShadow = true;
@@ -74,36 +80,11 @@ const PATTERNS = {
   avFloor: [1.2, 0.16, 1, 0.12, 0.2], libWood: [1.2, 0.12, 1, 0.16, 0.18], oakFloor: [1.2, 0.15, 1, 0.14, 0.14], vinylTile: [0.45, 0.45, 0, 0.18, 0.08], tileBlue: [0.45, 0.45, 0, 0.18, 0.08], tileCream: [0.45, 0.45, 0, 0.18, 0.08], tileTeal: [0.45, 0.45, 0, 0.18, 0.08], marble: [0.03, 0.03, 0, 0, 0.5], glassLight: [0.19, 0.19, 0, 0.3, 0.12], ceilPanel: [0.6, 0.6, 0, 0.25, 0.03], plaid: [0.09, 0.09, 0, 0.3, 0.25],
   block: [0.4, 0.2, 1, 0.3, 0.08], shutter: [1e4, 0.11, 0, 0.45, 0], blueRoof: [0.45, 1e4, 0, 0.18, 0], solar: [1, 1.7, 0, -1.3, 0.06],
 };
-function patterned(mat, [w, h, bond, depth, vary]) {
-  mat.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPos; varying vec3 vNor;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vec4 wp = vec4(transformed, 1.0); vec3 wn = normal;
-        #ifdef USE_INSTANCING
-          wp = instanceMatrix * wp; wn = mat3(instanceMatrix) * wn;
-        #endif
-        vPos = (modelMatrix * wp).xyz; vNor = mat3(modelMatrix) * wn;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPos; varying vec3 vNor;')
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 an = abs(normalize(vNor));
-        vec2 uvw = (an.y > 0.6 ? vPos.xz : an.x > an.z ? vPos.zy : vPos.xy) / vec2(${w.toFixed(3)}, ${h.toFixed(3)});
-        vec2 fw = max(fwidth(uvw), 1e-5);
-        uvw.x += 0.5 * mod(floor(uvw.y), 2.0) * ${bond.toFixed(1)};
-        vec2 edge = 0.5 - abs(fract(uvw) - 0.5);
-        vec2 ln = 1.0 - smoothstep(vec2(0.03), vec2(0.03) + fw * 1.2, edge);
-        float fade = 1.0 - smoothstep(0.15, 0.6, max(fw.x, fw.y));
-        float rnd = fract(sin(dot(floor(uvw), vec2(12.99, 78.23))) * 43758.5) - 0.5;
-        diffuseColor.rgb *= (1.0 - max(ln.x, ln.y) * ${depth.toFixed(2)} * fade) * (1.0 + rnd * ${vary.toFixed(2)} * fade);`);
-  };
-  mat.customProgramCacheKey = () => [w, h, bond, depth, vary].join();
-  return mat;
-}
 const surfaces = new Map();
 function surface(color, side = THREE.FrontSide) {
   const key = color + side;
   if (!surfaces.has(key)) {
-    const m = material(color, { side, ...(color === 'lamp' ? { emissive: 0xffffff, emissiveIntensity: 0.6 } : /^glass(Cream|Lime|Teal|BlueB|Lilac|Purple)$/.test(color) ? { emissive: COLORS[color], emissiveIntensity: 0.55 } : {}), ...(color === 'glass' || color === 'net' || color === 'chain' ? { transparent: true, depthWrite: false, opacity: color === 'glass' ? 0.45 : color === 'net' ? 0.22 : 0.3 } : {}) });
-    surfaces.set(key, PATTERNS[color] ? patterned(m, PATTERNS[color]) : m);
+    surfaces.set(key, look3d.surface(color, COLORS[color] ?? color, PATTERNS[color], { side, ...(color === 'lamp' ? { emissive: 0xffffff, emissiveIntensity: 0.6 } : /^glass(Cream|Lime|Teal|BlueB|Lilac|Purple)$/.test(color) ? { emissive: COLORS[color], emissiveIntensity: 0.55 } : {}), ...(color === 'glass' || color === 'net' || color === 'chain' ? { transparent: true, depthWrite: false, opacity: color === 'glass' ? 0.38 : color === 'net' ? 0.22 : 0.3 } : {}) }));
   }
   return surfaces.get(key);
 }
@@ -147,7 +128,7 @@ for (const [color, list] of groups) {
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
   const by = (list, key) => { const m = new Map(); for (const v of list) { const k = key(v); m.has(k) ? m.get(k).push(v) : m.set(k, [v]); } return m; };
   for (const [color, list] of by(world.flags, f => f.color)) {
-    const mesh = new THREE.InstancedMesh(tri, color === 'flagWhite' ? new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide }) : surface(color, THREE.DoubleSide), list.length);
+    const mesh = new THREE.InstancedMesh(tri, color === 'flagWhite' ? look3d.lit(new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide })) : surface(color, THREE.DoubleSide), list.length);
     list.forEach((f, i) => mesh.setMatrixAt(i, new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(((i * 7) % 5 - 2) * 0.09, f.ry, 0, 'YXZ')).setPosition(...f.at))); scene.add(mesh);
   }
   for (const list of by(world.rings, r => r.color + r.R).values()) {
@@ -437,7 +418,7 @@ for (const s of world.signs) {
   if (s.image) {
     const map = new THREE.TextureLoader().load(s.image);
     map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshLambertMaterial({ map }));
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), look3d.lit(new THREE.MeshLambertMaterial({ map })));
     mesh.position.set(s.x, s.y, s.z); mesh.rotation.y = s.ry; scene.add(mesh);
     continue;
   }
@@ -463,7 +444,7 @@ for (const s of world.signs) {
   }
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshLambertMaterial({ map, transparent: !s.bg && !s.mural }));
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), look3d.lit(new THREE.MeshLambertMaterial({ map, transparent: !s.bg && !s.mural })));
   mesh.position.set(s.x, s.y, s.z); mesh.rotation.set(s.rx ?? 0, s.ry, 0);
   scene.add(mesh); if (!s.rx) labels.push({ mesh, reach: s.w * s.h < 0.4 ? 28 : s.w * s.h < 1.5 ? 60 : 1e4, nx: Math.sin(s.ry), nz: Math.cos(s.ry) });
 }
@@ -632,8 +613,28 @@ function drawMap() {
 }
 
 // ---- 主迴圈 ----
+const post = createPost(renderer, camera);
+let fine = true, chosen = false;
+function setFine(on) { // 精細：木紋、倒角、牆角暗影；流暢：只留基本材質與光線
+  fine = on; look3d.setFine(on); $('fine').textContent = `畫質：${on ? '精細' : '流暢'}`; resize();
+}
+$('fine').onclick = () => { chosen = true; setFine(!fine); canvas.focus(); };
+let count = 0, since = 0, slow = 0;
+function watchSpeed(now) { // 裝置跑不動時自動改成流暢；自己選過就不再更動
+  if (chosen || !fine || !playing || document.hidden) { count = 0; since = now; return; }
+  if (!count++) since = now;
+  if (now - since < 2000) return;
+  slow = (count - 1) * 1000 / (now - since) < 25 ? slow + 1 : 0; count = 0;
+  if (slow > 1) setFine(false);
+}
+function draw() {
+  renderer.info.reset();
+  if (fine) post.draw(scene); else renderer.render(scene, camera);
+}
 function resize() {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, fine ? 1.75 : 1.25));
   renderer.setSize(innerWidth, innerHeight, false);
+  post.size(canvas.width, canvas.height);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 }
@@ -670,11 +671,11 @@ function frame(now) {
   for (const { mesh, reach, nx, nz } of labels) { const dx = camera.position.x - mesh.position.x, dz = camera.position.z - mesh.position.z; mesh.visible = dx * nx + dz * nz > 0 && Math.hypot(dx, dz) < (over ? 1e4 : reach); }
   sky.position.copy(camera.position);
   drawMap();
-  renderer.render(scene, camera);
+  draw(); watchSpeed(now);
   requestAnimationFrame(frame);
 }
 
 goTo(PLACES[0]);
-resize();
-window.campus = { player, goTo, look: (y, p) => { yaw = y; pitch = p; }, PLACES, renderer }; // 測試與除錯用
+{ const q = new URLSearchParams(location.search).get('q'); chosen = !!q; setFine(q !== 'low'); }
+window.campus = { player, goTo, look: (y, p) => { yaw = y; pitch = p; eyeY = player.y; }, PLACES, renderer, camera, draw }; // 測試與除錯用
 requestAnimationFrame(frame);
