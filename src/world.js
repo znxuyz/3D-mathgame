@@ -12,6 +12,7 @@ const SLAB = 0.3;
 const CORRIDOR = 3;
 const RAIL = 1.1;
 
+import { buildLift } from './lift.js';
 import { addDoor } from './doors.js';
 import { buildAiCenter } from './ai-center.js';
 import { CUSTOM, buildRooms } from './rooms.js';
@@ -32,7 +33,7 @@ export const COLORS = {
   glass2: 0x5f8f93, floor: 0x6b8274, palm: 0x5f7f45, hedgeDark: 0x4a6a3a, cone: 0x9be52f, red: 0xd2402f, yellow: 0xf0c230, mural: 0x7cc3e6, wood: 0xc79c63, classFloor: 0xd8cdb8, board: 0x2f5b49, screen: 0x1d2733,
   pinkTile: 0xf0bfb0, whiteTile: 0xe6e6e2, lilac: 0xc6c4d2, floorTile: 0xb0949a, terrazzo: 0xaaa59a, granite: 0xb8a9a0, glassBlock: 0x7f918f,
   sill: 0x87988a, cyan: 0x25b9c6, maroon: 0x4f2d2a, stepGrey: 0x9a958c, lime: 0x7fb03c, sofa: 0x5b93d6, paleBlue: 0xcfdbe4,
-  roofUnder: 0xa4a9ab, aiBlue: 0x5a8f9f, soffit: 0x4a7b86, fascia: 0xa6c6cd, cream: 0xeae5d8, creamOut: 0xe6e4d2, blind: 0xd6d0bf, frost: 0x93c1c0, frostGrey: 0xa9b3b4, greenWall: 0x86c283, vinylWood: 0x87604f, floorWhite: 0xd3dbd8, pebble: 0xa7a59f, greyWood: 0xb09a86, deskBlue: 0x6fa9d0, deskYellow: 0xe3b04f, steelBlue: 0x8394a8, pinkRack: 0xc8407c, lavender: 0xd9d2ea, terrTile: 0xa3a39d, desk: 0xd9b27c, tableTop: 0xa8755f, curtain: 0x94787c, cabinet: 0x3f7fc0, grass: 0x8fa568, mint: 0xa8cdbf, washed: 0xcbc5bc, ceiling: 0xe2e1dc, lamp: 0xffffff, chair: 0x2450c4, lightGreen: 0x7fce8f, blockWhite: 0xebe7db, stage: 0x65393b, net: 0x2a3036, navy: 0x2f4a78, vinyl: 0xcfc8c1, epoxy: 0x84696d, rubber: 0x5b6468, soil: 0x7d6a52, brown: 0x8c7565, amber: 0xe0a035,
+  cabin: 0xb4babd, roofUnder: 0xa4a9ab, aiBlue: 0x5a8f9f, soffit: 0x4a7b86, fascia: 0xa6c6cd, cream: 0xeae5d8, creamOut: 0xe6e4d2, blind: 0xd6d0bf, frost: 0x93c1c0, frostGrey: 0xa9b3b4, greenWall: 0x86c283, vinylWood: 0x87604f, floorWhite: 0xd3dbd8, pebble: 0xa7a59f, greyWood: 0xb09a86, deskBlue: 0x6fa9d0, deskYellow: 0xe3b04f, steelBlue: 0x8394a8, pinkRack: 0xc8407c, lavender: 0xd9d2ea, terrTile: 0xa3a39d, desk: 0xd9b27c, tableTop: 0xa8755f, curtain: 0x94787c, cabinet: 0x3f7fc0, grass: 0x8fa568, mint: 0xa8cdbf, washed: 0xcbc5bc, ceiling: 0xe2e1dc, lamp: 0xffffff, chair: 0x2450c4, lightGreen: 0x7fce8f, blockWhite: 0xebe7db, stage: 0x65393b, net: 0x2a3036, navy: 0x2f4a78, vinyl: 0xcfc8c1, epoxy: 0x84696d, rubber: 0x5b6468, soil: 0x7d6a52, brown: 0x8c7565, amber: 0xe0a035,
   brickPath: 0xa3706d, brickGrey: 0x9b9c94, brickGreen: 0x93a08c, worn: 0xdcd6d2, leafFall: 0x9a6a45, bush: 0x4f8a3a, hedgeTop: 0x86a83f, benchGrey: 0x6a6460, fenceGreen: 0x2f6a4c, chain: 0x7f9a8c, playMat: 0x4a4e57, swingBlue: 0x2f4fb0, slideBlue: 0x2f6fd8, playWood: 0x6b4a3c, fireRed: 0xc03a4c, roofBrown: 0xa8674a, courtGreen: 0x4a8073, courtRed: 0xa8505a, padBlue: 0x24489a, coneOrange: 0xe8613a, gutter: 0x8a9a72, fieldGreen: 0x478478, fieldBlue: 0x4468c8, fieldPeach: 0xe0ab9b, diamond: 0xa78f93, orangeBrick: 0xd09a72, stageFloor: 0xa39e97, stageTeal: 0x3aa09c, gravel: 0xa9acb0, tyreGreen: 0x6f9270, tyreCream: 0xdcc58c, tyreBrown: 0x8a5446,
   flagWhite: 0xf6f4ee, flagSky: 0x6fb0dc, flagGold: 0xecae45, flagNavy: 0x34449c, bldGreen: 0x4a7f45, bldGrey: 0xa39c98, bldTan: 0xc79c86, bldCream: 0xdcd2c0,
   avFloor: 0xb3aa9e, avRiser: 0x6e4c36, avPink: 0xc25a9e, avLilac: 0xc4bfcb, seatBlue: 0x3f6fae, seatNavy: 0x2c3f86, libBlue: 0x4a55b8, libBlue2: 0x343c92, libWood: 0x86604f, libGrey: 0x5d5d60, libGrey2: 0x6d6c6e, libGrey3: 0x565558, libNavy: 0x3a4660, shelfGrey: 0x8d8780, shelfYellow: 0xd9c43f,
@@ -465,12 +466,9 @@ export function buildWorld() {
     }
   }
   // 中棟東走廊盡頭：抿石子牆、電梯與機房門
-  box('tile', 13.3, 16.4, 0, FLOOR0 + 3 * FLOOR_H + 0.9, 32.9, 37.2);
+  const lift = buildLift({ boxes, doors, signs }, { box, FLOOR0, FLOOR_H, SLAB, top: FLOOR0 + 3 * FLOOR_H + 0.9 });
   for (let L = 0; L < 3; L++) {
     const y = FLOOR0 + L * FLOOR_H;
-    box('granite', 13.1, 16.3, y, y + FLOOR_H - SLAB, 32.7, 32.9);
-    box('steel', 14.75, 16, y, y + 2.25, 32.66, 32.7, false); box('shutter', 14.85, 15.9, y, y + 2.15, 32.64, 32.66, false); box('dark', 15.365, 15.385, y, y + 2.15, 32.63, 32.64, false);
-    box('white', 14.4, 14.6, y + 1.1, y + 1.4, 32.66, 32.7, false);
     box('steel', 13.4, 14.25, y, y + 2.7, 32.66, 32.7, false); box('concrete', 13.46, 14.19, y, y + 2.1, 32.64, 32.66, false); box('dark', 13.46, 14.19, y + 2.2, y + 2.65, 32.64, 32.66, false);
   }
   { // 二樓東走廊：深藍沙發、盆栽、冷氣、校史室木牌
@@ -973,12 +971,13 @@ export function buildWorld() {
     for (const s of [1, -1]) signs.push({ text: `${kind}\n${SPECIES[kind].name.replace(/（.*/, '')}`, x, y: 0.78, z: z + s * 0.024, ry: s > 0 ? 0 : Math.PI, w: 0.54, h: 0.28, bg: '#2f6b45', fg: '#ffffff' });
   }
 
-  return { doors, flags, rings, rooms, boxes, beams, rods, polys, arcs, lumps, arches, signs, trees, tracks };
+  return { lift, doors, flags, rings, rooms, boxes, beams, rods, polys, arcs, lumps, arches, signs, trees, tracks };
 }
 
 // 地點：area 是平面範圍 [x0, x1, z0, z1]；spawn 是傳送點 [x, z, 朝向]，朝向 0 = 往北看。
 export const PLACES = [
   { name: '校門廣場', area: [-16, 13.5, -33, -7.5], spawn: [-1, -29, Math.PI] },
+  { name: '中棟電梯', area: [13.35, 16.3, 30, 34.8], floors: true, spawn: [14.9, 30.4, Math.PI] },
   { name: '前棟大樓', area: [-63, 62, -8.2, 6.5], floors: true, spawn: [0, 5, 0] },
   { name: '中棟大樓', area: [-15.5, 16.3, 6.5, 42.2], floors: true, spawn: [-14, 12, Math.PI] },
   { name: '後棟大樓', area: [-62.5, -15.5, 18.4, 32], floors: true, spawn: [-30, 19.9, Math.PI / 2] },

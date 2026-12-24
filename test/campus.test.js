@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { aiPoint } from '../src/ai-center.js';
 import { SPECIES, plantView } from '../src/plants.js';
+import { cabin, ride, tick } from '../src/lift.js';
 import { buildWorld, OFFICES, OFFICE_DOORS, PLACES, placeAt, FLOOR0, FLOOR_H } from '../src/world.js';
 import { SKY, skyVolume } from '../src/look.js';
 import { addDoor, doorAhead, toggle } from '../src/doors.js';
@@ -295,4 +296,19 @@ test('每扇門關上時都蓋住整個門口', () => {
   const w = { boxes: [], doors: [] }, d = addDoor(w, { x: 0, z: 0, y: 0, w: 1, h: 2, dir: [0, 1], into: [1, 0] });
   assert.ok(d.turn > 0 && w.boxes.length === 1 && w.boxes[0].off);
   assert.ok(Math.cos(d.base + d.turn) > 0.9); // 往 +x 開
+});
+
+test('電梯：叫車、走進去、選樓層、到了走出來；門關著進不去，站在門口不會關', () => {
+  const w = buildWorld(), ph = createPhysics(w.boxes), lift = w.lift, p = createPlayer(15.4, 31.5, level(1) + 0.05);
+  const run = (s, x, z) => { for (let i = 0; i < s * 60; i++) { const d = x === undefined ? 0 : Math.hypot(x - p.x, z - p.z); ph.step(p, d > 0.1 ? (x - p.x) / d * 2 : 0, d > 0.1 ? (z - p.z) / d * 2 : 0, false, 1 / 60); tick(lift, p, 1 / 60); } };
+  run(2, 15.4, 33.8); assert.ok(p.z < 32.6); assert.equal(cabin(lift, p), null); // 門關著
+  for (const [L, back] of [[2, 1], [1, 0], [0, 2]]) { // 1→3→2→1
+    ride(lift, lift.floor); run(1.5); run(2, 15.2, 33.8); assert.equal(cabin(lift, p), lift.floor);
+    run(8); assert.equal(lift.phase, 'open'); // 沒選樓層就開著等
+    ride(lift, L); run(7); assert.equal(lift.floor, L); near(p.y, level(L + 1), 0.05); assert.equal(lift.phase, 'open');
+    run(3, 15.2, 31.5); assert.ok(p.z < 32.4); near(p.y, level(L + 1), 0.02);
+    run(8); assert.equal(lift.phase, 'shut'); assert.ok(!lift.doors[L].open);
+  }
+  ride(lift, 2); run(10); assert.equal(lift.floor, 2); near(p.y, level(1), 0.02); // 空車離開，不會把外面的人帶走
+  ride(lift, 0); run(10, 15.3, 32.8); ride(lift, 0); run(3, 15.3, 32.8); ride(lift, 1); run(4); assert.ok(lift.doors[0].open); // 站在門口關不起來
 });

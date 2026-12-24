@@ -1,3 +1,4 @@
+import { cabin, LIFT, ride, tick } from './lift.js';
 import { doorAhead, leaf, pose, toggle } from './doors.js';
 import * as THREE from 'three';
 import { buildWorld, COLORS, PLACES, placeAt } from './world.js';
@@ -139,6 +140,17 @@ function swingDoors(dt) {
     d.show = d.t * d.t * (3 - 2 * d.t); hang(d); if (d.t === goal) moving.delete(d);
   }
   if (!moving.size) renderer.shadowMap.needsUpdate = true; // 停下來才重算陰影
+}
+// 電梯的樓層顯示：門外、車廂裡共用同一張畫面
+const lift = world.lift, liftDots = document.createElement('canvas').getContext('2d'); let liftShown = '';
+liftDots.canvas.width = 128; liftDots.canvas.height = 64;
+const liftTexture = new THREE.CanvasTexture(liftDots.canvas); liftTexture.colorSpace = THREE.SRGBColorSpace;
+for (const y of lift.levels) for (const [h, z, ry, k] of [[2.44, 32.665, Math.PI, 0.46], [2.275, LIFT.z0 + 0.026, 0, 0.4]]) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(k, k / 2), new THREE.MeshBasicMaterial({ map: liftTexture })); m.position.set(15.375, y + h, z); m.rotation.y = ry; scene.add(m);
+}
+function showLift() {
+  const text = `${lift.phase === 'move' ? lift.goal > lift.from ? '▲' : '▼' : ''}${Math.round(lift.at) + 1}`; if (text === liftShown) return; liftShown = text;
+  liftDots.fillStyle = '#120d0c'; liftDots.fillRect(0, 0, 128, 64); liftDots.fillStyle = '#ff6a3c'; liftDots.font = 'bold 50px sans-serif'; liftDots.textAlign = 'center'; liftDots.textBaseline = 'middle'; liftDots.fillText(text, 64, 35); liftTexture.needsUpdate = true;
 }
 { // 石頭、小盆栽
   const g = new THREE.IcosahedronGeometry(1, 3), at = g.attributes.position, sets = new Map(), up = new THREE.Vector3(0, 1, 0);
@@ -552,15 +564,24 @@ let facing = null, refuse = 0;
 const act = $('act');
 function useDoor() {
   if (!playing || bird || !facing) return;
+  if ('lift' in facing) { ride(lift, facing.lift); return; }
   if (!toggle(world.doors, facing, player)) { refuse = performance.now() + 1500; return; }
   for (const d of world.doors) if (d.t !== (d.open ? 1 : 0)) moving.add(d);
 }
 function lookForDoor(now) {
-  facing = playing && !bird ? doorAhead(world.doors, player, yaw) : null;
+  const inside = playing && !bird ? cabin(lift, player) : null, moved = lift.phase === 'move';
+  facing = playing && !bird && inside === null ? doorAhead(world.doors, player, yaw) : null;
+  if ($('lift').hidden !== (inside === null)) $('lift').hidden = inside === null;
+  if (inside !== null) {
+    const say = moved ? `往 ${lift.goal + 1} 樓…` : lift.phase === 'closing' || lift.goal !== null ? '電梯門要關了' : `${lift.floor + 1} 樓到了，要去幾樓？${document.body.classList.contains("touch") ? "" : "（按 1、2、3）"}`; if ($('liftsay').textContent !== say) $('liftsay').textContent = say;
+    floorButtons.forEach((b, i) => { b.disabled = moved; b.setAttribute('aria-current', i === (lift.goal ?? lift.floor)); });
+  }
   act.hidden = !facing;
-  const text = !facing ? '' : now < refuse ? '站在門口，關不起來' : `${facing.open ? '關門' : '開門'}${document.body.classList.contains('touch') ? '' : '（E）'}`;
+  const text = !facing ? '' : 'lift' in facing ? facing.open ? '電梯到了，請進' : lift.goal === facing.lift || (moved && lift.goal !== null) ? '電梯移動中…' : `叫電梯${document.body.classList.contains('touch') ? '' : '（E）'}` : now < refuse ? '站在門口，關不起來' : `${facing.open ? '關門' : '開門'}${document.body.classList.contains('touch') ? '' : '（E）'}`;
   if (act.textContent !== text) act.textContent = text;
 }
+const floorButtons = [...$('lift').querySelectorAll('button')];
+floorButtons.forEach((b, i) => { b.onclick = () => { ride(lift, i); canvas.focus(); }; });
 act.onclick = () => { useDoor(); canvas.focus(); };
 
 addEventListener('keydown', e => {
@@ -569,6 +590,7 @@ addEventListener('keydown', e => {
   if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
   if (e.code === 'KeyB' && !e.repeat) setBird(!bird);
   if (e.code === 'KeyE' && !e.repeat) useDoor();
+  const floor = /^(?:Digit|Numpad)([123])$/.exec(e.code); if (floor && cabin(lift, player) !== null) ride(lift, floor[1] - 1);
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
@@ -698,9 +720,10 @@ function update(dt) {
 
 let last = performance.now(), wasBird = null;
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const real = Math.min(0.5, (now - last) / 1000), dt = Math.min(0.05, real); // 電梯照真實時間走，裝置慢也不會等更久
   last = now;
   if (playing && !bird) update(dt);
+  eyeY += tick(lift, player, real); showLift(); for (const d of world.doors) if ('lift' in d && d.t !== (d.open ? 1 : 0)) moving.add(d);
   const over = bird || !playing;
   if (over !== wasBird) { camera.near = over ? 20 : 0.14; camera.updateProjectionMatrix(); eyeY = player.y; fog.near = over ? 400 : 120; fog.far = over ? 900 : 330; wasBird = over; }
   if (over) { // 俯瞰：從操場上空往北看全校；直式畫面拉遠一點
@@ -710,6 +733,7 @@ function frame(now) {
   } else {
     eyeY += (player.y - eyeY) * Math.min(1, dt * 14); // 上下樓梯時視線平順
     camera.position.set(player.x, eyeY + EYE, player.z);
+    if (lift.phase === 'move' && cabin(lift, player) !== null) { const t = 1 - lift.clock / lift.time; camera.position.y += 0.03 * Math.sin(t * Math.PI * 2) * Math.sign(lift.from - lift.goal) + 0.0015 * Math.sin(now / 22); } // 起步、停下時的微微晃動
     camera.rotation.set(pitch, yaw, 0);
   }
   $('place').textContent = over ? '和仁國小校園' : placeAt(player.x, player.y, player.z, world.rooms) + plantNear();
@@ -722,5 +746,5 @@ function frame(now) {
 
 goTo(PLACES[0]);
 { const q = new URLSearchParams(location.search).get('q'); chosen = !!q; setFine(q !== 'low'); }
-window.campus = { doors: world.doors, useDoor, player, goTo, look: (y, p) => { yaw = y; pitch = p; eyeY = player.y; }, PLACES, renderer, camera, draw }; // 測試與除錯用
+window.campus = { lift, doors: world.doors, useDoor, player, goTo, look: (y, p) => { yaw = y; pitch = p; eyeY = player.y; }, PLACES, renderer, camera, draw }; // 測試與除錯用
 requestAnimationFrame(frame);

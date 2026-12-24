@@ -33,6 +33,13 @@ button:focus-visible { outline: 3px solid var(--brick); outline-offset: 2px; }
 .touch #hint { display: none; }
 #act { bottom: 62px; left: 50%; transform: translateX(-50%); background: var(--brick); color: #fff; }
 #act[hidden], .over #act { display: none; }
+#lift { bottom: 62px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: repeat(3, 84px); gap: 8px; }
+.touch #lift { bottom: 172px; }
+#lift[hidden], .over #lift { display: none; }
+#lift p { grid-column: 1 / -1; margin: 0; background: var(--ink); color: var(--cream); padding: 4px 12px; border-radius: 6px; text-align: center; font-size: 14px; }
+#lift button { min-height: 52px; padding: 0; }
+#lift button[aria-current=true] { background: var(--brick); color: #fff; }
+#lift button:disabled { opacity: .55; cursor: default; }
 .over #hint, .over #stick, .over #jump { display: none; }
 #start { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; padding: 24px 20px 9vh; text-align: center; }
 #start[hidden] { display: none; }
@@ -53,11 +60,12 @@ button:focus-visible { outline: 3px solid var(--brick); outline-offset: 2px; }
 </div>
 <div id="stick" class="hud"><div id="knob"></div></div>
 <button id="jump" class="hud">跳</button>
+<div id="lift" class="hud" hidden role="group" aria-label="電梯樓層"><p id="liftsay" aria-live="polite"></p><button>1 樓</button><button>2 樓</button><button>3 樓</button></div>
 <button id="act" class="hud" hidden></button>
 <div id="hint" class="hud">W A S D 移動　滑鼠轉視角　Shift 跑步　空白鍵跳　E 開關門　Esc 放開滑鼠</div>
 <div id="start">
   <h1>和仁校園</h1>
-  <p id="how">在校園裡走一走，看看哪裡跟真的學校不一樣。走到門前可以開門、關門。</p>
+  <p id="how">在校園裡走一走，看看哪裡跟真的學校不一樣。走到門前可以開門、關門；中棟東側的電梯可以搭到各樓層。</p>
   <button id="play">走進校園</button>
 </div>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
