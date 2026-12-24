@@ -29,10 +29,10 @@ export const COLORS = {
   track: 0x96414a, house1: 0xd8d2c6, house2: 0xb9b4ac, house3: 0xc9b8a0, house4: 0x9fae9f, window: 0x66757d, dark: 0x3a4148, trunk: 0x6b5140,
   tile: 0xf1f1ec, white: 0xf4f4ef, pink: 0xd0a696, concrete: 0xb9b6ad, block: 0x9ba0a4, shutter: 0xb4b8ba,
   blueRoof: 0x7fb6da, teal: 0x4c8aa0, beam: 0xd9d0b4, gold: 0xc79a3a, orange: 0xe2902f, hedge: 0xa3b03c,
-  glass2: 0x5f8f93, floor: 0x6b8274, palm: 0x4f7a3a, cone: 0x9be52f, red: 0xd2402f, yellow: 0xf0c230, mural: 0x7cc3e6, wood: 0xc79c63, classFloor: 0xd8cdb8, board: 0x2f5b49, screen: 0x1d2733,
+  glass2: 0x5f8f93, floor: 0x6b8274, palm: 0x5f7f45, hedgeDark: 0x4a6a3a, cone: 0x9be52f, red: 0xd2402f, yellow: 0xf0c230, mural: 0x7cc3e6, wood: 0xc79c63, classFloor: 0xd8cdb8, board: 0x2f5b49, screen: 0x1d2733,
   pinkTile: 0xf0bfb0, whiteTile: 0xe6e6e2, lilac: 0xc6c4d2, floorTile: 0xb0949a, terrazzo: 0xaaa59a, granite: 0xb8a9a0, glassBlock: 0x7f918f,
   sill: 0x87988a, cyan: 0x25b9c6, maroon: 0x4f2d2a, stepGrey: 0x9a958c, lime: 0x7fb03c, sofa: 0x5b93d6, paleBlue: 0xcfdbe4,
-  roofUnder: 0xa4a9ab, aiBlue: 0x5f82ad, soffit: 0x35536e, fascia: 0x9fb4c8, cream: 0xeae5d8, creamOut: 0xe6e4d2, blind: 0xd6d0bf, frost: 0x93c1c0, frostGrey: 0xa9b3b4, greenWall: 0x86c283, vinylWood: 0x87604f, floorWhite: 0xd3dbd8, pebble: 0xa7a59f, greyWood: 0xb09a86, deskBlue: 0x6fa9d0, deskYellow: 0xe3b04f, steelBlue: 0x8394a8, pinkRack: 0xc8407c, lavender: 0xd9d2ea, terrTile: 0xa3a39d, desk: 0xd9b27c, tableTop: 0xa8755f, curtain: 0x94787c, cabinet: 0x3f7fc0, grass: 0x8fa568, mint: 0xa8cdbf, washed: 0xcbc5bc, ceiling: 0xe2e1dc, lamp: 0xffffff, chair: 0x2450c4, lightGreen: 0x7fce8f, blockWhite: 0xebe7db, stage: 0x65393b, net: 0x2a3036, navy: 0x2f4a78, vinyl: 0xcfc8c1, epoxy: 0x84696d, rubber: 0x5b6468, soil: 0x7d6a52, brown: 0x8c7565, amber: 0xe0a035,
+  roofUnder: 0xa4a9ab, aiBlue: 0x5a8f9f, soffit: 0x4a7b86, fascia: 0xa6c6cd, cream: 0xeae5d8, creamOut: 0xe6e4d2, blind: 0xd6d0bf, frost: 0x93c1c0, frostGrey: 0xa9b3b4, greenWall: 0x86c283, vinylWood: 0x87604f, floorWhite: 0xd3dbd8, pebble: 0xa7a59f, greyWood: 0xb09a86, deskBlue: 0x6fa9d0, deskYellow: 0xe3b04f, steelBlue: 0x8394a8, pinkRack: 0xc8407c, lavender: 0xd9d2ea, terrTile: 0xa3a39d, desk: 0xd9b27c, tableTop: 0xa8755f, curtain: 0x94787c, cabinet: 0x3f7fc0, grass: 0x8fa568, mint: 0xa8cdbf, washed: 0xcbc5bc, ceiling: 0xe2e1dc, lamp: 0xffffff, chair: 0x2450c4, lightGreen: 0x7fce8f, blockWhite: 0xebe7db, stage: 0x65393b, net: 0x2a3036, navy: 0x2f4a78, vinyl: 0xcfc8c1, epoxy: 0x84696d, rubber: 0x5b6468, soil: 0x7d6a52, brown: 0x8c7565, amber: 0xe0a035,
   brickPath: 0xa3706d, brickGrey: 0x9b9c94, brickGreen: 0x93a08c, worn: 0xdcd6d2, leafFall: 0x9a6a45, bush: 0x4f8a3a, hedgeTop: 0x86a83f, benchGrey: 0x6a6460, fenceGreen: 0x2f6a4c, chain: 0x7f9a8c, playMat: 0x4a4e57, swingBlue: 0x2f4fb0, slideBlue: 0x2f6fd8, playWood: 0x6b4a3c, fireRed: 0xc03a4c, roofBrown: 0xa8674a, courtGreen: 0x4a8073, courtRed: 0xa8505a, padBlue: 0x24489a, coneOrange: 0xe8613a, gutter: 0x8a9a72, fieldGreen: 0x478478, fieldBlue: 0x4468c8, fieldPeach: 0xe0ab9b, diamond: 0xa78f93, orangeBrick: 0xd09a72, stageFloor: 0xa39e97, stageTeal: 0x3aa09c, gravel: 0xa9acb0, tyreGreen: 0x6f9270, tyreCream: 0xdcc58c, tyreBrown: 0x8a5446,
   flagWhite: 0xf6f4ee, flagSky: 0x6fb0dc, flagGold: 0xecae45, flagNavy: 0x34449c, bldGreen: 0x4a7f45, bldGrey: 0xa39c98, bldTan: 0xc79c86, bldCream: 0xdcd2c0,
   avFloor: 0xb3aa9e, avRiser: 0x6e4c36, avPink: 0xc25a9e, avLilac: 0xc4bfcb, seatBlue: 0x3f6fae, seatNavy: 0x2c3f86, libBlue: 0x4a55b8, libBlue2: 0x343c92, libWood: 0x86604f, libGrey: 0x5d5d60, libGrey2: 0x6d6c6e, libGrey3: 0x565558, libNavy: 0x3a4660, shelfGrey: 0x8d8780, shelfYellow: 0xd9c43f,
@@ -336,7 +336,13 @@ export function buildWorld() {
           for (const h of [2.04, 2.86]) B('shutter', q, q + 0.95, y + h, y + h + 0.05, d - 0.02, depth + 0.02, false); B('window', q, q + 0.95, y + 2.09, y + 2.86, d + 0.08, d + 0.12, false);
           for (const k of [q, q + 0.91]) B('shutter', k, k + 0.04, y, y + 2.9, d - 0.02, depth + 0.02, false); for (const k of [0.3, 0.62]) B('shutter', q + k, q + k + 0.03, y + 2.09, y + 2.86, d + 0.06, d + 0.14, false);
           wingDoor(q + 0.03, 1, d - 0.05, -1, 0.88, y, 2.02);
-        } else if (!bare) windowWall(b.a0, b.a1, y, depth - 0.2);
+        } else if (!bare) {
+          windowWall(b.a0, b.a1, y, depth - 0.2);
+          if (ledge && L === 0 && b.type === 'room' && b.a1 - b.a0 > 6) { // 前棟一樓正面的白色鐵窗
+            for (let q = b.a0 + 0.3; q < b.a1 - 0.25; q += 0.17) B('white', q, q + 0.018, y + 0.92, y + 2.38, depth + 0.05, depth + 0.068, false);
+            for (const h of [0.92, 1.4, 1.88, 2.36]) B('white', b.a0 + 0.28, b.a1 - 0.26, y + h, y + h + 0.02, depth + 0.045, depth + 0.073, false);
+          }
+        }
         if (b.type === 'pass') continue;
         if (b.type === 'stair') {
           const s0 = b.a0 + 0.1, s1 = b.a1 - 0.1, mid = (s0 + s1) / 2, last = L === floors - 1;
@@ -642,8 +648,8 @@ export function buildWorld() {
   polys.push({ color: 'slab', points: arcPoints(0, 19.8, 17.86, Math.PI - 0.426, Math.PI + 0.426), y0: y2 - 0.3, y1: y2 });
   signs.push({ emblem: true, x: 0, y: y2 + 0.35, z: 1.84, ry: Math.PI, w: 1.5, h: 1.1 },
     { emblem: true, x: 0, y: r3 + 0.2, z: -7.62, ry: Math.PI, w: 1.7, h: 1.25 },
-    { text: '和仁國民小學', x: -1.1, y: FLOOR0 + 7.05, z: -8.03, ry: Math.PI, w: 7.6, h: 1.15, fg: '#a97c22' },
-    { text: '彰化縣\n和美鎮', x: 4.6, y: FLOOR0 + 7.05, z: -8.03, ry: Math.PI, w: 2.6, h: 1.1, fg: '#a97c22' });
+    ...[...'和仁國民小學'].map((text, i) => ({ text, x: 2 - i * 1.72, y: FLOOR0 + 7.05, z: -8.03, ry: Math.PI, w: 1.15, h: 1.15, fg: '#a97c22' })),
+    { text: '彰 化 縣\n和 美 鎮', x: 5.1, y: FLOOR0 + 7.05, z: -8.03, ry: Math.PI, w: 3, h: 1.35, fg: '#a97c22' });
 
   // 中棟南端：兩側圓弧角、中央弧面
   const y1f = FLOOR0 + FLOOR_H;
@@ -678,6 +684,10 @@ export function buildWorld() {
   // 地面
   paint('asphalt', -80, 200, -48, -36); paint('asphalt', 93, 105, -48, 200); paint('asphalt', -80, 105, 139, 151);
   paint('plaza', -16, 13.5, -33, -6.5);
+  for (const k of [-1, 1]) for (let c = -60; c < 40; c += 5) { // 廣場的灰磚斜格：x + k·z = c，裁到廣場範圍內
+    const [x0, x1, z0, z1] = [-16, 13.5, -33, -9.6], a = Math.max(x0, k > 0 ? c - z1 : c + z0), b = Math.min(x1, k > 0 ? c - z0 : c + z1); if (b - a < 0.8) continue;
+    const m = (a + b) / 2; beam('stepGrey', [m, 0.02, k * (c - m)], [(b - a) * Math.SQRT2 - 0.5, 0.02, 0.42], [0, k * Math.PI / 4, 0]);
+  }
   for (let i = 0; i < 9; i++) paint(i % 2 ? 'green' : 'line', -25, -15, -47.5 + i * 1.25, -46.25 + i * 1.25, 2); // 綠白斑馬線
   paint('asphalt', -76, -16, -31, -24); paint('asphalt', 62, 82, -12, 52); paint('asphalt', 13.5, 74, -14, -9);
   paint('plaza', 16.3, 62, 6.5, 17); paint('paving', 16.3, 62, 17, 46);
@@ -908,11 +918,15 @@ export function buildWorld() {
   blocker(-6.8, -2, -23.4, -18.6, 3);
   const palm = [-4.4, 9.2, -21];
   rod('trunk', [-4.4, 0, -21], palm, 0.36, 0.28);
-  rod('concrete', [-3, 0.2, -22.6], [-3, 1.4, -22.6], 0.8, 0.45);
-  for (let i = 0; i < 18; i++) { // 每片葉子兩段，外段下垂
-    const q = i * 2.4, up = (i % 3) * 0.3, c = Math.cos(q), s = Math.sin(q), r1 = 1.7;
-    beam('palm', [palm[0] + c * r1 / 2, palm[1] + 0.25 + up / 2, palm[2] + s * r1 / 2], [r1 + 0.1, 0.06, 0.5], [0, -q, 0.3 + up * 0.5]);
-    beam('palm', [palm[0] + c * (r1 + 0.8), palm[1] + 0.2 + up, palm[2] + s * (r1 + 0.8)], [2, 0.05, 0.42], [0, -q, -0.45 + up * 0.4]);
+  lumps.push({ color: 'cream', at: [-3, 0.95, -22.6], size: [0.72, 1.15, 0.42], rot: 0.3 }); // 立著的大石頭，兩旁是矮灌木
+  for (const [x, z, k] of [[-5.9, -22.4, 0.62], [-4.3, -23.1, 0.45], [-2.3, -20.4, 0.55]]) lumps.push({ color: 'hedge', at: [x, 0.3 + k * 0.6, z], size: [k * 1.35, k, k * 1.1], rot: x });
+  for (let i = 0; i < 46; i++) { // 羽狀葉：每片四段，愈外面愈下垂，左右兩排小葉
+    const q = i * 2.4, tier = i / 46; let el = 1.35 - tier * 1.5, r = 0.15, y = palm[1] + 0.15 - tier * 0.35;
+    for (let k = 0; k < 4; k++) {
+      const L = 0.85, dr = Math.cos(el) * L, dy = Math.sin(el) * L, wide = [0.34, 0.5, 0.46, 0.26][k];
+      for (const s of [-1, 1]) beam(i % 3 ? 'palm' : 'hedgeDark', [palm[0] + Math.cos(q) * (r + dr / 2) - Math.sin(q) * s * wide * 0.42, y + dy / 2 - 0.05, palm[2] + Math.sin(q) * (r + dr / 2) + Math.cos(q) * s * wide * 0.42], [L + 0.06, 0.02, wide], [s * 0.45, -q, el]);
+      r += dr; y += dy; el -= 0.34 + k * 0.06;
+    }
   }
 
   // 校外街屋：只當背景，不能走過去
