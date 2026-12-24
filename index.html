@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>和仁校園灰盒版</title>
+<meta name="claude:search" content="可以走動的 3D 校園場景，數學射擊遊戲的第一階段灰盒版。用鍵盤滑鼠或觸控在校門廣場、三棟教學大樓、球場和操場之間走動，可以俯瞰全校、看小地圖或直接前往各地點。">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<style>
+:root { --cream: #f3eee2; --ink: #26302e; --brick: #a5452f; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #a9d3ea; }
+body { font: 16px/1.5 "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; color: var(--ink);
+  -webkit-user-select: none; user-select: none; touch-action: none; }
+canvas { display: block; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; }
+.hud { position: fixed; z-index: 2; }
+#place { top: 12px; left: 12px; background: var(--ink); color: var(--cream); padding: 6px 14px; border-radius: 6px; font-weight: 700; font-size: 18px; max-width: calc(100vw - 180px); }
+#map { top: 12px; right: 12px; border-radius: 6px; border: 2px solid var(--ink); background: #7f9a5e; width: 140px; height: 142px; }
+#tools { left: 12px; top: 60px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+button { font: inherit; font-weight: 700; min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--cream); color: var(--ink); cursor: pointer; }
+button:hover { background: #fff; }
+button:focus-visible { outline: 3px solid var(--brick); outline-offset: 2px; }
+#list { max-height: calc(100vh - 180px); overflow-y: auto; touch-action: pan-y; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#list[hidden] { display: none; }
+#list button { font-size: 15px; padding: 0 12px; }
+#aim { left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #fff; border: 2px solid var(--ink); pointer-events: none; }
+#hint { bottom: 14px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--cream); padding: 6px 14px; border-radius: 6px; font-size: 14px; width: max-content; max-width: 94vw; text-align: center; pointer-events: none; }
+#stick, #jump { display: none; }
+.touch #stick { display: block; left: 24px; bottom: 28px; width: 124px; height: 124px; border-radius: 50%; background: #26302e66; border: 3px solid var(--cream); }
+#knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: var(--cream); }
+.touch #jump { display: block; right: 24px; bottom: 44px; width: 84px; height: 84px; border-radius: 50%; }
+.touch #hint { display: none; }
+.over #hint, .over #aim, .over #stick, .over #jump { display: none; }
+#start { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; padding: 24px 20px 9vh; text-align: center; }
+#start[hidden] { display: none; }
+#start h1 { margin: 0; font-size: clamp(32px, 7vw, 52px); line-height: 1.1; color: #fff; text-shadow: 0 2px 0 var(--ink), 0 4px 18px #0009; }
+#start p { margin: 0; background: var(--ink); color: var(--cream); padding: 8px 16px; border-radius: 6px; max-width: 34em; }
+#start button { background: var(--brick); color: #fff; font-size: 20px; min-height: 56px; padding: 0 36px; }
+</style>
+</head>
+<body class="over">
+<canvas id="view" tabindex="0" aria-label="3D 校園場景"></canvas>
+<div id="place" class="hud">載入中…</div>
+<canvas id="map" class="hud" width="280" height="284" aria-label="校園小地圖"></canvas>
+<div id="tools" class="hud">
+  <button id="bird">俯瞰全校</button>
+  <button id="go" aria-expanded="false" aria-controls="list">前往…</button>
+  <div id="list" hidden></div>
+</div>
+<div id="aim" class="hud"></div>
+<div id="stick" class="hud"><div id="knob"></div></div>
+<button id="jump" class="hud">跳</button>
+<div id="hint" class="hud">W A S D 移動　滑鼠轉視角　Shift 跑步　空白鍵跳　Esc 放開滑鼠</div>
+<div id="start">
+  <h1>和仁校園</h1>
+  <p id="how">這是灰盒版：先確認建築位置、樓層和走廊對不對，外觀之後再加。</p>
+  <button id="play">走進校園</button>
+</div>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
