@@ -16,7 +16,7 @@ renderer.shadowMap.needsUpdate = true;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xa9d3ea);
-const fog = scene.fog = new THREE.Fog(0xa9d3ea, 120, 330);
+const fog = scene.fog = new THREE.Fog(0xc2e0f2, 120, 330);
 const camera = new THREE.PerspectiveCamera(72, 1, 0.08, 700);
 camera.rotation.order = 'YXZ';
 
@@ -30,6 +30,25 @@ Object.assign(sun.shadow.camera, { left: -125, right: 125, top: 125, bottom: -12
 sun.shadow.normalBias = 0.12;
 scene.add(sun, sun.target);
 
+// 天空：由地平線往上漸深，加上淡淡的雲
+const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `varying vec3 d;
+    float h(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); }
+    float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y); }
+    void main() {
+      vec3 v = normalize(d); float y = max(v.y, 0.0);
+      vec3 c = mix(vec3(0.76, 0.88, 0.95), vec3(0.24, 0.5, 0.82), pow(y, 0.55));
+      vec2 p = v.xz / (y + 0.18) * 1.6;
+      float cloud = n(p) * 0.5 + n(p * 2.1) * 0.28 + n(p * 4.3) * 0.15 + n(p * 9.0) * 0.07;
+      gl_FragColor = vec4(mix(c, vec3(1.0), smoothstep(0.55, 0.85, cloud) * smoothstep(0.02, 0.25, y) * 0.75), 1.0);
+    }`,
+}));
+sky.renderOrder = -1;
+scene.add(sky);
+
 const material = (color, extra) => new THREE.MeshLambertMaterial({ color: COLORS[color] ?? color, ...extra });
 const add = (geometry, mat, cast = true) => {
   const m = new THREE.Mesh(geometry, mat);
@@ -42,36 +61,110 @@ const ground = add(new THREE.PlaneGeometry(900, 900), material(0x8fa568), false)
 ground.rotation.x = -Math.PI / 2;
 ground.position.set(0, -0.03, 50);
 
+// 磁磚、磚塊、鐵捲門的線條直接在著色器裡依世界座標畫，不用貼圖。[寬, 高, 錯縫, 深淺, 每塊色差]
+const PATTERNS = {
+  tile: [0.13, 0.13, 0, 0.15, 0.03], pink: [0.2, 0.06, 1, 0.14, 0.07], brick: [0.24, 0.08, 1, 0.35, 0.2],
+  step: [0.3, 0.15, 1, 0.3, 0.15], plaza: [0.4, 0.2, 1, 0.3, 0.28], paving: [0.6, 0.6, 0, 0.18, 0.08],
+  block: [0.4, 0.2, 1, 0.3, 0.08], shutter: [1e4, 0.11, 0, 0.45, 0], blueRoof: [0.45, 1e4, 0, 0.18, 0], solar: [1, 1.7, 0, -1.3, 0.06],
+};
+function patterned(mat, [w, h, bond, depth, vary]) {
+  mat.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPos; varying vec3 vNor;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec4 wp = vec4(transformed, 1.0); vec3 wn = normal;
+        #ifdef USE_INSTANCING
+          wp = instanceMatrix * wp; wn = mat3(instanceMatrix) * wn;
+        #endif
+        vPos = (modelMatrix * wp).xyz; vNor = mat3(modelMatrix) * wn;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPos; varying vec3 vNor;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 an = abs(normalize(vNor));
+        vec2 uvw = (an.y > 0.6 ? vPos.xz : an.x > an.z ? vPos.zy : vPos.xy) / vec2(${w.toFixed(3)}, ${h.toFixed(3)});
+        vec2 fw = max(fwidth(uvw), 1e-5);
+        uvw.x += 0.5 * mod(floor(uvw.y), 2.0) * ${bond.toFixed(1)};
+        vec2 edge = 0.5 - abs(fract(uvw) - 0.5);
+        vec2 ln = 1.0 - smoothstep(vec2(0.03), vec2(0.03) + fw * 1.2, edge);
+        float fade = 1.0 - smoothstep(0.15, 0.6, max(fw.x, fw.y));
+        float rnd = fract(sin(dot(floor(uvw), vec2(12.99, 78.23))) * 43758.5) - 0.5;
+        diffuseColor.rgb *= (1.0 - max(ln.x, ln.y) * ${depth.toFixed(2)} * fade) * (1.0 + rnd * ${vary.toFixed(2)} * fade);`);
+  };
+  mat.customProgramCacheKey = () => [w, h, bond, depth, vary].join();
+  return mat;
+}
+const surfaces = new Map();
+function surface(color, side = THREE.FrontSide) {
+  const key = color + side;
+  if (!surfaces.has(key)) {
+    const m = material(color, { side, ...(color === 'glass' ? { transparent: true, opacity: 0.45 } : {}) });
+    surfaces.set(key, PATTERNS[color] ? patterned(m, PATTERNS[color]) : m);
+  }
+  return surfaces.get(key);
+}
+
 // 同色方塊合併成一次繪製
-const groups = Map.groupBy ? Map.groupBy(world.boxes.filter(b => b.color), b => b.color)
-  : world.boxes.filter(b => b.color).reduce((m, b) => m.set(b.color, [...(m.get(b.color) ?? []), b]), new Map());
 const unit = new THREE.BoxGeometry(1, 1, 1), matrix = new THREE.Matrix4();
+const groups = new Map();
+const put = (color, m) => { groups.has(color) ? groups.get(color).push(m) : groups.set(color, [m]); };
+for (const b of world.boxes) if (b.color) {
+  put(b.color, new THREE.Matrix4().makeScale(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0)
+    .setPosition((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2));
+}
+for (const { color, at, size, rot } of world.beams) {
+  put(color, new THREE.Matrix4().compose(new THREE.Vector3(...at),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(rot[0], rot[1], rot[2], 'YXZ')), new THREE.Vector3(...size)));
+}
 for (const [color, list] of groups) {
-  const glass = color === 'glass';
-  const mesh = new THREE.InstancedMesh(unit, material(color, glass ? { transparent: true, opacity: 0.45 } : {}), list.length);
-  list.forEach((b, i) => {
-    matrix.makeScale(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0);
-    matrix.setPosition((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2);
-    mesh.setMatrixAt(i, matrix);
-  });
-  mesh.castShadow = !glass; mesh.receiveShadow = true;
+  const mesh = new THREE.InstancedMesh(unit, surface(color), list.length);
+  list.forEach((m, i) => mesh.setMatrixAt(i, m));
+  mesh.castShadow = color !== 'glass'; mesh.receiveShadow = true;
   scene.add(mesh);
 }
+for (const { color, a, b, ra, rb } of world.rods) {
+  const from = new THREE.Vector3(...a), dir = new THREE.Vector3(...b).sub(from), len = dir.length();
+  const mesh = add(new THREE.CylinderGeometry(rb, ra, len, ra > 0.5 ? 40 : 12), surface(color));
+  mesh.position.copy(from).addScaledVector(dir, 0.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+}
+for (const { color, x, z, r, from, to, y0, y1 } of world.arcs) {
+  add(new THREE.CylinderGeometry(r, r, y1 - y0, 32, 1, true, from, to - from), surface(color, THREE.DoubleSide)).position.set(x, (y0 + y1) / 2, z);
+}
+for (const { color, points, y0, y1 } of world.polys) { // 凸多邊形：上下兩面加側面
+  const n = points.length, h = (v, i) => Array.isArray(v) ? v[i] : v, pos = [];
+  const lo = i => [points[i % n][0], h(y0, i % n), points[i % n][1]], hi = i => [points[i % n][0], h(y1, i % n), points[i % n][1]];
+  for (let i = 0; i < n; i++) {
+    if (i > 0 && i < n - 1) pos.push(...hi(0), ...hi(i), ...hi(i + 1), ...lo(0), ...lo(i + 1), ...lo(i));
+    pos.push(...lo(i), ...lo(i + 1), ...hi(i + 1), ...lo(i), ...hi(i + 1), ...hi(i));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  add(g, surface(color, THREE.DoubleSide));
+}
+for (const { color, x, z, width, depth, y0, y1, rx, ry } of world.arches) {
+  const w = width / 2, shape = new THREE.Shape();
+  shape.moveTo(-w, y0).lineTo(-w, y1).lineTo(w, y1).lineTo(w, y0).lineTo(rx, y0).absellipse(0, y0, rx, ry, 0, Math.PI, false);
+  add(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 48 }), surface(color, THREE.DoubleSide)).position.set(x, 0, z);
+}
 
-const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.3, 1), material(0xffffff, { flatShading: true }), world.trees.length);
-world.trees.forEach(([x, z, s], i) => {
-  matrix.makeScale(s, s * 0.95, s).setPosition(x, 4.1 * s, z);
-  crowns.setMatrixAt(i, matrix);
-  crowns.setColorAt(i, new THREE.Color().setHSL(0.27 + (i % 7) * 0.008, 0.38, 0.29 + (i % 5) * 0.022));
-});
+// 樹冠：每棵樹由六團葉子組成
+const leaf = new THREE.IcosahedronGeometry(1, 2), lp = leaf.attributes.position;
+for (let i = 0; i < lp.count; i++) { // 用位置算起伏，相鄰三角形共用的點才不會裂開
+  const v = new THREE.Vector3().fromBufferAttribute(lp, i);
+  const k = 1 + 0.13 * Math.sin(v.x * 9 + v.y * 5) * Math.cos(v.z * 8 - v.y * 6);
+  lp.setXYZ(i, v.x * k, v.y * k, v.z * k);
+}
+leaf.computeVertexNormals();
+const TUFTS = [[0, 4.7, 0, 1.75], [1.25, 3.8, 0.4, 1.45], [-1.1, 3.9, 0.8, 1.5], [0.2, 3.7, -1.3, 1.45], [-0.7, 4.3, -0.9, 1.4], [0.5, 4.2, 1.2, 1.4]];
+const crowns = new THREE.InstancedMesh(leaf, material(0xffffff, { flatShading: true }), world.trees.length * TUFTS.length);
+const spin = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+world.trees.forEach(([x, z, s], i) => TUFTS.forEach(([dx, dy, dz, size], k) => {
+  const a = i * 1.7, c = Math.cos(a), q = Math.sin(a), n = i * TUFTS.length + k;
+  matrix.compose(new THREE.Vector3(x + (dx * c - dz * q) * s, dy * s, z + (dx * q + dz * c) * s), spin.setFromAxisAngle(up, a + k * 2), new THREE.Vector3(size * s, size * s * 0.85, size * s));
+  crowns.setMatrixAt(n, matrix);
+  crowns.setColorAt(n, new THREE.Color().setHSL(0.26 + (i % 7) * 0.009, 0.4, 0.2 + (i % 5) * 0.014 + k * 0.012));
+}));
 crowns.castShadow = crowns.receiveShadow = true;
 scene.add(crowns);
-
-for (const { points, h, color, roof } of world.prisms) {
-  const shape = new THREE.Shape(points.map(([x, z]) => new THREE.Vector2(x, -z)));
-  const mesh = add(new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false }), [material(roof), material(color)]);
-  mesh.rotation.x = -Math.PI / 2;
-}
 
 const oval = (Path, { cx, cz, half }, r) => new Path()
   .absarc(cx + half, -cz, r, -Math.PI / 2, Math.PI / 2).absarc(cx - half, -cz, r, Math.PI / 2, Math.PI * 1.5);
@@ -89,17 +182,27 @@ for (const t of world.tracks) {
 
 for (const s of world.signs) {
   const c = document.createElement('canvas');
-  c.width = 1024; c.height = Math.round(1024 * s.h / s.w);
+  const tall = s.h > s.w;
+  const long = s.w < 3 && !tall ? 256 : 1024; // 門牌用小貼圖，省記憶體
+  c.width = tall ? Math.round(1024 * s.w / s.h) : long; c.height = tall ? 1024 : Math.round(long * s.h / s.w);
   const g = c.getContext('2d');
-  g.fillStyle = s.bg; g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = s.fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-  let size = c.height * 0.72;
-  const font = () => { g.font = `700 ${size}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`; };
-  font(); size *= Math.min(1, 940 / g.measureText(s.text).width); font();
-  g.fillText(s.text, c.width / 2, c.height * 0.53);
+  if (s.bg) { g.fillStyle = s.bg; g.fillRect(0, 0, c.width, c.height); }
+  if (s.emblem) { // 校徽示意：綠色 H、紅太陽、水波
+    const u = c.width / 100;
+    g.fillStyle = '#2b6652'; g.fillRect(8 * u, 4 * u, 14 * u, 62 * u); g.fillRect(78 * u, 4 * u, 14 * u, 62 * u);
+    g.fillStyle = '#d2402f'; g.beginPath(); g.arc(50 * u, 20 * u, 10 * u, 0, 7); g.fill();
+    g.strokeStyle = '#2b6652'; g.lineWidth = 8 * u; g.beginPath(); g.moveTo(8 * u, 50 * u); g.bezierCurveTo(35 * u, 28 * u, 62 * u, 62 * u, 92 * u, 42 * u); g.stroke();
+  } else {
+    const lines = s.vertical ? [...s.text] : s.text.split('\n');
+    g.fillStyle = s.fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+    let size = c.height / lines.length * 0.76;
+    const font = () => { g.font = `700 ${size}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`; };
+    font(); size *= Math.min(1, c.width * 0.92 / Math.max(...lines.map(l => g.measureText(l).width))); font();
+    lines.forEach((l, i) => g.fillText(l, c.width / 2, c.height * (i + 0.53) / lines.length));
+  }
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshLambertMaterial({ map }));
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshLambertMaterial({ map, transparent: !s.bg }));
   mesh.position.set(s.x, s.y, s.z); mesh.rotation.y = s.ry;
   scene.add(mesh);
 }
@@ -108,11 +211,12 @@ for (const s of world.signs) {
 const player = createPlayer(0, 0);
 let yaw = 0, pitch = 0, bird = false, playing = false;
 const keys = new Set(), stick = { x: 0, y: 0 };
-let jump = false;
+let jump = false, eyeY = 0;
 
 function goTo(place) {
-  const [x, z, dir] = place.spawn;
-  Object.assign(player, createPlayer(x, z));
+  const [x, z, dir, y = 1] = place.spawn;
+  Object.assign(player, createPlayer(x, z, y));
+  eyeY = y;
   yaw = dir; pitch = 0;
   setBird(false);
 }
@@ -145,8 +249,25 @@ for (const place of PLACES.filter(p => p.spawn)) {
   $('list').append(b);
 }
 
+{ // 直接前往某間教室門口
+  const select = $('room');
+  const named = world.rooms.map((r, i) => ({ ...r, i })).filter(r => r.door);
+  for (const floor of [1, 2, 3]) {
+    const g = document.createElement('optgroup');
+    g.label = `${floor} 樓`;
+    for (const r of named.filter(r => Math.round((r.y - 0.9) / 3.6) + 1 === floor)) g.append(new Option(r.name, r.i));
+    select.append(g);
+  }
+  select.onchange = () => {
+    const r = world.rooms[select.value];
+    select.value = '';
+    if (!playing) $('play').click();
+    goTo({ spawn: [r.door[0], r.door[1], r.dir, r.y + 0.05] }); openList(false); canvas.focus();
+  };
+}
+
 addEventListener('keydown', e => {
-  if (!playing || e.target.closest?.('button')) return;
+  if (!playing || e.target.closest?.('button, select')) return;
   keys.add(e.code);
   if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
   if (e.code === 'KeyB' && !e.repeat) setBird(!bird);
@@ -213,9 +334,10 @@ base.width = mapCanvas.width; base.height = mapCanvas.height;
     g.closePath(); g.stroke();
   }
   for (const b of world.boxes) if (['slab', 'roof'].includes(b.color)) rect('wall', b.x0, b.x1, b.z0, b.z1);
-  rect('steel', 42.4, 68, 86, 119);
-  g.fillStyle = hex('wall');
-  for (const { points } of world.prisms) { g.beginPath(); points.forEach(([x, z]) => g.lineTo(mx(x), mz(z))); g.fill(); }
+  rect('blueRoof', 23.5, 61, 19, 40.5); rect('steel', 42.4, 68, 86, 119);
+  for (const { points, color } of world.polys) {
+    g.fillStyle = hex(color); g.beginPath(); points.forEach(([x, z]) => g.lineTo(mx(x), mz(z))); g.fill();
+  }
 }
 function drawMap() {
   mg.drawImage(base, 0, 0);
@@ -245,7 +367,7 @@ function update(dt) {
   jump = false;
 }
 
-let last = performance.now(), eyeY = 0, wasBird = null;
+let last = performance.now(), wasBird = null;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
@@ -261,7 +383,8 @@ function frame(now) {
     camera.position.set(player.x, eyeY + EYE, player.z);
     camera.rotation.set(pitch, yaw, 0);
   }
-  $('place').textContent = over ? '和仁國小校園' : placeAt(player.x, player.y, player.z);
+  $('place').textContent = over ? '和仁國小校園' : placeAt(player.x, player.y, player.z, world.rooms);
+  sky.position.copy(camera.position);
   drawMap();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);

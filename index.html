@@ -2,8 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<title>和仁校園灰盒版</title>
-<meta name="claude:search" content="可以走動的 3D 校園場景，數學射擊遊戲的第一階段灰盒版。用鍵盤滑鼠或觸控在校門廣場、三棟教學大樓、球場和操場之間走動，可以俯瞰全校、看小地圖或直接前往各地點。">
+<title>和仁校園 3D</title>
+<meta name="claude:search" content="可以走動的 3D 校園場景，是數學射擊遊戲的場地，有白磁磚拱門、三棟教學大樓、羽球館、AI 中心和操場。用鍵盤滑鼠或觸控在校門廣場、三棟教學大樓、球場和操場之間走動，可以俯瞰全校、看小地圖或直接前往各地點。">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <style>
 :root { --cream: #f3eee2; --ink: #26302e; --brick: #a5452f; }
@@ -18,6 +18,8 @@ canvas { display: block; }
 #map { top: 12px; right: 12px; border-radius: 6px; border: 2px solid var(--ink); background: #7f9a5e; width: 140px; height: 142px; }
 #tools { left: 12px; top: 60px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 button { font: inherit; font-weight: 700; min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--cream); color: var(--ink); cursor: pointer; }
+#room { grid-column: 1 / -1; font: inherit; font-weight: 700; min-height: 44px; border: 0; border-radius: 6px; padding: 0 10px; background: var(--brick); color: #fff; }
+#room optgroup, #room option { background: #fff; color: var(--ink); }
 button:hover { background: #fff; }
 button:focus-visible { outline: 3px solid var(--brick); outline-offset: 2px; }
 #list { max-height: calc(100vh - 180px); overflow-y: auto; touch-action: pan-y; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -45,7 +47,7 @@ button:focus-visible { outline: 3px solid var(--brick); outline-offset: 2px; }
 <div id="tools" class="hud">
   <button id="bird">俯瞰全校</button>
   <button id="go" aria-expanded="false" aria-controls="list">前往…</button>
-  <div id="list" hidden></div>
+  <div id="list" hidden><select id="room" aria-label="前往教室或處室"><option value="">選教室或處室…</option></select></div>
 </div>
 <div id="aim" class="hud"></div>
 <div id="stick" class="hud"><div id="knob"></div></div>
@@ -53,7 +55,7 @@ button:focus-visible { outline: 3px solid var(--brick); outline-offset: 2px; }
 <div id="hint" class="hud">W A S D 移動　滑鼠轉視角　Shift 跑步　空白鍵跳　Esc 放開滑鼠</div>
 <div id="start">
   <h1>和仁校園</h1>
-  <p id="how">這是灰盒版：先確認建築位置、樓層和走廊對不對，外觀之後再加。</p>
+  <p id="how">在校園裡走一走，看看哪裡跟真的學校不一樣。</p>
   <button id="play">走進校園</button>
 </div>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { buildWorld, PLACES, placeAt, FLOOR0, FLOOR_H } from '../src/world.js';
 import { createPhysics, createPlayer } from '../src/physics.js';
 
-const physics = createPhysics(buildWorld().boxes);
+const world = buildWorld();
+const physics = createPhysics(world.boxes);
 const near = (a, b, eps = 0.15) => assert.ok(Math.abs(a - b) < eps, `${a} 應接近 ${b}`);
 const level = n => FLOOR0 + (n - 1) * FLOOR_H;
 
@@ -25,23 +26,23 @@ const FRONT_UP2 = [[-62.3, 5], [-62.3, -0.2], [-55.2, -0.2], [-55.2, 5]];
 const FRONT_UP3 = [[-62.3, 5], [-62.3, 2.3], [-55.2, 2.3], [-55.2, 5]];
 
 test('從校門穿過穿堂，走到中庭', () => {
-  walk(createPlayer(-2, -30), [[0, -10], [0, 5], [-14, 5], [-20, 10], [-30, 12]]);
+  walk(createPlayer(-1, -29), [[0, -10], [0, 5], [-14, 5], [-20, 10], [-30, 12]]);
 });
 
 test('前棟與中棟：三個樓層都有走廊互通', () => {
-  const p = createPlayer(-50, 5);
+  const p = createPlayer(-50, 5, 1);
   for (const floor of [1, 2, 3]) {
     if (floor > 1) walk(p, floor === 2 ? FRONT_UP2 : FRONT_UP3);
-    walk(p, [[-14, 5], [-14, 38]]);
+    walk(p, [[-14, 5], [-14, 35]]);
     near(p.y, level(floor));
-    walk(p, [[-14, 5], [14.8, 5], [14.8, 38]]);
+    walk(p, [[-14, 5], [14.8, 5], [14.8, 35]]);
     near(p.y, level(floor));
     walk(p, [[14.8, 5], [-50, 5]]);
   }
 });
 
 test('中棟與後棟：一、二樓互通，三樓不通', () => {
-  const p = createPlayer(-14, 10);
+  const p = createPlayer(-14, 10, 1);
   walk(p, [[-14, 23.5], [-50, 23.5]]); near(p.y, level(1));
   walk(p, [[-14, 23.5], [-14, 5], ...FRONT_UP2, [-14, 5], [-14, 23.5], [-50, 23.5]]); near(p.y, level(2));
   walk(p, [[-14, 23.5], [-14, 5], ...FRONT_UP3, [-14, 5], [-14, 23.5]]); near(p.y, level(3));
@@ -49,14 +50,14 @@ test('中棟與後棟：一、二樓互通，三樓不通', () => {
 });
 
 test('後棟樓梯可以上二樓，也可以走下來', () => {
-  const p = walk(createPlayer(-50, 23.5), [[-61.8, 23.5], [-61.8, 28.7], [-54.7, 28.7], [-54.7, 23.5]]);
+  const p = walk(createPlayer(-50, 23.5, 1), [[-61.8, 23.5], [-61.8, 28.7], [-54.7, 28.7], [-54.7, 23.5]]);
   near(p.y, level(2));
   walk(p, [[-54.7, 28.7], [-61.8, 28.7], [-61.8, 23.5]]);
   near(p.y, level(1));
 });
 
 test('教室可以進去', () => {
-  walk(createPlayer(8, 5), [[7.7, 5], [7.7, 1]]);
+  walk(createPlayer(9.2, 5, 1), [[9.2, 5], [9.2, 1]]);
 });
 
 test('可以走上司令台', () => {
@@ -72,7 +73,7 @@ test('走不進中央廚房，也走不出校門', () => {
 test('每個傳送點都站得住，而且地點名稱正確', () => {
   for (const { name, spawn, area } of PLACES) {
     if (!spawn) continue;
-    const p = createPlayer(spawn[0], spawn[1]);
+    const p = createPlayer(spawn[0], spawn[1], 1);
     assert.equal(physics.hits(p.x, p.y, p.z).length, 0, `${name} 的傳送點卡在物件裡`);
     for (let i = 0; i < 60; i++) physics.step(p, 0, 0, false, 1 / 60);
     assert.ok(p.grounded, name);
@@ -80,4 +81,26 @@ test('每個傳送點都站得住，而且地點名稱正確', () => {
       assert.ok(placeAt(p.x, p.y, p.z).startsWith(name), name);
     }
   }
+});
+
+test('羽球館可以從兩側鐵捲門進出，也能走上舞台', () => {
+  const p = walk(createPlayer(32, 43), [[32, 30], [32, 17], [32, 24.4], [28.6, 24.4], [27, 28]]);
+  near(p.y, 1);
+});
+
+test('平面圖上的教室與處室都有，而且門口都走得進去', () => {
+  const names = world.rooms.map(r => r.name);
+  for (const grade of [1, 2, 3, 4, 5, 6]) for (let n = 1; n <= 5; n++) assert.ok(names.includes(`${grade}0${n}`), `${grade}0${n}`);
+  for (const r of world.rooms.filter(r => r.door)) {
+    const p = createPlayer(...r.door, r.y + 0.05);
+    assert.equal(physics.hits(p.x, p.y, p.z).length, 0, `${r.name} 門口被擋住`);
+    const dx = -Math.sin(r.dir), dz = -Math.cos(r.dir);
+    walk(p, [[p.x + dx * 2.6, p.z + dz * 2.6]]);
+    assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith(r.name), `${r.name}：走進去卻是 ${placeAt(p.x, p.y, p.z, world.rooms)}`);
+  }
+});
+
+test('廁所可以從樓梯旁的門進去', () => {
+  const p = walk(createPlayer(-62.3, 5, 1), [[-62.35, -2.5]]);
+  assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith('廁所'));
 });
