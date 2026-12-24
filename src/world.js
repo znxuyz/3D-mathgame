@@ -19,7 +19,7 @@ export const COLORS = {
   glass2: 0x5f8f93, floor: 0x6b8274, palm: 0x4f7a3a, cone: 0x9be52f, red: 0xd2402f, yellow: 0xf0c230, mural: 0x7cc3e6, wood: 0xc79c63, classFloor: 0xd8cdb8, board: 0x2f5b49, screen: 0x1d2733,
   pinkTile: 0xf0bfb0, whiteTile: 0xe6e6e2, lilac: 0xc6c4d2, floorTile: 0xb0949a, terrazzo: 0xaaa59a, granite: 0xb8a9a0, glassBlock: 0x7f918f,
   sill: 0x6f8f78, cyan: 0x25b9c6, maroon: 0x4f2d2a, stepGrey: 0x9a958c, lime: 0x7fb03c, sofa: 0x5b93d6, paleBlue: 0xcfdbe4,
-  roofUnder: 0xa4a9ab, terrTile: 0xa3a39d, desk: 0xd9b27c, tableTop: 0xa8755f, curtain: 0x94787c, cabinet: 0x3f7fc0, washed: 0xcbc5bc, ceiling: 0xe2e1dc, lamp: 0xffffff, chair: 0x2450c4, lightGreen: 0x7fce8f, blockWhite: 0xebe7db, stage: 0x65393b, net: 0x2a3036, navy: 0x2f4a78, vinyl: 0xcfc8c1, epoxy: 0x84696d, rubber: 0x5b6468, soil: 0x7d6a52, brown: 0x8c7565, amber: 0xe0a035,
+  roofUnder: 0xa4a9ab, terrTile: 0xa3a39d, desk: 0xd9b27c, tableTop: 0xa8755f, curtain: 0x94787c, cabinet: 0x3f7fc0, grass: 0x8fa568, mint: 0xa8cdbf, washed: 0xcbc5bc, ceiling: 0xe2e1dc, lamp: 0xffffff, chair: 0x2450c4, lightGreen: 0x7fce8f, blockWhite: 0xebe7db, stage: 0x65393b, net: 0x2a3036, navy: 0x2f4a78, vinyl: 0xcfc8c1, epoxy: 0x84696d, rubber: 0x5b6468, soil: 0x7d6a52, brown: 0x8c7565, amber: 0xe0a035,
 };
 
 export function buildWorld() {
@@ -265,7 +265,15 @@ export function buildWorld() {
         B('white', c0, c0 + 0.4, yt - 0.35, yt, 0.4, CORRIDOR, false); // 天花板的橫樑
         if (e !== b.a0 && !inGap(L, e)) B('whiteTile', c0, c0 + 0.4, y, yt, 0, 0.4);
       }
-      if (tray && L === 0) { // 吊掛的電纜線架
+      if (!bare) for (const b of bays) if (b.type !== 'hall' || L !== 1) { // 天花板的方形燈、樓上走廊的淺綠壓頂在下方欄杆處
+        const m = (b.a0 + b.a1) / 2, n = b.a1 - b.a0 > 6 ? [-2.2, 2.2] : [0];
+        for (const q of n) if (!(b.hole && m + q > b.hole[0] - 0.4 && m + q < b.hole[1] + 0.4 && b.hole[2] < 1)) { B('white', m + q - 0.32, m + q + 0.32, yt - 0.1, yt, 1.95, 2.5, false); B('ceiling', m + q - 0.27, m + q + 0.27, yt - 0.115, yt - 0.1, 2, 2.45, false); }
+      }
+      if (!bare && L === 0) for (const e of [a0, ...bays.map(b => b.a1)]) if (!inGap(0, e)) { // 柱角的灰色防撞條
+        const c0 = Math.min(Math.max(e - 0.2, a0), a1 - 0.4);
+        for (const q of [c0 - 0.012, c0 + 0.372]) B('steel', q, q + 0.04, y + 0.3, y + 1.55, 0.375, 0.415, false);
+      }
+      if (tray && (L === 0 || ledge)) { // 吊掛的電纜線架
         B('white', a0, a1, yt - 0.62, yt - 0.56, 1.2, 1.55, false);
         for (let q = a0 + 1; q < a1; q += 2) { B('dark', q, q + 0.04, yt - 0.65, yt - 0.62, 1.1, 1.65, false); B('dark', q, q + 0.02, yt - 0.62, yt, 1.62, 1.64, false); }
       }
@@ -274,6 +282,7 @@ export function buildWorld() {
         for (const g of [...gaps.filter(g => g.levels.includes(L)).sort((m, n) => m.a0 - n.a0), { a0: a1, a1 }]) {
           B('whiteTile', p, g.a0, y - 0.45, y + RAIL, -0.06, 0.14);
           if (bays[0].type === 'open') B('pinkTile', p, g.a0, y, y + RAIL - 0.08, 0.14, 0.16, false);
+          B('mint', p, g.a0, y + RAIL, y + RAIL + 0.05, -0.09, 0.17, false);
           if (L === 1) for (let q = p + 0.1; q + 1.4 < g.a0; q += 1.6) B('cyan', q, q + 1.45, y - 0.4, y - 0.1, -0.08, -0.06, false); // 青色飾條
           p = g.a1;
         }
@@ -328,6 +337,11 @@ export function buildWorld() {
           B('pinkTile', b.a0, door, y, yt, CORRIDOR, W);
           B('pinkTile', door, door + 1.4, y + 2.3, yt, CORRIDOR, W);
           windowWall(door + 1.4, b.a1, y, CORRIDOR);
+          // 鋁框門：門框、氣窗，門板往室內開、貼著牆
+          for (const q of [door, door + 1.36]) B('shutter', q, q + 0.04, y, y + 2.3, CORRIDOR - 0.02, W + 0.02, false);
+          B('shutter', door, door + 1.4, y + 2.02, y + 2.07, CORRIDOR - 0.02, W + 0.02, false); B('glass', door + 0.04, door + 1.36, y + 2.07, y + 2.28, CORRIDOR + 0.08, CORRIDOR + 0.12, false); B('shutter', door, door + 1.4, y + 2.28, y + 2.33, CORRIDOR - 0.02, W + 0.02, false);
+          B('shutter', door - 0.86, door - 0.02, y + 0.02, y + 2, W + 0.03, W + 0.07, false); B('paleBlue', door - 0.76, door - 0.12, y + 1, y + 1.9, W + 0.07, W + 0.08, false); B('dark', door - 0.8, door - 0.76, y + 0.95, y + 1.08, W + 0.07, W + 0.12, false);
+          for (const q of ledge ? [door + 3, door + 5.2] : []) { B('white', q, q + 0.85, y + 2.45, y + 3, CORRIDOR - 0.36, CORRIDOR - 0.04, false); B('dark', q + 0.08, q + 0.53, y + 2.5, y + 2.95, CORRIDOR - 0.37, CORRIDOR - 0.36, false); }
           const name = b.names?.[L];
           if (name) {
             const z0 = side === 's' ? edge - depth + 0.2 : edge + W, z1 = side === 's' ? edge - W : edge + depth - 0.2;
@@ -427,6 +441,16 @@ export function buildWorld() {
   for (const z of [-4.2, 0.6]) box('white', -7.4, 7.4, FLOOR0 + 6.25, FLOOR0 + 6.88, z, z + 0.5, false);
   box('lilac', -0.15, 0.15, FLOOR0 + 6.4, FLOOR0 + 6.88, -6.5, 3.5, false);
   box('paleBlue', -7.4, 7.4, FLOOR0 + 2.75, FLOOR0 + 3.3, 3.2, 3.5, false);
+  for (const [x, z] of [[-5.6, -4.3], [5.6, -4.3], [-0.2, 0.5], [0.2, 0.5]]) beam('dark', [x, FLOOR0 + 6.05, z], [0.12, 0.5, 0.3], [0.5, x > 0 ? -0.5 : 0.5, 0]); // 投射燈
+  { // 西走廊：矮牆上的盆栽、餐車、黃色告示牌；轉角的凸面鏡
+    const y = FLOOR0;
+    for (let i = 0; i < 5; i++) { const z = 8 + i * 0.7; box(i % 2 ? 'step' : 'white', -15.5, -15.25, y + 0.96, y + 1.14, z, z + 0.3, false); trees.push([-15.37, z + 0.15, 0.085, y + 1.05]); }
+    for (const h of [0.35, 0.85]) box('steel', -15.1, -14.55, y + h, y + h + 0.04, 9.4, 10.4, false);
+    for (const [x, z] of [[-15.1, 9.4], [-14.59, 9.4], [-15.1, 10.36], [-14.59, 10.36]]) box('steel', x, x + 0.04, y, y + 1.05, z, z + 0.04, false);
+    boxes.push({ color: null, solid: true, x0: -15.1, x1: -14.55, y0: y, y1: y + 0.9, z0: 9.4, z1: 10.4 });
+    for (const s of [-1, 1]) beam('yellow', [-14.75, y + 0.3, 14.3 + s * 0.1], [0.3, 0.62, 0.02], [-s * 0.3, 0, 0]);
+    rod('steel', [13.35, y + 1.9, 6.35], [13.42, y + 1.9, 6.3], 0.24);
+  }
   { // 中棟一樓北面：辦公室大門、玻璃磚、電視、布告欄、世界地圖
     const Z = 6.5, y = FLOOR0, w = (c, a, b, y0, y1, off = 0) => box(c, a, b, y + y0, y + y1, Z - off, Z + 0.2);
     w('pinkTile', -12.5, -3.9, 0, 3.3); w('pinkTile', 4.9, 13.3, 0, 3.3);
@@ -556,7 +580,7 @@ export function buildWorld() {
   blocker(-20.2, -9.4, -9.62, -9.5, 2);
   const y2 = FLOOR0 + FLOOR_H;
   arcs.push({ color: 'whiteTile', x: 0, z: 19.8, r: 17.9, from: Math.PI - 0.426, to: Math.PI + 0.426, y0: y2 - 0.5, y1: y2 + RAIL });
-  polys.push({ color: 'slab', points: arcPoints(0, 19.8, 17.9, Math.PI - 0.426, Math.PI + 0.426), y0: y2 - 0.3, y1: y2 });
+  polys.push({ color: 'slab', points: arcPoints(0, 19.8, 17.86, Math.PI - 0.426, Math.PI + 0.426), y0: y2 - 0.3, y1: y2 });
   signs.push({ emblem: true, x: 0, y: y2 + 0.35, z: 1.84, ry: Math.PI, w: 1.5, h: 1.1 },
     { emblem: true, x: 0, y: r3 + 0.2, z: -7.62, ry: Math.PI, w: 1.7, h: 1.25 },
     { text: '和仁國民小學', x: -1.1, y: FLOOR0 + 7.05, z: -8.03, ry: Math.PI, w: 7.6, h: 1.15, fg: '#a97c22' },
@@ -577,7 +601,7 @@ export function buildWorld() {
   for (const [x, a] of [[-15.5, -Math.PI], [16.3, 0]]) for (let L = 1; L <= 3; L++) {
     const y = FLOOR0 + L * FLOOR_H;
     arcs.push({ color: 'tile', x, z: 15, r: 2.2, from: a, to: a + Math.PI, y0: y - 0.45, y1: y + 0.95 });
-    polys.push({ color: 'slab', points: arcPoints(x, 15, 2.2, a, a + Math.PI), y0: y - 0.3, y1: y });
+    polys.push({ color: 'slab', points: arcPoints(x, 15, 2.16, a, a + Math.PI), y0: y - 0.3, y1: y });
   }
   // 前棟與後棟西側相連：一樓是有柱子的通道，二樓先不開放
   box('slab', -62.5, -58, 0, FLOOR0, 6.5, 22);
@@ -678,11 +702,21 @@ export function buildWorld() {
     wall(R, 27.5, 0, H, N, N + 0.2); wall(28.1, 29.6, 0, H, N, N + 0.2); wall(27.5, 28.1, 0, 1.6, N, N + 0.2); wall(27.5, 28.1, 2.7, H, N, N + 0.2); box('glass', 27.5, 28.1, 1.6, 2.7, N + 0.08, N + 0.12);
     wall(29.4, 29.6, 0, H, N, Z0); wall(R, 29.6, 3.3, H, Z0 - 0.15, Z0 + 0.1); wall(29.3, 29.5, 0, 1, 21, A0 - 0.6);
 
+    const half = 10.75, rise = 3, tilt = Math.atan2(rise, half), len = Math.hypot(half, rise);
     for (const [z0, z1] of [[Z0, 26.5], [33.5, Z1]]) { box('block', X1 - 0.1, X1 + 0.1, 0, 3.8, z0, z1); box('blockWhite', X1 - 0.13, X1 - 0.1, 0, 3.8, z0, z1, false); box('key', X1 - 0.14, X1 - 0.13, 2.9, 2.96, z0, z1, false); }
     box('shutter', X1 - 0.06, X1 + 0.06, 0, 4, 27.2, 32.8);
     for (const z of [26.5, 32.8]) box('washed', X1 - 0.35, X1 + 0.35, 0, 4.8, z, z + 0.7);
     box('washed', X1 - 0.35, X1 + 0.35, 4, 4.8, 27.2, 32.8);
     for (const x of [X0, X1]) for (const z of [25, ridge, 34.5]) if (x === X0 || z !== ridge) box('beam', x - 0.15, x + 0.15, x === X0 ? T : 3.8, z === ridge ? 9.8 : 8.4, z - 0.15, z + 0.15);
+    for (const s of [-1, 1]) for (let k = 1; k < 9; k++) { // 屋頂桁條與拉桿
+      const d = half * k / 9, h = 9.98 - d * Math.tan(tilt); box('steel', 23.4, 61, h - 0.16, h - 0.06, ridge + s * d - 0.04, ridge + s * d + 0.04, false);
+    }
+    for (let i = 0; i <= 7; i++) { const x = X0 + i * bay; bar('steel', [x, 7, Z0], [x, 7, Z1], 0.03); bar('steel', [x, 7, ridge], [x, 9.6, ridge], 0.05); }
+    for (let i = 1; i <= 7; i++) box('white', X0 + i * bay + 0.4, X0 + i * bay + 0.5, 0, 7, Z1 + 0.85, Z1 + 0.95, false); // 落水管
+    for (const h of [1.35, 2.2]) { // 抿石子牆的水平溝縫
+      box('concrete', W - 0.012, W, h, h + 0.03, A0 - 0.2, A1 + 0.2, false); box('concrete', X0, 29.512, h, h + 0.03, A1 - 0.012, 41.212, false); box('concrete', X0 - 0.012, X0, h, h + 0.03, A1 + 0.2, 41.2, false);
+      box('concrete', R, R + 0.012, h, h + 0.03, N + 0.2, A0, false); box('concrete', R, 29.6, h, h + 0.03, N + 0.2, N + 0.212, false); box('concrete', W + 0.3, 29.612, h, h + 0.03, N - 0.012, N, false);
+    }
     // 牆邊器材：紅墊、蓋著帆布的桌子、球車
     for (const [c, a, b, h, d] of [['key', 21, 21.9, 1.7, 0.7], ['teal', 22.2, 24.2, 1.6, 1.3], ['navy', 24.5, 25.7, 1.6, 1.1], ['orange', 25.8, 26.4, 1, 0.1], ['wood', 35.4, 36.6, 0.8, 1], ['steel', 33.8, 34.8, 0.9, 0.5], ['white', 37, 37.9, 0.75, 0.8], ['sofa', 38, 38.9, 0.85, 0.8]]) box(c, X1 - 0.2 - d, X1 - 0.2, 0, h, a, b);
     box('red', X1 - 0.35, X1 - 0.13, 0.7, 1.5, 33.7, 34.3, false); rod('orange', [58.8, 0, 33], [58.8, 0.7, 33], 0.17, 0.03);
@@ -693,7 +727,6 @@ export function buildWorld() {
       for (const z of [25 + k, 34.5 - k]) paint(c, 33 + k, 56.5 - k, z - 0.03, z + 0.03, 4);
       for (const x of [33 + k, 44.75 - k, 56.5 - k]) paint(c, x - 0.03, x + 0.03, 25 + k, 34.5 - k, 4);
     }
-    const half = 10.75, rise = 3, tilt = Math.atan2(rise, half), len = Math.hypot(half, rise);
     for (const s of [-1, 1]) {
       const zc = ridge + s * half / 2;
       beam('blueRoof', [42.25, 8.6, zc], [38, 0.12, len], [s * tilt, 0, 0]);
@@ -922,7 +955,7 @@ export function buildWorld() {
   grove(-60, -20, -20, -12, 7); grove(18, 56, -28, -26, 7); grove(31, 56, -19, -18, 7); grove(-69, -69, -20, 36, 6.5); grove(-70, -70, 66, 74, 7);
   grove(-56, -20, 42, 42, 6); grove(-10, 14, 46, 46, 6); grove(40, 60, 47, 47, 5); trees.push([25.5, 47.3, 1.3], [17.3, 41.3, 1.5], [17.4, 48.6, 1.3], [21.2, 21.5, 0.8], [18.6, 34, 0.6]); grove(-20, 13, 60, 67, 7);
   grove(86.3, 86.3, -5, 80, 7); grove(-70, 20, 130, 130, 6.5); grove(25, 25, 92, 128, 7); grove(35.5, 35.5, 92, 128, 7);
-  for (const [x, z, s, y] of trees) if (!y) box('trunk', x - 0.2, x + 0.2, 0, 2.6 * s, z - 0.2, z + 0.2);
+  for (const [x, z, s, y] of trees) if (!y) blocker(x - 0.2, x + 0.2, z - 0.2, z + 0.2, 2.6 * s);
 
   return { rooms, boxes, beams, rods, polys, arcs, arches, signs, trees, tracks };
 }

@@ -5,7 +5,14 @@
 <title>教室掃描</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src blob:; connect-src 'none'; manifest-src 'self'">
+<meta name="theme-color" content="#26302e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="教室掃描">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
 <style>
 :root { --cream: #f3eee2; --ink: #26302e; --brick: #a5452f; --line: #c9c1ae; }
 * { box-sizing: border-box; }
@@ -28,11 +35,15 @@ ol { padding-left: 24px; margin: 0; } li { margin-bottom: 6px; }
 #scan { position: fixed; inset: 0; background: #111; color: #fff; user-select: none; -webkit-user-select: none; }
 #video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 #aim { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; pointer-events: none; }
+#far { position: absolute; left: 50%; top: calc(50% + 36px); transform: translateX(-50%); font-weight: 700; text-shadow: 0 0 4px #000, 0 0 4px #000; pointer-events: none; font-variant-numeric: tabular-nums; }
+#aim.steady g:last-of-type { stroke: #8df0a8; }
+.item { display: grid; grid-template-columns: 1fr 88px; gap: 8px; margin-top: 8px; } .item button:first-child { text-align: left; }
+.check { display: flex; align-items: center; gap: 12px; min-height: 48px; } .check input { width: 24px; min-height: 24px; accent-color: var(--brick); }
 #say { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 136px; background: #26302ee0; border-radius: 6px; padding: 10px 14px; font-weight: 700; line-height: 1.4; }
 #say small { display: block; font-weight: 400; font-size: 14px; }
 #mini { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 112px; height: 112px; background: #f3eee2; border-radius: 6px; }
 #panel { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 12px calc(14px + env(safe-area-inset-bottom)); background: #26302ee0; }
-#kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 #kinds button { padding: 0 4px; background: transparent; color: #fff; border-color: #ffffff80; }
 #kinds button[aria-pressed=true] { background: var(--cream); color: var(--ink); }
 #row { display: grid; grid-template-columns: 76px 1fr 76px; gap: 8px; margin-top: 10px; }
@@ -53,11 +64,13 @@ ol { padding-left: 24px; margin: 0; } li { margin-bottom: 6px; }
   <p class="note">請拿捲尺量你平常拿手機的高度。高度越準，尺寸越準。</p>
   <button id="begin" class="main wide">開始掃描</button>
   <p id="error" hidden role="alert"></p>
+  <section id="saved" hidden><h2>掃過的教室</h2><div id="rooms"></div><button id="copyAll" class="wide">複製全部尺寸資料</button><p id="toldAll" role="status"></p></section>
   <h2>怎麼掃</h2>
   <ol>
     <li>站在看得到所有牆角的地方，腳不要移動，只轉身體。</li>
-    <li>依順時針方向，把準星對準<b>牆角碰到地板的位置</b>，一個一個標記。</li>
+    <li>依順時針方向，把準星對準<b>牆角碰到地板的位置</b>，一個一個標記。準星變綠色代表手機夠穩。</li>
     <li>接著標記天花板、門、窗和物品，再拍幾張照片。</li>
+    <li>最後按「複查」，再對準一次第一個牆角，程式會修正角度飄移。</li>
     <li>按「完成」看平面圖，把圖、照片和資料傳出去。</li>
   </ol>
   <h2>隱私</h2>
@@ -67,6 +80,7 @@ ol { padding-left: 24px; margin: 0; } li { margin-bottom: 6px; }
 <section id="scan" hidden>
   <video id="video" playsinline muted autoplay></video>
   <svg id="aim" viewBox="0 0 56 56" aria-hidden="true"><g fill="none" stroke="#000" stroke-opacity=".5" stroke-width="5"><circle cx="28" cy="28" r="18"/><path d="M28 2v18M28 36v18M2 28h18M36 28h18"/></g><g fill="none" stroke="#fff" stroke-width="2"><circle cx="28" cy="28" r="18"/><path d="M28 2v18M28 36v18M2 28h18M36 28h18"/></g><circle cx="28" cy="28" r="2.5" fill="#ff5a3c"/></svg>
+  <div id="far"></div>
   <div id="say" role="status"></div>
   <canvas id="mini" width="336" height="336"></canvas>
   <div id="panel">
@@ -79,6 +93,7 @@ ol { padding-left: 24px; margin: 0; } li { margin-bottom: 6px; }
   <h1 id="title"></h1>
   <p id="summary"></p>
   <canvas id="plan" width="1200" height="1200"></canvas>
+  <label class="check"><input id="square" type="checkbox">把牆修成直角</label>
   <h2>校正尺寸</h2>
   <p class="note">用捲尺量其中一面牆，輸入實際長度，整張圖會一起修正。</p>
   <div class="pair"><select id="wall" aria-label="哪一面牆"></select><input id="actual" type="number" inputmode="decimal" step="0.01" placeholder="實際長度（公尺）" aria-label="實際長度（公尺）"></div>
@@ -90,7 +105,7 @@ ol { padding-left: 24px; margin: 0; } li { margin-bottom: 6px; }
   <button id="share" class="main wide">分享平面圖和照片</button>
   <button id="copy" class="wide">複製尺寸資料</button>
   <div class="pair"><button id="back" class="wide">繼續標記</button><button id="next" class="wide">掃描下一間</button></div>
-  <p class="note">要繼續標記，請站在原來的位置不要移動。</p>
+  <p id="stay" class="note">要繼續標記，請站在原來的位置不要移動。</p>
   <p id="told" role="status"></p>
 </main>
 <script type="module" src="scan.js"></script>

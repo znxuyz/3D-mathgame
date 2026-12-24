@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import { buildWorld, COLORS, PLACES, placeAt } from './world.js';
+import { separate, seatSigns } from './skin.js';
 import { createPhysics, createPlayer, EYE } from './physics.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('view');
 const world = buildWorld();
 const physics = createPhysics(world.boxes);
+const skin = separate(world.boxes);
+seatSigns(world.signs, skin);
 
 // ---- 場景 ----
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -17,7 +20,7 @@ renderer.shadowMap.needsUpdate = true;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xa9d3ea);
 const fog = scene.fog = new THREE.Fog(0xc2e0f2, 120, 330);
-const camera = new THREE.PerspectiveCamera(72, 1, 0.08, 700);
+const camera = new THREE.PerspectiveCamera(72, 1, 0.14, 700);
 camera.rotation.order = 'YXZ';
 
 scene.add(new THREE.HemisphereLight(0xf2f6ff, 0xd3cfcb, 2.7));
@@ -57,12 +60,9 @@ const add = (geometry, mat, cast = true) => {
   return m;
 };
 
-const ground = add(new THREE.PlaneGeometry(900, 900), material(0x8fa568), false);
-ground.rotation.x = -Math.PI / 2;
-ground.position.set(0, -0.03, 50);
-
 // 磁磚、磚塊、鐵捲門的線條直接在著色器裡依世界座標畫，不用貼圖。[寬, 高, 錯縫, 深淺, 每塊色差]
 const PATTERNS = {
+  asphalt: [0.05, 0.05, 0, 0, 0.16], garden: [0.12, 0.12, 0, 0, 0.22], lawn: [0.12, 0.12, 0, 0, 0.2], grass: [0.12, 0.12, 0, 0, 0.18], concrete: [0.04, 0.04, 0, 0, 0.08],
   tile: [0.13, 0.13, 0, 0.15, 0.03], pink: [0.2, 0.06, 1, 0.14, 0.07], brick: [0.24, 0.08, 1, 0.35, 0.2],
   step: [0.3, 0.15, 1, 0.3, 0.15], plaza: [0.4, 0.2, 1, 0.3, 0.28], paving: [0.6, 0.6, 0, 0.18, 0.08],
   pinkTile: [0.115, 0.1, 0, 0.5, 0.08], whiteTile: [0.115, 0.1, 0, 0.42, 0.03], lilac: [0.115, 0.1, 0, 0.2, 0.03], floorTile: [0.11, 0.11, 0, 0.35, 0.1],
@@ -98,17 +98,21 @@ const surfaces = new Map();
 function surface(color, side = THREE.FrontSide) {
   const key = color + side;
   if (!surfaces.has(key)) {
-    const m = material(color, { side, ...(color === 'lamp' ? { emissive: 0xffffff, emissiveIntensity: 0.6 } : {}), ...(color === 'glass' || color === 'net' ? { transparent: true, opacity: color === 'net' ? 0.22 : 0.45 } : {}) });
+    const m = material(color, { side, ...(color === 'lamp' ? { emissive: 0xffffff, emissiveIntensity: 0.6 } : {}), ...(color === 'glass' || color === 'net' ? { transparent: true, depthWrite: false, opacity: color === 'net' ? 0.22 : 0.45 } : {}) });
     surfaces.set(key, PATTERNS[color] ? patterned(m, PATTERNS[color]) : m);
   }
   return surfaces.get(key);
 }
 
+const ground = add(new THREE.PlaneGeometry(900, 900), surface('grass'), false);
+ground.rotation.x = -Math.PI / 2;
+ground.position.set(0, -0.03, 50);
+
 // 同色方塊合併成一次繪製
 const unit = new THREE.BoxGeometry(1, 1, 1), matrix = new THREE.Matrix4();
 const groups = new Map();
 const put = (color, m) => { groups.has(color) ? groups.get(color).push(m) : groups.set(color, [m]); };
-for (const b of world.boxes) if (b.color) {
+for (const b of skin) {
   put(b.color, new THREE.Matrix4().makeScale(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0)
     .setPosition((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2));
 }
@@ -120,6 +124,7 @@ for (const [color, list] of groups) {
   const mesh = new THREE.InstancedMesh(unit, surface(color), list.length);
   list.forEach((m, i) => mesh.setMatrixAt(i, m));
   mesh.castShadow = color !== 'glass' && color !== 'net'; mesh.receiveShadow = true;
+  if (color === 'net') mesh.renderOrder = 1; else if (color === 'glass') mesh.renderOrder = 2; // 固定透明物件的先後，才不會隨視角跳動
   scene.add(mesh);
 }
 for (const { color, a, b, ra, rb, ball } of world.rods) {
@@ -169,6 +174,18 @@ world.trees.forEach(([x, z, s, y = 0], i) => TUFTS.forEach(([dx, dy, dz, size], 
 }));
 crowns.castShadow = crowns.receiveShadow = true;
 scene.add(crowns);
+{ // 樹幹：下粗上細，分成三根斜出的枝幹
+  const list = [], y = new THREE.Vector3(0, 1, 0);
+  const limb = (a, b, w) => { const d = new THREE.Vector3().subVectors(b, a); list.push(new THREE.Matrix4().compose(a.clone().addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(y, d.clone().normalize()), new THREE.Vector3(w, d.length(), w))); };
+  world.trees.forEach(([x, z, s, y0 = 0], i) => {
+    const lean = Math.sin(i * 2.3) * 0.12 * s, fork = new THREE.Vector3(x + lean, y0 + 1.75 * s, z - lean);
+    limb(new THREE.Vector3(x, y0 - 0.05, z), fork, 0.24 * s);
+    for (let k = 0; k < 3; k++) { const q = i + k * 2.1; limb(fork.clone().add(new THREE.Vector3(0, -0.12 * s, 0)), new THREE.Vector3(x + Math.cos(q) * 1.15 * s, y0 + (3.4 + k * 0.3) * s, z + Math.sin(q) * 1.15 * s), 0.13 * s); }
+  });
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.72, 1, 1, 7), material('trunk'), list.length);
+  list.forEach((m, i) => trunks.setMatrixAt(i, m));
+  trunks.castShadow = trunks.receiveShadow = true; scene.add(trunks);
+}
 
 const oval = (Path, { cx, cz, half }, r) => new Path()
   .absarc(cx + half, -cz, r, -Math.PI / 2, Math.PI / 2).absarc(cx - half, -cz, r, Math.PI / 2, Math.PI * 1.5);
@@ -474,7 +491,7 @@ function frame(now) {
   last = now;
   if (playing && !bird) update(dt);
   const over = bird || !playing;
-  if (over !== wasBird) { eyeY = player.y; fog.near = over ? 400 : 120; fog.far = over ? 900 : 330; wasBird = over; }
+  if (over !== wasBird) { camera.near = over ? 20 : 0.14; camera.updateProjectionMatrix(); eyeY = player.y; fog.near = over ? 400 : 120; fog.far = over ? 900 : 330; wasBird = over; }
   if (over) { // 俯瞰：從操場上空往北看全校；直式畫面拉遠一點
     const far = Math.max(1, 1.25 / camera.aspect);
     camera.position.set(6, 112 * far, 56 + 92 * far);

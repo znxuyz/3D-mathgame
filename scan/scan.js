@@ -1,21 +1,25 @@
-import { direction, average, floorPoint, build, calibrate } from './geometry.js';
+import { direction, average, floorPoint, wallHit, build, calibrate, drift, squareUp } from './geometry.js';
 
 const $ = id => document.getElementById(id);
 const KINDS = {
   corner: { name: '牆角', steps: ['對準牆角碰到地板的位置'] },
   ceiling: { name: '天花板', steps: ['對準牆面碰到天花板的位置'] },
-  door: { name: '門', steps: ['對準門框左下角', '對準門框右下角'] },
+  door: { name: '門', steps: ['對準門框左下角', '對準門框右上角'] },
   window: { name: '窗', steps: ['對準窗戶左下角', '對準窗戶右上角'] },
   item: { name: '物品', steps: ['對準物品底部碰到地板的位置'] },
+  check: { name: '複查', steps: ['再對準一次第一個牆角'] },
   photo: { name: '拍照', steps: ['拍下牆面、桌椅或布置'] },
 };
-const KEY = 'room-scan';
-let scan = { room: '', eye: 1.4, marks: [] }, photos = [], kind = 'corner', pending = [];
+const KEY = 'room-scans';
+let rooms = [];
+try { rooms = JSON.parse(localStorage.getItem(KEY)) ?? []; } catch { /* 沒有可用的舊資料 */ }
+if (!Array.isArray(rooms)) rooms = [];
+let scan = { room: '', eye: 1.4, square: true, marks: [] }, photos = [], kind = 'corner', pending = [];
 let samples = [], stream = null, unsent = false;
 
 const fail = text => { $('error').textContent = text; $('error').hidden = false; };
 const show = id => { for (const s of ['start', 'scan', 'result']) $(s).hidden = s !== id; scrollTo(0, 0); };
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(scan)); } catch { /* 無痕模式不能儲存，仍可繼續掃描 */ } };
+const save = () => { if (!rooms.includes(scan)) rooms.push(scan); try { localStorage.setItem(KEY, JSON.stringify(rooms)); } catch { /* 無痕模式不能儲存，仍可繼續掃描 */ } };
 
 addEventListener('deviceorientation', e => {
   if (e.beta == null) return;
@@ -26,8 +30,24 @@ addEventListener('deviceorientation', e => {
 // 按按鈕會晃到手機，所以取按下之前 0.05–0.35 秒的平均
 function aim() {
   const t = performance.now(), calm = samples.filter(s => t - s.t > 50 && t - s.t < 350), use = calm.length ? calm : samples.slice(-1);
-  return use.length ? average(use.map(s => s.dir)) : null;
+  if (!use.length) return null;
+  const dir = average(use.map(s => s.dir));
+  const shake = Math.max(...use.map(s => Math.acos(Math.min(1, s.dir[0] * dir[0] + s.dir[1] * dir[1] + s.dir[2] * dir[2]))));
+  return { dir, steady: shake < 0.02 }; // 約 1 度
 }
+// 準星下方即時顯示距離，方便判斷有沒有瞄對
+setInterval(() => {
+  if ($('scan').hidden) return;
+  const a = aim(); let text = '';
+  if (a) {
+    const plan = build(scan), p = floorPoint(a.dir, scan.eye), hit = plan.corners.length > 2 ? wallHit(a.dir, plan.corners) : null;
+    if ((kind === 'corner' || kind === 'item' || kind === 'check') && p) text = `${Math.hypot(...p).toFixed(1)} m`;
+    else if (hit && kind !== 'photo') text = `離地 ${(scan.eye + hit.rise).toFixed(1)} m`;
+  }
+  $('far').textContent = text; $('aim').classList.toggle('steady', !!a?.steady);
+}, 150);
+let awake = null;
+const stayAwake = async () => { try { awake = await navigator.wakeLock?.request('screen'); } catch { /* 不支援就算了 */ } };
 
 async function openCamera() {
   stream?.getTracks().forEach(t => t.stop());
@@ -35,7 +55,7 @@ async function openCamera() {
   $('video').srcObject = stream;
   await $('video').play();
 }
-const closeCamera = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; };
+const closeCamera = () => { awake?.release(); awake = null; stream?.getTracks().forEach(t => t.stop()); stream = null; };
 
 async function begin() {
   $('error').hidden = true;
@@ -44,14 +64,16 @@ async function begin() {
     if (await globalThis.DeviceOrientationEvent?.requestPermission?.() === 'denied') return fail('沒有動作與方向的權限。請關掉這個分頁重新開啟，再按「允許」。');
   } catch { return fail('無法取得動作與方向的權限，請重新整理後再試一次。'); }
   try { await openCamera(); } catch { return fail('無法開啟相機。請在瀏覽器設定允許這個網站使用相機。'); }
-  show('scan'); pick('corner');
+  show('scan'); pick('corner'); stayAwake();
   setTimeout(() => { if (!samples.length && !$('scan').hidden) { closeCamera(); show('start'); fail('讀不到角度感測器。請改用手機或平板，並直接用 Safari 或 Chrome 開啟，不要從 LINE 裡面開。'); } }, 2500);
 }
 $('begin').onclick = () => {
   const cm = Number($('eye').value), room = $('room').value.trim();
   if (!room) { fail('請先輸入教室名稱。'); return $('room').focus(); }
   if (!(cm >= 60 && cm <= 220)) { fail('手機離地高度請輸入 60 到 220 公分。'); return $('eye').focus(); }
-  scan = { room, eye: cm / 100, marks: [] }; photos = []; unsent = false; $('back').hidden = false;
+  if (rooms.some(s => s.room === room) && !confirm(`已經有「${room}」的紀錄，要重新掃描並取代嗎？`)) return;
+  rooms = rooms.filter(s => s.room !== room);
+  scan = { room, eye: cm / 100, square: true, marks: [] }; photos = []; unsent = false; $('back').hidden = $('stay').hidden = false;
   begin();
 };
 
@@ -73,19 +95,25 @@ function refresh(message) {
 
 $('mark').onclick = async () => {
   if (kind === 'photo') return takePhoto();
-  const dir = aim();
-  if (!dir) return refresh('還沒讀到手機角度，請稍等一下');
-  if ((kind === 'corner' || kind === 'item') && !floorPoint(dir, scan.eye)) return refresh('請把準星往下，對準地板');
+  const a = aim();
+  if (!a) return refresh('還沒讀到手機角度，請稍等一下');
+  if (!a.steady) return refresh('手機在晃動，請拿穩再按一次');
+  const { dir } = a;
+  if (kind === 'check' && !count('corner')) return refresh('請先標記牆角');
+  if (['corner', 'item', 'check'].includes(kind) && !floorPoint(dir, scan.eye)) return refresh('請把準星往下，對準地板');
   if (kind === 'ceiling' && dir[2] < 0) return refresh('請把準星往上，對準天花板');
   if (['ceiling', 'door', 'window'].includes(kind) && count('corner') < 3) return refresh('請先標記至少 3 個牆角');
   pending.push(dir.map(v => Math.round(v * 1e5) / 1e5));
   if (pending.length < KINDS[kind].steps.length) return refresh();
-  const m = { kind, dirs: pending }; pending = [];
+  const m = { kind, dirs: pending, t: Date.now() }; pending = [];
+  if (kind === 'check') scan.marks = scan.marks.filter(q => q.kind !== 'check');
   if (kind === 'item') { m.label = prompt('這是什麼？例如：講桌、書櫃')?.trim(); if (!m.label) return refresh('沒有輸入名稱，未標記'); }
   scan.marks.push(m); unsent = true; navigator.vibrate?.(30);
   const last = build(scan).openings.at(-1);
   if ((kind === 'door' || kind === 'window') && last?.error) { scan.marks.pop(); return refresh(`${last.error}，請重新標記`); }
-  save(); refresh();
+  save();
+  if (kind === 'check') { const deg = Math.abs(drift(scan.marks)?.angle ?? 0) * 180 / Math.PI; return refresh(deg > 8 ? `差了 ${deg.toFixed(0)} 度，太多了。請確認是第一個牆角，或重新掃描` : `誤差 ${deg.toFixed(1)} 度，已自動修正`); }
+  refresh();
 };
 $('undo').onclick = () => {
   if (pending.length) { pending = []; return refresh(); }
@@ -154,17 +182,20 @@ function result() {
     b.onclick = () => { URL.revokeObjectURL(p.url); photos.splice(i, 1); result(); };
     d.append(img, b); return d;
   }));
+  $('square').checked = scan.square;
+  $('square').disabled = !squareUp(build({ ...scan, square: false }).corners);
   $('told').textContent = '';
 }
+$('square').onchange = e => { scan.square = e.target.checked; save(); result(); };
 $('fix').onclick = () => {
   const real = Number($('actual').value), was = build(scan).walls[$('wall').value];
   if (!(real > 0.3 && real < 200)) { $('told').textContent = '請輸入實際長度，單位是公尺。'; return $('actual').focus(); }
   scan.eye = calibrate(scan.eye, was, real); $('actual').value = ''; unsent = true; save(); result(); $('told').textContent = '已校正。';
 };
-const data = () => JSON.stringify({ tool: 'room-scan/1', room: scan.room, eye: Math.round(scan.eye * 1000) / 1000, ...build(scan) });
-$('copy').onclick = async () => {
-  try { await navigator.clipboard.writeText(data()); $('told').textContent = '已複製，可以直接貼到對話裡。'; } catch { prompt('請長按全選後複製', data()); }
-};
+const data = s => JSON.stringify({ tool: 'room-scan/1', room: s.room, eye: Math.round(s.eye * 1000) / 1000, ...build(s) });
+const copy = async (text, told) => { try { await navigator.clipboard.writeText(text); told.textContent = '已複製，可以直接貼到對話裡。'; } catch { prompt('請長按全選後複製', text); } };
+$('copy').onclick = () => copy(data(scan), $('told'));
+$('copyAll').onclick = () => copy(rooms.map(data).join('\n'), $('toldAll'));
 $('share').onclick = async () => {
   const name = scan.room.replace(/[^\p{L}\p{N}]+/gu, '-');
   const png = await new Promise(r => $('plan').toBlob(r, 'image/png'));
@@ -178,15 +209,20 @@ $('share').onclick = async () => {
 $('back').onclick = begin;
 $('next').onclick = () => {
   if (unsent && !confirm('這一間還沒分享，要直接掃描下一間嗎？照片會被清除。')) return;
-  photos.forEach(p => URL.revokeObjectURL(p.url)); photos = []; unsent = false; $('room').value = ''; show('start');
+  photos.forEach(p => URL.revokeObjectURL(p.url)); photos = []; unsent = false; $('room').value = ''; listRooms(); show('start');
 };
 addEventListener('beforeunload', e => { if (unsent) e.preventDefault(); });
 
-try { // 上次掃到一半：保留標記（照片不會保留）
-  const old = JSON.parse(localStorage.getItem(KEY));
-  if (old?.marks?.filter(m => m.kind === 'corner').length > 2) {
-    const b = document.createElement('button');
-    b.className = 'wide'; b.textContent = `開啟上次的「${old.room}」`; b.onclick = () => { scan = old; $('back').hidden = true; result(); }; // 人已移動，不能接著標記
-    $('begin').after(b);
-  }
-} catch { /* 沒有可用的舊資料 */ }
+// 掃過的教室（只存尺寸，照片不會保留）
+function listRooms() {
+  $('saved').hidden = !rooms.length; $('toldAll').textContent = '';
+  $('rooms').replaceChildren(...rooms.map(s => {
+    const li = document.createElement('div'), open = document.createElement('button'), del = document.createElement('button');
+    li.className = 'item'; open.textContent = s.room; del.textContent = '刪除'; del.setAttribute('aria-label', `刪除「${s.room}」`);
+    open.onclick = () => { scan = s; photos = []; $('back').hidden = $('stay').hidden = true; result(); }; // 人已移動，不能接著標記
+    del.onclick = () => { if (!confirm(`要刪除「${s.room}」的尺寸資料嗎？`)) return; rooms = rooms.filter(q => q !== s); localStorage.setItem(KEY, JSON.stringify(rooms)); listRooms(); };
+    li.append(open, del); return li;
+  }));
+}
+rooms = rooms.filter(s => s?.room && Array.isArray(s.marks) && s.marks.filter(m => m.kind === 'corner').length > 2);
+listRooms();
