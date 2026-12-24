@@ -308,7 +308,7 @@ export function buildWorld() {
           if (L) B('tile', b.a0, b.a1, y, y + RAIL, CORRIDOR - 0.15, CORRIDOR);
           continue;
         }
-        if (backDoor && L && b.type === 'room' && b.a1 - b.a0 > 6) { // 後面也有走廊：窗戶加一扇單人門
+        if (backDoor && b.type === 'room' && b.a1 - b.a0 > 6) { // 後面也有走廊：窗戶加一扇單人門
           const q = b.a1 - 1.25, d = depth - 0.2;
           windowWall(b.a0, q, y, d, 'pinkTile'); B('pinkTile', q + 0.95, b.a1, y, yt, d, depth); B('pinkTile', q, q + 0.95, y + 2.9, yt, d, depth);
           for (const h of [2.04, 2.86]) B('shutter', q, q + 0.95, y + h, y + h + 0.05, d - 0.02, depth + 0.02, false); B('window', q, q + 0.95, y + 2.09, y + 2.86, d + 0.08, d + 0.12, false);

@@ -189,3 +189,11 @@ test('停車場：沿車道走，三座樓梯都能上到一樓走廊', () => {
   for (const [z, x] of [[7.9, -60.5], [19.9, -57], [30.6, -50]]) near(walk(createPlayer(-66.5, z), [[x, z]]).y, level(1));
   walk(createPlayer(-50, 30.6, level(1) + 0.05), [[-18, 30.6], [-18, 36]]);
 });
+
+test('後棟一、二樓每間教室都能從南側走廊的後門進去', () => {
+  const rooms = world.rooms.filter(r => !r.wc && r.z0 > 21 && r.z1 < 30 && r.x1 < -15); assert.equal(rooms.length, 8);
+  for (const r of rooms) {
+    const x = r.x1 + 0.1 - 0.775, p = walk(createPlayer(x, 30.5, r.y + 0.05), [[x, 28.4]]);
+    assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith(r.name), r.name);
+  }
+});
