@@ -8,6 +8,8 @@ const SLAB = 0.3;
 const CORRIDOR = 3;
 const RAIL = 1.1;
 
+import { buildAiCenter } from './ai-center.js';
+
 export const COLORS = {
   wall: 0xe9e1cf, slab: 0xcfcabd, brick: 0xa5553f, rail: 0xf3eee2, glass: 0x9fc6d8,
   step: 0xb4705c, solar: 0x27344d, roof: 0xe4e8e8, steel: 0x8d979c, green: 0x3f8f73,
@@ -19,7 +21,7 @@ export const COLORS = {
   glass2: 0x5f8f93, floor: 0x6b8274, palm: 0x4f7a3a, cone: 0x9be52f, red: 0xd2402f, yellow: 0xf0c230, mural: 0x7cc3e6, wood: 0xc79c63, classFloor: 0xd8cdb8, board: 0x2f5b49, screen: 0x1d2733,
   pinkTile: 0xf0bfb0, whiteTile: 0xe6e6e2, lilac: 0xc6c4d2, floorTile: 0xb0949a, terrazzo: 0xaaa59a, granite: 0xb8a9a0, glassBlock: 0x7f918f,
   sill: 0x6f8f78, cyan: 0x25b9c6, maroon: 0x4f2d2a, stepGrey: 0x9a958c, lime: 0x7fb03c, sofa: 0x5b93d6, paleBlue: 0xcfdbe4,
-  roofUnder: 0xa4a9ab, terrTile: 0xa3a39d, desk: 0xd9b27c, tableTop: 0xa8755f, curtain: 0x94787c, cabinet: 0x3f7fc0, grass: 0x8fa568, mint: 0xa8cdbf, washed: 0xcbc5bc, ceiling: 0xe2e1dc, lamp: 0xffffff, chair: 0x2450c4, lightGreen: 0x7fce8f, blockWhite: 0xebe7db, stage: 0x65393b, net: 0x2a3036, navy: 0x2f4a78, vinyl: 0xcfc8c1, epoxy: 0x84696d, rubber: 0x5b6468, soil: 0x7d6a52, brown: 0x8c7565, amber: 0xe0a035,
+  roofUnder: 0xa4a9ab, aiBlue: 0x5f82ad, soffit: 0x35536e, fascia: 0x9fb4c8, cream: 0xeae5d8, creamOut: 0xe6e4d2, blind: 0xd6d0bf, frost: 0x93c1c0, frostGrey: 0xa9b3b4, greenWall: 0x86c283, vinylWood: 0x87604f, floorWhite: 0xd3dbd8, pebble: 0xa7a59f, greyWood: 0xb09a86, deskBlue: 0x6fa9d0, deskYellow: 0xe3b04f, steelBlue: 0x8394a8, pinkRack: 0xc8407c, lavender: 0xd9d2ea, terrTile: 0xa3a39d, desk: 0xd9b27c, tableTop: 0xa8755f, curtain: 0x94787c, cabinet: 0x3f7fc0, grass: 0x8fa568, mint: 0xa8cdbf, washed: 0xcbc5bc, ceiling: 0xe2e1dc, lamp: 0xffffff, chair: 0x2450c4, lightGreen: 0x7fce8f, blockWhite: 0xebe7db, stage: 0x65393b, net: 0x2a3036, navy: 0x2f4a78, vinyl: 0xcfc8c1, epoxy: 0x84696d, rubber: 0x5b6468, soil: 0x7d6a52, brown: 0x8c7565, amber: 0xe0a035,
 };
 
 export function buildWorld() {
@@ -756,31 +758,8 @@ export function buildWorld() {
   rod('step', [82.2, 2.6, 13.3], [82.2, 4, 13.3], 2.9, 0.1); rod('concrete', [82.2, 0, 13.3], [82.2, 0.45, 13.3], 0.7);
   box('white', 80, 82.6, 0, 2.6, 72, 74.6); box('blueRoof', 79.6, 83, 2.6, 2.8, 71.6, 75); box('glass2', 79.96, 80, 1, 2, 72.4, 74.2, false);
 
-  // 5 AI 中心：船首般挑出的三角屋頂、三根斜柱、藍白相間的直立窗柱
-  {
-    const tip = [61.8, -30.3], roofY = (x, z) => 6.6 - 0.065 * Math.hypot(x - tip[0], z - tip[1]);
-    const lid = [tip, [86.4, -29.4], [80.6, -12.2]], top = lid.map(q => roofY(...q));
-    polys.push({ color: 'blueRoof', points: lid, y0: top.map((y, i) => y - (i ? 0.45 : 0.12)), y1: top });
-    const body = [[69.9, -29.2], [84.6, -28.6], [79.9, -14], [69.9, -23.6]];
-    polys.push({ color: 'teal', points: body, y0: 0, y1: body.map(q => roofY(...q) - 0.35) });
-    solidPoly(body, 5);
-    const [bx, bz] = body[2], [ax, az] = body[3], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), ry = Math.atan2(-dz, dx);
-    const nx = -dz / L, nz = dx / L; // 朝停車場的外側方向
-    const on = (s, off, y) => [ax + dx * s / L + nx * off, y, az + dz * s / L + nz * off];
-    beam('white', on(L / 2, 0.03, 0.5), [L, 1, 0.1], [0, ry, 0]);
-    beam('glass2', on(L / 2, 0.04, 2.7), [L, 3.3, 0.08], [0, ry, 0]);
-    for (let i = 0; i <= 13; i++) {
-      const at = on(0.2 + i * (L - 0.4) / 13, 0.2, 0), h = roofY(at[0], at[2]) - 0.4;
-      beam(i % 2 ? 'white' : 'teal', [at[0], h / 2, at[2]], [0.28, h, 0.5], [0, ry, 0]);
-    }
-    for (const y of [1.7, 2.5, 3.3, 4.1]) beam('white', on(L / 2, 0.09, y), [L, 0.06, 0.06], [0, ry, 0]);
-    box('white', 69.78, 69.9, 0, 3.9, -27.7, -25.3); box('glass', 69.72, 69.78, 0.4, 3.7, -27.5, -26.6, false); box('glass', 69.72, 69.78, 0.4, 3.7, -26.4, -25.5, false);
-    rod('concrete', [66.6, 0, -26.9], [66.6, 0.6, -26.9], 1.4); blocker(65.6, 67.6, -27.9, -25.9, 3);
-    for (const [x0, z0, x1, z1] of [[66, -27.4, 64.6, -29], [66.6, -26.8, 66.4, -28.8], [67.2, -26.5, 68.4, -27.9]]) {
-      rod('white', [x0, 0.5, z0], [x1, roofY(x1, z1) - 0.2, z1], 0.2, 0.22);
-    }
-    signs.push({ text: 'AI 中心', x: 69.7, y: 4.35, z: -26.5, ry: -Math.PI / 2, w: 2.4, h: 0.7, fg: '#ffffff' });
-  }
+  // 5 AI 中心：獨立一個檔案
+  buildAiCenter({ boxes, polys, signs, trees, rod, beam, bar });
 
   // 6 中央廚房：不開放，整區圍起來
   box('white', 42.4, 68, 0, 3.7, 86, 119); box('block', 42.2, 68.2, 3.7, 5, 85.8, 119.2);
@@ -968,7 +947,7 @@ export const PLACES = [
   { name: '後棟大樓', area: [-62.5, -15.5, 22, 36], floors: true, spawn: [-30, 23.5, Math.PI / 2] },
   { name: '中庭', area: [-62.5, -15.5, 6.5, 22], spawn: [-45, 14, -Math.PI / 2] },
   { name: '風雨球場（羽球館）', area: [22.5, 61, 18.5, 41.3], spawn: [56, 30, Math.PI / 2] },
-  { name: 'AI 中心', area: [57, 89, -33, -11], spawn: [66, -15, -0.75] },
+  { name: 'AI 中心', area: [57, 89, -33, -11], spawn: [63.21, -28.04, -1.84] },
   { name: '籃球場', area: [-62, -31.5, 50, 77], spawn: [-46.7, 75, 0] },
   { name: '兒童遊戲區', area: [-26, 19, 48, 72], spawn: [-8, 59, 0.7] },
   { name: '司令台', area: [-19.5, -5.5, 72, 81.5], spawn: [-12.5, 92, 0] },

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { aiPoint } from '../src/ai-center.js';
 import { buildWorld, PLACES, placeAt, FLOOR0, FLOOR_H } from '../src/world.js';
 import { createPhysics, createPlayer } from '../src/physics.js';
 
@@ -148,4 +149,11 @@ test('一樓走廊外側是矮牆，只能從出入口走到中庭', () => {
 
 test('正門的無障礙坡道可以走到穿堂', () => {
   near(walk(createPlayer(-21, -8.8), [[-8.6, -8.8], [-6, -8.4], [0, -5]]).y, level(1));
+});
+
+test('AI 中心可以從正門走進去，繞過家具走到最裡面，而且穿不過牆', () => {
+  const world = buildWorld(), physics = createPhysics(world.boxes), p = createPlayer(...aiPoint(6.5, -0.2), 0);
+  const go = (u, v) => { const [x, z] = aiPoint(u, v); for (let i = 0; i < 400; i++) { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < 0.15) return true; physics.step(p, dx / d * 3, dz / d * 3, false, 1 / 60); } return false; };
+  for (const [u, v] of [[8.6, -0.2], [10.6, -0.3], [11.4, -1.6], [13.5, -0.8], [16.5, 0], [20, 0]]) assert.ok(go(u, v), `走不到 AI 中心 (${u}, ${v})`);
+  assert.equal(go(20, -9), false);
 });
