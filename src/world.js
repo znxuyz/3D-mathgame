@@ -297,11 +297,19 @@ export function buildWorld() {
   for (const s of [-1, 1]) box('tile', Math.min(s * 8, s * 7), Math.max(s * 8, s * 7), 0, FLOOR0 + 2, -8, -7.5);
   box('slab', -8, 8, 0, FLOOR0, -8.2, -6.5);
   for (let i = 0; i < 6; i++) box('step', -8.5, 8.5, 0, FLOOR0 - i * 0.15, -8.2 - (i + 1) * 0.36, -8.2 - i * 0.36);
-  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { // 階梯兩側的白色花盆
+  for (const s of [-1, 1]) for (let i = s < 0 ? 3 : 0; i < 5; i++) { // 階梯兩側的白色花盆
     const x = s * 8.9, z = -8.3 - i * 0.55, y = 0.75 - i * 0.15;
     box('concrete', x - 0.25, x + 0.25, 0, y, z - 0.27, z + 0.27);
     rod('white', [x, y, z], [x, y + 0.6, z], 0.13, 0.24);
   }
+  // 正門右側（西側）的無障礙坡道
+  box('concrete', -9.4, -8.5, 0, FLOOR0, -9.5, -8.1);
+  for (let i = 0; i < 12; i++) boxes.push({ color: null, solid: true, x0: -9.4 - (i + 1) * 0.9, x1: -9.4 - i * 0.9, y0: 0, y1: FLOOR0 * (1 - (i + 1) / 13), z0: -9.5, z1: -8.1 });
+  beam('concrete', [-14.8, 0.37, -8.8], [10.84, 0.12, 1.4], [0, 0, 0.083]);
+  beam('tile', [-14.8, 0.33, -9.55], [10.84, 0.55, 0.12], [0, 0, 0.083]);
+  beam('steel', [-14.8, 1.35, -9.55], [10.84, 0.05, 0.05], [0, 0, 0.083]);
+  for (let i = 0; i <= 6; i++) { const h = FLOOR0 * i / 6; box('steel', -20.2 + i * 1.8 - 0.02, -20.2 + i * 1.8 + 0.02, h, h + 0.9, -9.57, -9.53); }
+  blocker(-20.2, -9.4, -9.62, -9.5, 2);
   const y2 = FLOOR0 + FLOOR_H;
   arcs.push({ color: 'tile', x: 0, z: 19.8, r: 17.9, from: Math.PI - 0.426, to: Math.PI + 0.426, y0: y2 - 0.5, y1: y2 + RAIL });
   polys.push({ color: 'slab', points: arcPoints(0, 19.8, 17.9, Math.PI - 0.426, Math.PI + 0.426), y0: y2 - 0.3, y1: y2 });
@@ -393,6 +401,19 @@ export function buildWorld() {
     for (const [x, z] of [[34.8, 21.2], [58, 21.4], [58, 38]]) box('green', x, x + 1.3, 0, 1.6, z - 0.4, z + 0.4); // 大型水冷扇
     for (const [z, s] of [[Z0 + 0.5, 1], [Z1 - 0.5, -1]]) { box('line', 45, 46.8, 2.9, 4, z - 0.05, z + 0.05); box('key', 45.7, 46.1, 3.05, 3.1, Math.min(z, z + s * 0.45), Math.max(z, z + s * 0.45), false); }
   }
+
+  // 羽球館西南角的白色小屋、旁邊的斑馬線、東側交通安全練習道的標線
+  box('white', 23.2, 27.4, 0, 3, 39.7, 42.4); box('concrete', 23, 27.6, 3, 3.2, 39.6, 42.6); box('steel', 25, 26, 0, 2.1, 42.4, 42.44, false);
+  for (let i = 0; i < 6; i++) paint('line', 18.2 + i * 0.75, 18.6 + i * 0.75, 43, 45.6, 4);
+  for (const z of [23, 26, 33, 36]) paint('line', 62.5, 69, z, z + 0.12, 3);
+  for (const [rad, n] of [[6.5, 24], [3.5, 16]]) for (let i = 0; i < n; i++) {
+    const q = Math.PI * i / (n - 1), w = Math.PI * rad / (n - 1);
+    beam('line', [69 + rad * Math.sin(q), 0.035, 29.56 + rad * Math.cos(q)], [w + 0.05, 0.05, 0.12], [0, q, 0]);
+  }
+  // 東側圍牆邊的紅瓦小涼亭、廚房出入口旁的崗亭
+  for (const [dx, dz] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) box('white', 82.2 + dx - 0.12, 82.2 + dx + 0.12, 0, 2.6, 13.3 + dz - 0.12, 13.3 + dz + 0.12);
+  rod('step', [82.2, 2.6, 13.3], [82.2, 4, 13.3], 2.9, 0.1); rod('concrete', [82.2, 0, 13.3], [82.2, 0.45, 13.3], 0.7);
+  box('white', 80, 82.6, 0, 2.6, 72, 74.6); box('blueRoof', 79.6, 83, 2.6, 2.8, 71.6, 75); box('glass2', 79.96, 80, 1, 2, 72.4, 74.2, false);
 
   // 5 AI 中心：船首般挑出的三角屋頂、三根斜柱、藍白相間的直立窗柱
   {
@@ -572,7 +593,7 @@ export function buildWorld() {
   };
   grove(-60, -20, -20, -12, 7); grove(18, 56, -28, -26, 7); grove(31, 56, -19, -18, 7); grove(-69, -69, -20, 36, 6.5); grove(-70, -70, 66, 74, 7);
   grove(-56, -20, 42, 42, 6); grove(-10, 14, 44, 44, 6); grove(30, 60, 47, 47, 5); grove(-20, 13, 60, 67, 7);
-  grove(85, 85, -5, 80, 7); grove(-70, 20, 130, 130, 6.5); grove(25, 25, 92, 128, 7); grove(35.5, 35.5, 92, 128, 7);
+  grove(86.3, 86.3, -5, 80, 7); grove(-70, 20, 130, 130, 6.5); grove(25, 25, 92, 128, 7); grove(35.5, 35.5, 92, 128, 7);
   for (const [x, z, s] of trees) box('trunk', x - 0.2, x + 0.2, 0, 2.6 * s, z - 0.2, z + 0.2);
 
   return { rooms, boxes, beams, rods, polys, arcs, arches, signs, trees, tracks };
