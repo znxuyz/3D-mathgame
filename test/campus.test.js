@@ -79,7 +79,7 @@ test('教室可以進去', () => {
 });
 
 test('可以走上司令台', () => {
-  near(walk(createPlayer(-12.5, 90), [[-12.5, 77]]).y, 1);
+  near(walk(createPlayer(-12.5, 90), [[-18, 82], [-18, 77.7], [-12.5, 79], [-12.5, 75]]).y, 1);
 });
 
 test('走不進中央廚房，也走不出校門', () => {
@@ -173,7 +173,7 @@ test('二樓南側走廊：從中棟西端的樓梯口走到自然教室，也�
 });
 
 test('教務處穿過教師辦公室可以走到總務處', () => {
-  const p = walk(createPlayer(12.5, 13.3, 1), [[6, 12.6], [3, 12.3], [-3, 12.6], [-5, 12.6]]);
+  const p = walk(createPlayer(12.5, 15.4, 1), [[6.6, 14.7], [3, 14.7], [-2.9, 14.8], [-5.4, 14.7]]);
   assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith('總務處'));
 });
 
@@ -196,4 +196,24 @@ test('後棟一、二樓每間教室都能從南側走廊的後門進去', () =>
     const x = r.x1 + 0.1 - 0.775, p = walk(createPlayer(x, 30.5, r.y + 0.05), [[x, 28.4]]);
     assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith(r.name), r.name);
   }
+});
+
+test('大辦公室：大門進來能走兩條通道出拱形門，也能走到最南邊、進學務處與輔導室', () => {
+  const y = level(1) + 0.05, enter = [[-0.62, 8.4], [-1.9, 8.4], [-1.9, 12.3]];
+  walk(createPlayer(-0.62, 5.5, y), [...enter, [-9, 12], [-14, 11.75]]);
+  walk(createPlayer(-0.62, 5.5, y), [[-0.62, 8.4], [2.2, 8.4], [2.2, 11.9], [6, 12.2], [9.5, 12.2], [12.4, 11.75], [14.5, 11.75]]);
+  const inside = (p, name) => assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith(name), name);
+  inside(walk(createPlayer(4.4, 14.7, y), [[4.55, 16], [4.55, 24], [6.6, 24]]), '學務處');
+  inside(walk(createPlayer(-3.1, 14.7, y), [[-3.6, 25.2], [-5.6, 25.2]]), '輔導室');
+  inside(walk(createPlayer(4.4, 14.7, y), [[4.55, 16], [4.55, 33.7], [-3.45, 33.7], [-3.45, 15]]), '教師辦公室');
+});
+
+test('戶外：步道走到底、遊戲場、籃球場、後棟台階與無障礙坡道', () => {
+  walk(createPlayer(20, 46.5), [[-66, 46.5]]);
+  walk(createPlayer(-24, 46.5), [[-24, 58], [-18, 58.2], [-8.5, 58.6]]);
+  walk(createPlayer(-28, 46.5), [[-28, 64], [-28, 79], [-46.7, 78.4], [-46.7, 52]]);
+  near(walk(createPlayer(-18, 44), [[-18, 30.5]]).y, level(1));
+  near(walk(createPlayer(-32.5, 32.8), [[-18, 32.8]]).y, level(1));
+  blocked(createPlayer(-68, 55), [[-72, 55]]);
+  blocked(createPlayer(-8, 47), [[-8, 53]]);
 });

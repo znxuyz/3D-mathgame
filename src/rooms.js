@@ -1,7 +1,8 @@
 // 依照片重建的室內：教務處、人事室與主計室、資科程創教室、積木教室，以及二樓西走廊與後棟南側走廊。
-export const CUSTOM = ['教務處', '人事室', '主計室', '資科程創教室', '積木教室']; // 這些房間不用通用擺設
+import { buildOffice } from './office.js';
+export const CUSTOM = ['教師辦公室', '教務處', '人事室', '主計室', '資科程創教室', '積木教室']; // 這些房間不用通用擺設
 
-export function buildRooms({ FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, bar, rod, boxes, signs, polys, arcs, arcPoints }) {
+export function buildRooms({ beams, rods, lumps, FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, bar, rod, boxes, signs, polys, arcs, arcPoints }) {
   const y1 = FLOOR0, y2 = FLOOR0 + FLOOR_H, H = FLOOR_H - SLAB;
   const block = (x0, x1, z0, z1, y, h) => boxes.push({ color: null, solid: true, x0, x1, y0: y, y1: y + h, z0, z1 });
   const flat = (c, ...v) => box(c, ...v, false);
@@ -66,6 +67,7 @@ export function buildRooms({ FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, bar, 
 
   // ---- 一樓教務處：往西看，正面隔間牆的門通教師辦公室，再過去是總務處 ----
   {
+    const from = [boxes, beams, rods, signs].map(a => a.length);
     const y = y1, x0 = 5.2, x1 = 13.1, z0 = 11.3, z1 = 18;
     flat('vinylTile', x0, x1, y, y + 0.012, z0, z1); flat('ceilPanel', x0, x1, y + 2.95, y + 3, z0, z1);
     for (const [x, z] of [[5.6, 12.2], [6.1, 13.2], [9.4, 12.6], [11.2, 13.1]]) flat('sill', x, x + 0.45, y + 0.012, y + 0.016, z, z + 0.45); // 補過的綠色地磚
@@ -100,8 +102,15 @@ export function buildRooms({ FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, bar, 
     box('white', 11.1, 11.55, y, y + 0.35, 16.4, 16.95); rod('white', [12.7, y + 1.1, 16.4], [11.7, y + 1.1, 16.7], 0.04);
     flat('white', 11.4, 12.3, y + 2.35, y + 2.68, z1 - 0.24, z1); // 冷氣
     for (const z of [12, 12.6]) flat('dark', 11.6, 11.65, y, y + (z > 12 ? 0.05 : 1.7), z - (z > 12 ? 0.6 : 0.02), z + (z > 12 ? 0 : 0.02)); flat('white', 11.56, 11.6, y + 0.6, y + 1.6, 11.9, 12.1);
-    flat('gold', -3.8, -3.77, y + 1.45, y + 2.1, 13.8, 14.8); flat('garden', -3.77, -3.765, y + 1.5, y + 2.05, 13.86, 14.74); // 隔壁教師辦公室牆上的畫
+    // 量好大辦公室後，這間實際往南 2.1 公尺、窄 0.6 公尺：整組一起搬
+    const X = v => 13.1 - (13.1 - v) * 7.3 / 7.9, [nb, nm, nr, ns] = from;
+    for (const b of boxes.slice(nb)) { b.x0 = X(b.x0); b.x1 = X(b.x1); b.z0 += 2.1; b.z1 += 2.1; }
+    for (const b of beams.slice(nm)) b.at = [X(b.at[0]), b.at[1], b.at[2] + 2.1];
+    for (const r of rods.slice(nr)) for (const k of ['a', 'b']) r[k] = [X(r[k][0]), r[k][1], r[k][2] + 2.1];
+    for (const s of signs.slice(ns)) { s.x = X(s.x); s.z += 2.1; }
   }
+
+  buildOffice({ y: y1, H, box, flat, beam, bar, rod, block, at, text, lumps, signs, desk, officeChair, monitor, papers, carton, fileCabinet, fan5 });
 
   // ---- 二樓人事室、主計室：一間教室從中間隔開，兩扇門 ----
   {
@@ -171,7 +180,7 @@ export function buildRooms({ FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, bar, 
     for (const [a, b] of [[W0 - 0.2, W0], [W1, W1 + 0.2]]) box('whiteTile', a, b, y, y + H, 32.7, 40.2);
     flat('maroon', W0, D0, y, y + 0.1, Z + 0.2, Z + 0.215); flat('maroon', D1, W1, y, y + 0.1, Z + 0.2, Z + 0.215);
     const E0 = CX - R * Math.sin(Q), E1 = CX + R * Math.sin(Q); // 弧窗兩端
-    arcs.push({ color: 'pinkTile', x: CX, z: CZ, r: R, from: -Q, to: Q, y0: y, y1: y + 0.85 }, { color: 'pinkTile', x: CX, z: CZ, r: R - 0.15, from: -Q, to: Q, y0: y, y1: y + 0.85 }, { color: 'white', x: CX, z: CZ, r: R, from: -Q, to: Q, y0: y + 2.85, y1: y + 3.2 }, { color: 'zebra', x: CX, z: CZ, r: R - 0.12, from: -Q, to: Q, y0: y + 0.9, y1: y + 2.9 }, { color: 'glass', x: CX, z: CZ, r: R - 0.02, from: -Q, to: Q, y0: y + 0.85, y1: y + 2.85 });
+    arcs.push({ color: 'whiteTile', x: CX, z: CZ, r: R, from: -Q, to: Q, y0: y, y1: y + 0.85 }, { color: 'pinkTile', x: CX, z: CZ, r: R - 0.15, from: -Q, to: Q, y0: y, y1: y + 0.85 }, { color: 'white', x: CX, z: CZ, r: R, from: -Q, to: Q, y0: y + 2.85, y1: y + 3.2 }, { color: 'zebra', x: CX, z: CZ, r: R - 0.12, from: -Q, to: Q, y0: y + 0.9, y1: y + 2.9 }, { color: 'glass', x: CX, z: CZ, r: R - 0.02, from: -Q, to: Q, y0: y + 0.85, y1: y + 2.85 });
     const on = (q, r) => [CX + r * Math.sin(q), CZ + r * Math.cos(q)];
     for (let i = 0; i <= 12; i++) { const q = -Q + 2 * Q * i / 12, P = at(on(q, R - 0.06)[0], y, on(q, R - 0.06)[1], q); P('white', -0.035, 0.035, 0.85, 2.88, -0.1, 0.1); if (i < 12) { const m = q + Q / 12, C = at(on(m, R - 0.07)[0], y, on(m, R - 0.07)[1], m); C('white', -0.7, 0.7, 0.83, 0.88, -0.1, 0.1); C('white', -0.7, 0.7, 2.02, 2.07, -0.04, 0.04); C('steel', -0.7, 0.7, 2.84, 2.92, -0.12, -0.05); } }
     for (let q = -Q; q <= Q; q += 0.018) { const [x, z] = on(q, R - 0.05); block(x - 0.18, x + 0.18, z - 0.18, z + 0.25, y, 3.1); }

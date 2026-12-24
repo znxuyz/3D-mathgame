@@ -133,10 +133,10 @@ export function buildCourtyard({ FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, b
   { const z = BACK.south + 0.5; for (const [a, b] of [[[-62.75, 6.6, z], [-62.75, 3.7, z]], [[-62.75, 3.7, z], [-62.3, 3.4, z]]]) rod('steel', a, b, 0.17); } // 排煙管
 
   // ---- 停車場：車道、植草磚、車棚、汽機車 ----
-  paint('asphalt', -71.2, -65.4, -31, 41); paint('grassBlock', -75.8, -71.2, -14.5, 37.5, 1.5); paint('concrete', -71.2, -64, 41, 41.7, 2); for (const x of [-70, -66.4]) paint('dark', x, x + 1.3, 41.1, 41.6, 3); paint('plaza', -72, -66, 41.7, 43.8);
+  paint('asphalt', -71.2, -65.4, -31, 41); paint('grassBlock', -75.8, -71.2, -14.5, 41.5, 1.5); paint('concrete', -71.2, -64, 41, 41.7, 2); for (const x of [-70, -66.4]) paint('dark', x, x + 1.3, 41.1, 41.6, 3);
   polys.push({ color: 'line', points: [[-68.3, -24.6], [-67.6, -23.4], [-69, -23.4]], y0: 0, y1: 0.03 }); paint('line', -68.42, -68.18, -23.4, -21.6, 1.5);
-  beam('roofUnder', [-73.4, 2.62, 11.5], [4.9, 0.1, 52], [0, 0, 0.06]); beam('dark', [-73.4, 2.52, 11.5], [4.7, 0.08, 51.8], [0, 0, 0.06]); flat('concrete', -70.98, -70.9, 2.68, 2.86, -14.5, 37.5);
-  for (let z = -14; z <= 37.2; z += 5.1) { box('dark', -74.9, -74.65, 0, 2.4, z - 0.12, z + 0.12); bar('dark', [-74.7, 1.7, z], [-73.4, 2.45, z], 0.14); flat('dark', -75.7, -71.1, 2.34, 2.46, z - 0.06, z + 0.06); }
+  beam('roofUnder', [-73.4, 2.62, 13.4], [4.9, 0.1, 55.8], [0, 0, 0.06]); beam('dark', [-73.4, 2.52, 13.4], [4.7, 0.08, 55.6], [0, 0, 0.06]); flat('concrete', -70.98, -70.9, 2.68, 2.86, -14.5, 41.3);
+  for (let z = -14; z <= 41.5; z += 5.5) { box('dark', -74.9, -74.65, 0, 2.4, z - 0.12, z + 0.12); bar('dark', [-74.7, 1.7, z], [-73.4, 2.45, z], 0.14); flat('dark', -75.7, -71.1, 2.34, 2.46, z - 0.06, z + 0.06); }
   const car = (x, z, rot, c, tall = 0) => { // 車頭朝 +a；不放車牌
     const cs = Math.cos(rot), sn = Math.sin(rot), P = (k, a0, a1, h0, h1, b0, b1, tilt = 0) => { const a = (a0 + a1) / 2, b = (b0 + b1) / 2; beam(k, [x + a * cs + b * sn, (h0 + h1) / 2, z - a * sn + b * cs], [a1 - a0, h1 - h0, b1 - b0], [0, rot, tilt]); };
     const h = 1.42 + tall; P(c, -2.15, 2.1, 0.32, 0.86, -0.87, 0.87); P(c, -2, 0.75, 0.8, 0.96, -0.85, 0.85); P(c, 0.7, 2.05, 0.8, 0.92, -0.82, 0.82, -0.07);
@@ -147,6 +147,7 @@ export function buildCourtyard({ FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, b
     const w = Math.abs(cs) * 2.1 + Math.abs(sn) * 0.9, d = Math.abs(sn) * 2.1 + Math.abs(cs) * 0.9; blocker(x - w, x + w, z - d, z + d, h);
   };
   [['white', 0.2], ['screen'], ['steel'], ['white', 0.25], ['dark', 0.2], ['steelBlue'], ['white'], ['screen', 0.2], ['steel', 0.2], ['white', 0.2]].forEach(([c, t], i) => car(-73.2, -11.5 + i * 3.1 + (i > 6 ? 0.8 : 0), 0, c, t));
+  car(-73.2, 39.6, 0, 'steelBlue', 0.25); car(-73.2, 36.1, 0, 'white', 0.3);
   car(-66.5, -19, -E, 'steel', 0.35); car(-66.4, -25, -E, 'white', 0.2);
   for (let i = 0; i < 12; i++) { // 機車
     const z = 22.2 + i * 1.05, x = -72.6 + (i % 3) * 0.12, c = ['screen', 'white', 'pinkRack', 'steelBlue', 'red', 'frost'][i * 5 % 6], P = (k, a0, a1, h0, h1, w) => flat(k, x + a0, x + a1, h0, h1, z - w, z + w);
@@ -155,8 +156,6 @@ export function buildCourtyard({ FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, b
     blocker(x - 0.85, x + 0.75, z - 0.25, z + 0.25, 1);
   }
   rod('steel', [-74.3, 0.2, -17], [-74.3, 2.7, -17], 0.95); for (const h of [0.7, 1.3, 1.9, 2.5]) rod('shutter', [-74.3, h, -17], [-74.3, h + 0.05, -17], 1); rod('shutter', [-74.3, 2.7, -17], [-74.3, 2.95, -17], 0.95, 0.3); blocker(-75.3, -73.3, -18, -16, 3); // 不鏽鋼水塔
-  for (const [a, b] of [[[-76, 42.4], [-71.4, 42.4]], [[-71.4, 42.4], [-71.4, 44]]]) { for (const h of [0.08, 1.15]) bar('green', [a[0], h, a[1]], [b[0], h, b[1]], 0.08); flat('net', Math.min(a[0], b[0]), Math.max(a[0], b[0]) + 0.01, 0.1, 1.12, a[1], b[1] + 0.01); } blocker(-76, -71.4, 42.3, 42.5, 1.2); // 綠色網籬
-  for (const x of [-76, -73.7, -71.4]) box('green', x - 0.04, x + 0.04, 0, 1.2, 42.36, 42.44);
   // 建築旁的小葉欖仁與修剪過的七里香
   for (const z of [-5, 0.2, 11, 13.9, 16.9, 23.2, 27]) trees.push([-64.7, z, 0.9 + (z & 3) * 0.05, 0, 14]);
   for (const [z, s] of [[22, 0.7], [24.6, 0.75], [26, 0.7], [33.4, 0.8], [35, 0.75]]) trees.push([-63.7, z, s, 0, 37]);
