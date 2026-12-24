@@ -175,7 +175,7 @@ test('二樓南側走廊：從中棟西端的樓梯口走到自然教室，也�
 });
 
 test('教務處穿過教師辦公室可以走到總務處', () => {
-  const p = walk(createPlayer(12.5, 15.4, 1), [[6.6, 14.7], [3, 14.7], [-2.9, 14.8], [-5.4, 14.7]]);
+  const p = walk(createPlayer(12.5, 14.85, 1), [[11.6, 13.95], [7.2, 13.95], [6.6, 14.7], [3, 14.7], [-2.9, 14.8], [-5.4, 14.7]]);
   assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith('總務處'));
 });
 
@@ -260,10 +260,10 @@ test('四個處室：靠走廊的牆左右兩端都有門，都走得進去；�
     assert.equal(ds.length, 2, name);
     for (const z of ds) { const p = walk(createPlayer(east ? 14.8 : -14, z, r.y + 0.05), [[east ? 12.6 : -11.8, z]]); assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith(name)); }
     const desks = world.boxes.filter(b => !b.color && b.y0 === r.y && Math.abs(b.y1 - b.y0 - 0.75) < 1e-6 && b.x0 > r.x0 && b.x1 < r.x1 && b.z0 > r.z0 && b.z1 < r.z1);
-    const wide = desks.filter(b => b.x1 - b.x0 > 1.3), [big] = desks.filter(b => b.x1 - b.x0 < 1);
-    assert.equal(wide.length, 6, name); assert.equal(desks.length, 7, name);
-    near(Math.min(...wide.map(b => b.z0)), big.z0, 0.01); near(Math.max(...wide.map(b => b.z1)), big.z1, 0.01); // 大桌剛好蓋住兩排
-    near(east ? big.x1 : big.x0, east ? Math.min(...wide.map(b => b.x0)) : Math.max(...wide.map(b => b.x1)), 0.01);
+    const small = desks.filter(b => b.x1 - b.x0 < 1), [big] = desks.filter(b => b.x1 - b.x0 > 1);
+    assert.equal(small.length, 6, name); assert.equal(desks.length, 7, name);
+    near(Math.min(...small.map(b => b.x0)), big.x0, 0.01); near(Math.max(...small.map(b => b.x1)), big.x1, 0.01); // 大桌剛好蓋住兩排
+    near(big.z0, Math.max(...small.map(b => b.z1)), 0.01); assert.ok(r.z1 - big.z1 < 1.6, name); // 大桌在最裡面（南端）
   }
 });
 
