@@ -261,12 +261,13 @@ export function buildRooms({ FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, bar, 
 
   // ---- 後棟南側走廊（二樓）與下方通道 ----
   {
-    const Z0 = BACK.south, Z1 = BACK.outer, A = -54.1, B = -16.6;
+    const Z0 = BACK.south, Z1 = BACK.outer, A = -62.5, B = -16.6;
     box('slab', A, B, 0, FLOOR0, Z0, Z1); flat('terrazzo', A, B, FLOOR0, FLOOR0 + 0.012, Z0, Z1);
     for (const [a, b, z] of [[A, B, Z1], [B, -15.5, 31.4]]) { box('slab', a, b, y2 - SLAB, y2, Z0, z); flat('terrazzo', a, b, y2, y2 + 0.012, Z0, z); box('slab', a, b, y2 + H, y2 + FLOOR_H, Z0, z); }
-    box('pinkTile', A, B, y2 - 0.45, y2 + RAIL - 0.1, Z1 - 0.2, Z1); box('concrete', A, B, y2 + RAIL - 0.1, y2 + RAIL, Z1 - 0.24, Z1 + 0.04); flat('sill', A, B, y2 + 0.012, y2 + 0.14, Z1 - 0.215, Z1 - 0.2); box('pinkTile', A, A + 0.15, y2, y2 + RAIL, Z0, Z1);
-    box('tile', A, B, y2 + FLOOR_H - 0.45, y2 + FLOOR_H + 0.9, Z1 - 0.14, Z1 + 0.06);
-    const n = 8; for (let i = 0; i <= n; i++) { const x = A + (B - 0.4 - A) * i / n; box('whiteTile', x, x + 0.4, FLOOR0, y2 - SLAB, Z1 - 0.4, Z1); flat('white', x, x + 0.35, y2 + H - 0.35, y2 + H, Z0, Z1); }
+    box('pinkTile', A, B, y2 - 0.45, y2 + RAIL - 0.1, Z1 - 0.2, Z1); box('concrete', A, B, y2 + RAIL - 0.1, y2 + RAIL, Z1 - 0.24, Z1 + 0.04); flat('sill', A, B, y2 + 0.012, y2 + 0.14, Z1 - 0.215, Z1 - 0.2); box('whiteTile', A, B, y2 - 0.46, y2 + RAIL - 0.1, Z1 - 0.02, Z1 + 0.03);
+    box('whiteTile', A, -19.1, 0, FLOOR0 + 0.9, Z1 - 0.1, Z1 + 0.03); box('pinkTile', A, -19.1, FLOOR0, FLOOR0 + 0.9, Z1 - 0.2, Z1 - 0.1); flat('concrete', A, -19.1, FLOOR0 + 0.9, FLOOR0 + 0.97, Z1 - 0.24, Z1 + 0.06); // 一樓南側走廊的矮牆
+    box('whiteTile', A, B, y2 + FLOOR_H - 0.45, y2 + FLOOR_H + 0.9, Z1 - 0.14, Z1 + 0.06);
+    const n = 10; for (let i = 0; i <= n; i++) { const x = A + (B - 0.4 - A) * i / n; box('whiteTile', x, x + 0.4, FLOOR0, y2 - SLAB, Z1 - 0.4, Z1); flat('white', x, x + 0.35, y2 + H - 0.35, y2 + H, Z0, Z1); }
     BACK.rooms.forEach(([a, b], i) => { // 每間教室外：冷氣、全熱交換機、方燈、課桌
       const x = b - 2.6; flat('white', x, x + 0.9, y2 + 2.45, y2 + 3.05, Z0 + 0.12, Z0 + 0.5); flat('dark', x + 0.08, x + 0.55, y2 + 2.5, y2 + 3, Z0 + 0.5, Z0 + 0.505); for (const q of [x + 0.1, x + 0.75]) bar('dark', [q, y2 + 2.1, Z0 + 0.02], [q, y2 + 2.42, Z0 + 0.45], 0.03);
       const g = b - 5.2; flat('steel', g, g + 0.55, y2 + 2.35, y2 + 2.72, Z0 + 0.95, Z0 + 1.4); for (const q of [g + 0.05, g + 0.48]) flat('dark', q, q + 0.015, y2 + 2.72, y2 + H, Z0 + 1.15, Z0 + 1.165); flat('steel', g + 0.2, g + 0.36, y2 + 2.45, y2 + 2.61, Z0, Z0 + 0.95);

@@ -69,6 +69,7 @@ const PATTERNS = {
   pinkTile: [0.115, 0.1, 0, 0.5, 0.08], whiteTile: [0.115, 0.1, 0, 0.42, 0.03], lilac: [0.115, 0.1, 0, 0.2, 0.03], floorTile: [0.11, 0.11, 0, 0.35, 0.1],
   glassBlock: [0.19, 0.19, 0, -0.9, 0.5], granite: [0.02, 0.02, 0, 0, 0.4], terrazzo: [0.02, 0.02, 0, 0, 0.35],
   pebble: [0.03, 0.03, 0, 0, 0.25], vinylWood: [1.2, 1.2, 0, 0.16, 0.08], floorWhite: [1, 1, 0, 0.12, 0.02], greyWood: [1e4, 0.03, 0, 0.12, 0.06], terrTile: [0.4, 0.4, 0, 0.3, 0.1], desk: [1e4, 0.03, 0, 0.12, 0.08], tableTop: [1e4, 0.04, 0, 0.1, 0.08], curtain: [0.09, 0.09, 0, 0.35, 0.15], ceiling: [0.6, 0.6, 0, 0.22, 0.03], roofUnder: [0.28, 1e4, 0, 0.35, 0], washed: [0.025, 0.025, 0, 0, 0.3], blockWhite: [0.4, 0.2, 1, 0.12, 0.05], vinyl: [0.6, 1.2, 0, 0.3, 0.05], rubber: [0.5, 0.5, 0, 0.15, 0.06], stage: [2.4, 0.15, 1, 0.15, 0.15],
+  paver: [0.22, 0.11, 1, 0.4, 0.4], pebbleWhite: [0.11, 0.09, 1, 0.6, 0.15], pebbleDark: [0.1, 0.08, 1, 0.6, 0.4], darkWood: [0.09, 1e4, 0, 0.15, 0.1], deck: [1e4, 0.15, 0, 0.45, 0.06], moon: [0.05, 0.05, 0, 0.2, 0.02], rock: [0.07, 0.03, 1, 0, 0.45], blueMetal: [1e4, 0.22, 0, 0.45, 0.04], grassBlock: [0.24, 0.12, 1, 0.5, 0.3],
   zebra: [1e4, 0.16, 0, 0.5, 0.12], vinylTile: [0.45, 0.45, 0, 0.18, 0.08], ceilPanel: [0.6, 0.6, 0, 0.25, 0.03], plaid: [0.09, 0.09, 0, 0.3, 0.25],
   block: [0.4, 0.2, 1, 0.3, 0.08], shutter: [1e4, 0.11, 0, 0.45, 0], blueRoof: [0.45, 1e4, 0, 0.18, 0], solar: [1, 1.7, 0, -1.3, 0.06],
 };
@@ -128,6 +129,16 @@ for (const [color, list] of groups) {
   mesh.castShadow = color !== 'glass' && color !== 'net'; mesh.receiveShadow = true;
   if (color === 'net') mesh.renderOrder = 1; else if (color === 'glass') mesh.renderOrder = 2; // 固定透明物件的先後，才不會隨視角跳動
   scene.add(mesh);
+}
+{ // 石頭、小盆栽
+  const g = new THREE.IcosahedronGeometry(1, 3), at = g.attributes.position, sets = new Map(), up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < at.count; i++) { const [a, b, c] = [at.getX(i), at.getY(i), at.getZ(i)], k = 0.95 + 0.07 * Math.sin(a * 5 + b * 3) + 0.05 * Math.cos(c * 7 - b * 5); at.setXYZ(i, a * k, b * k, c * k); }
+  g.computeVertexNormals();
+  for (const l of world.lumps) sets.has(l.color) ? sets.get(l.color).push(l) : sets.set(l.color, [l]);
+  for (const [color, list] of sets) {
+    const mesh = new THREE.InstancedMesh(g, surface(color), list.length); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+    list.forEach((l, i) => mesh.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(...l.at), new THREE.Quaternion().setFromAxisAngle(up, l.rot), new THREE.Vector3(...l.size))));
+  }
 }
 for (const { color, a, b, ra, rb, ball } of world.rods) {
   if (ball) { add(new THREE.SphereGeometry(ball, 16, 12), surface(color)).position.set(...a); continue; }
@@ -247,6 +258,16 @@ function paintItcm(g, w, h) {
   [['#3f78c0', 212], ['#d8553c', 226], ['#e0a82e', 250], ['#5bb070', 280], ['#c25a90', 310], ['#3f78c0', 340], ['#e08a3a', 370]].forEach(([c, x], i) => { if (i < 2) { g.fillStyle = c; g.fillRect(x * s, 70 * s, 9 * s, 18 * s); } else { circle(g, x * s, 74 * s, 4 * s, '#f0c8a0'); g.fillStyle = c; g.fillRect((x - 3) * s, 78 * s, 6 * s, 14 * s); } });
 }
 // 川堂的彩繪：依照片的配色與題材重新畫（星球、雲浪、燈塔般的屋頂、花），不是原圖
+// 連廊北端廁所旁的機器人門板
+function paintRobot(g, w, h) {
+  const s = w / 100, H = h / s; g.fillStyle = '#f4f4ef'; g.fillRect(0, 0, w, h);
+  const tri = (c, ...p) => { g.fillStyle = c; g.beginPath(); p.forEach(([x, y]) => g.lineTo(x * s, y * s)); g.fill(); }, C = ['#e0605a', '#3f9ad0', '#5fb8a0', '#f0b03c', '#2f5a8c'];
+  for (let i = 0; i < 9; i++) { const y = i * H / 11; tri(C[i % 5], [0, y], [30 - i, y + 10], [0, y + 24]); tri(C[(i + 2) % 5], [100, y + 4], [66 + i * 2, y + 14], [100, y + 28]); }
+  const R = (c, x, y, a, b, r) => { g.fillStyle = c; g.beginPath(); g.roundRect(x * s, y * s, a * s, b * s, r * s); g.fill(); g.strokeStyle = '#3a4a5c'; g.lineWidth = 1.2 * s; g.stroke(); }, y = H * 0.48;
+  R('#e0605a', 47, y - 10, 5, 10, 2); R('#eef2f5', 28, y, 44, 32, 13); R('#2f4a68', 34, y + 8, 32, 16, 7); R('#eef2f5', 33, y + 36, 34, 32, 8); R('#e0605a', 42, y + 44, 16, 12, 4);
+  for (const x of [22, 67]) R('#3f9ad0', x, y + 38, 11, 24, 5); for (const x of [34, 54]) { R('#eef2f5', x, y + 68, 12, 18, 4); R('#e0605a', x - 2, y + 84, 16, 9, 4); }
+  g.fillStyle = '#8fe0ff'; for (const x of [43, 57]) { g.beginPath(); g.arc(x * s, (y + 16) * s, 3 * s, 0, 7); g.fill(); }
+}
 // 資科布幕與積木教室的「機關王國」：依照片的版面與配色重新畫
 function paintLab(g, w, h, kind) {
   const s = h / 100, W = w / s, sea = kind === 'steam', font = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
@@ -281,6 +302,7 @@ function paintLab(g, w, h, kind) {
 function paintMural(g, w, h, kind) {
   if (kind === 'stage') return paintStage(g, w, h);
   if (kind === 'itcm') return paintItcm(g, w, h);
+  if (kind === 'robot') return paintRobot(g, w, h);
   if (kind === 'think' || kind === 'maker' || kind === 'steam') return paintLab(g, w, h, kind);
   let seed = kind === 'sky' ? 7 : kind * 31;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -322,6 +344,7 @@ function paintMural(g, w, h, kind) {
   }
 }
 
+const labels = []; // 小牌子離遠了、或人在牌子背面時就不畫
 for (const s of world.signs) {
   if (s.image) {
     const map = new THREE.TextureLoader().load(s.image);
@@ -354,7 +377,7 @@ for (const s of world.signs) {
   map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshLambertMaterial({ map, transparent: !s.bg && !s.mural }));
   mesh.position.set(s.x, s.y, s.z); mesh.rotation.set(s.rx ?? 0, s.ry, 0);
-  scene.add(mesh);
+  scene.add(mesh); if (!s.rx) labels.push({ mesh, reach: s.w * s.h < 0.4 ? 28 : s.w * s.h < 1.5 ? 60 : 1e4, nx: Math.sin(s.ry), nz: Math.cos(s.ry) });
 }
 
 // ---- 玩家與操作 ----
@@ -556,6 +579,7 @@ function frame(now) {
     camera.rotation.set(pitch, yaw, 0);
   }
   $('place').textContent = over ? '和仁國小校園' : placeAt(player.x, player.y, player.z, world.rooms) + plantNear();
+  for (const { mesh, reach, nx, nz } of labels) { const dx = camera.position.x - mesh.position.x, dz = camera.position.z - mesh.position.z; mesh.visible = dx * nx + dz * nz > 0 && Math.hypot(dx, dz) < (over ? 1e4 : reach); }
   sky.position.copy(camera.position);
   drawMap();
   renderer.render(scene, camera);
