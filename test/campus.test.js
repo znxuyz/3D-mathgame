@@ -23,17 +23,17 @@ const blocked = (p, pts) => assert.throws(() => walk(p, pts), /走不到/);
 
 // 折返樓梯：左道上半層、平台轉彎、右道回到走廊
 const FRONT_UP = [[-57.8, 5], [-57.8, 0], [-55.8, 0], [-55.8, 5]];
-const JOIN_UP = [[-18.8, 23.5], [-18.8, 28.5], [-16.7, 28.5], [-16.7, 23.5]];
+const JOIN_UP = [[-13.5, 31.8], [-13.5, 35.5], [-15.5, 35.5], [-15.5, 32], [-14, 31]]; // 中棟西走廊盡頭
 
 test('從校門穿過穿堂，走到中庭', () => {
-  walk(createPlayer(-1, -29), [[0, -10], [0, 5], [-14, 5], [-20, 10], [-30, 12]]);
+  walk(createPlayer(-1, -29), [[0, -10], [0, 5], [-35, 5], [-35, 10], [-30, 12]]);
 });
 
 test('前棟與中棟：三個樓層都有走廊互通', () => {
   const p = createPlayer(-50, 5, 1);
   for (const floor of [1, 2, 3]) {
     if (floor > 1) walk(p, FRONT_UP);
-    walk(p, [[-14, 5], [-14, 35]]);
+    walk(p, [[-14, 5], [-14, 30]]);
     near(p.y, level(floor));
     walk(p, [[-14, 5], [14.8, 5], [14.8, 35]]);
     near(p.y, level(floor));
@@ -63,9 +63,9 @@ test('前棟東側樓梯通三樓', () => {
 
 test('升旗路線：501 經中棟旁的樓梯到一樓，穿過通道走到操場', () => {
   const p = createPlayer(-10, 5, level(3) + 0.05);
-  walk(p, [[-14, 5], [-14, 23.5], ...[...JOIN_UP].reverse()]); near(p.y, level(2));
+  walk(p, [[-14, 5], ...[...JOIN_UP].reverse()]); near(p.y, level(2));
   walk(p, [...JOIN_UP].reverse()); near(p.y, level(1));
-  walk(p, [[-21.5, 23.5], [-21.5, 39], [-28.7, 47], [-28.7, 90]]);
+  walk(p, [[-14, 23.5], [-21.5, 23.5], [-21.5, 39], [-28.7, 47], [-28.7, 90]]);
 });
 
 test('前棟西側樓梯下來，可沿西側通道走到後棟', () => {
@@ -120,11 +120,22 @@ test('每層樓的廁所都進得去', () => {
   assert.equal(world.rooms.filter(r => r.wc).length, 8); // 前棟東西各三間、後棟兩間（進門測試已涵蓋）
 });
 
+for (const [name, x, inner] of [['東', 14.8, 9.7], ['西', -14, -8.9]]) {
+  test(`川堂${name}側樓梯朝中棟${name}走廊開口，三層上下都通`, () => {
+    const up = [[x, 7.8], [inner, 7.8], [inner, 10], [x, 10]], p = createPlayer(x, 5, 1);
+    for (const n of [2, 3]) { walk(p, up); near(p.y, level(n)); }
+    for (const n of [2, 1]) { walk(p, [...up].reverse()); near(p.y, level(n)); }
+  });
+}
+
 test('升旗路線：601 從川堂東側樓梯下樓，走到羽球館旁', () => {
-  const up = [[9.8, 5], [9.8, 10], [12, 10], [12, 5]], p = createPlayer(9.2, 5, 1);
-  for (const n of [2, 3]) { walk(p, up); near(p.y, level(n)); }
-  for (const n of [2, 1]) { walk(p, [...up].reverse()); near(p.y, level(n)); }
-  walk(p, [[19.8, 5], [19.8, 45], [20.5, 85]]);
+  walk(createPlayer(9.2, 5, level(3) + 0.05), [[14.8, 5], [14.8, 10], [9.7, 10], [9.7, 7.8], [14.8, 7.8], [14.8, 10], [9.7, 10], [9.7, 7.8], [14.8, 7.8],
+    [14.8, 25], [19.8, 25], [19.8, 45], [20.5, 85]]);
+});
+
+test('一樓走廊外側是矮牆，只能從出入口走到中庭', () => {
+  blocked(createPlayer(-25, 5, 1), [[-25, 9]]);
+  walk(createPlayer(-14, 28, 1), [[-18, 28]]);
 });
 
 test('正門的無障礙坡道可以走到穿堂', () => {

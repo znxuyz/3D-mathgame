@@ -20,7 +20,7 @@ const fog = scene.fog = new THREE.Fog(0xc2e0f2, 120, 330);
 const camera = new THREE.PerspectiveCamera(72, 1, 0.08, 700);
 camera.rotation.order = 'YXZ';
 
-scene.add(new THREE.HemisphereLight(0xf2f6ff, 0xb5ab95, 2.7));
+scene.add(new THREE.HemisphereLight(0xf2f6ff, 0xd3cfcb, 2.7));
 const sun = new THREE.DirectionalLight(0xfff1d6, 2.1);
 sun.position.set(-65, 130, 125);
 sun.target.position.set(5, 0, 50);
@@ -65,6 +65,8 @@ ground.position.set(0, -0.03, 50);
 const PATTERNS = {
   tile: [0.13, 0.13, 0, 0.15, 0.03], pink: [0.2, 0.06, 1, 0.14, 0.07], brick: [0.24, 0.08, 1, 0.35, 0.2],
   step: [0.3, 0.15, 1, 0.3, 0.15], plaza: [0.4, 0.2, 1, 0.3, 0.28], paving: [0.6, 0.6, 0, 0.18, 0.08],
+  pinkTile: [0.115, 0.1, 0, 0.5, 0.08], whiteTile: [0.115, 0.1, 0, 0.42, 0.03], lilac: [0.115, 0.1, 0, 0.2, 0.03], floorTile: [0.11, 0.11, 0, 0.35, 0.1],
+  glassBlock: [0.19, 0.19, 0, -0.9, 0.5], granite: [0.02, 0.02, 0, 0, 0.4], terrazzo: [0.02, 0.02, 0, 0, 0.35],
   block: [0.4, 0.2, 1, 0.3, 0.08], shutter: [1e4, 0.11, 0, 0.45, 0], blueRoof: [0.45, 1e4, 0, 0.18, 0], solar: [1, 1.7, 0, -1.3, 0.06],
 };
 function patterned(mat, [w, h, bond, depth, vary]) {
@@ -180,14 +182,64 @@ for (const t of world.tracks) {
   for (let i = 0; i <= lanes; i++) ring(t.inner + i * w + 0.06, t.inner + i * w - 0.06, 'line', 0.09);
 }
 
+// 川堂的彩繪：依照片的配色與題材重新畫（星球、雲浪、燈塔般的屋頂、花），不是原圖
+function paintMural(g, w, h, kind) {
+  let seed = kind === 'sky' ? 7 : kind * 31;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const sky = kind === 'sky', base = sky ? ['#b9b8c4', '#a9a8b6'] : [['#6f86c9', '#c79ad6'], ['#3f5f55', '#d79aa8'], ['#4f9ac0', '#e6c06a'], ['#7a4a35', '#e39a4a']][kind - 1];
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, base[0]); bg.addColorStop(1, base[1]);
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  const line = sky ? null : '#d9b45a';
+  const disc = (x, y, r, fill) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = fill; g.fill(); if (line) { g.strokeStyle = line; g.lineWidth = h / 130; g.stroke(); } };
+  const swirl = (x, y, r, fill) => { // 捲雲
+    for (const [dx, dy, k] of [[-1.1, 0.35, 0.7], [1.1, 0.4, 0.75], [0, 0, 1]]) disc(x + dx * r, y + dy * r, r * k, fill);
+    g.beginPath(); for (let a = 0; a < 11; a += 0.25) g.lineTo(x + Math.cos(a) * r * 0.075 * a, y + Math.sin(a) * r * 0.075 * a);
+    g.strokeStyle = sky ? '#d8d7de' : '#ffffffcc'; g.lineWidth = r * 0.1; g.stroke();
+  };
+  const clouds = sky ? ['#c9c8d2', '#8e8da2', '#b7bfca', '#d3d1d8'] : ['#f3e6c4', '#8fc4e6', '#5d74c4', '#e6a5c4', '#7fc2b4'];
+  for (let i = 0; i < (sky ? 26 : 16); i++) swirl(rnd() * w, sky ? rnd() * h : h * (0.05 + rnd() * 0.5), h * (0.05 + rnd() * 0.08), clouds[i % clouds.length]);
+  if (sky) return;
+  const px = w * 0.72, py = h * 0.36, pr = h * 0.24;
+  if (kind % 2) { // 有環的星球
+    disc(px, py, pr, '#5a69b4');
+    g.save(); g.translate(px, py); g.rotate(-0.45); g.beginPath(); g.ellipse(0, 0, pr * 1.6, pr * 0.3, 0, 0, 7); g.strokeStyle = '#e9cf86'; g.lineWidth = pr * 0.14; g.stroke(); g.restore();
+  } else { // 光芒四射的太陽
+    for (let a = 0; a < 6.28; a += 0.35) { g.beginPath(); g.moveTo(px, py); g.arc(px, py, pr * 1.5, a, a + 0.17); g.fillStyle = '#f2d27a'; g.fill(); }
+    disc(px, py, pr * 0.7, '#e88a4a');
+  }
+  const tx = w * 0.24, ty = h * 0.62, u = h * 0.16; // 傳統屋頂的小樓
+  g.fillStyle = '#8f3d6e'; g.fillRect(tx - u, ty, u * 2, u * 1.3);
+  g.beginPath(); g.moveTo(tx - u * 1.7, ty + u * 0.1); g.quadraticCurveTo(tx - u * 0.5, ty - u * 0.1, tx, ty - u); g.quadraticCurveTo(tx + u * 0.5, ty - u * 0.1, tx + u * 1.7, ty + u * 0.1); g.closePath(); g.fillStyle = '#4b4a58'; g.fill(); g.strokeStyle = line; g.lineWidth = h / 100; g.stroke();
+  disc(tx, ty - u * 1.05, u * 0.16, '#4b4a58');
+  for (const dx of [-0.6, 0.1]) { g.fillStyle = '#f4d9a0'; g.fillRect(tx + dx * u, ty + u * 0.45, u * 0.5, u * 0.45); }
+  for (let i = 0; i < 9; i++) { // 花
+    const x = w * (0.38 + rnd() * 0.6), y = h * (0.62 + rnd() * 0.18), r = h * 0.03;
+    for (let k = 0; k < 5; k++) disc(x + Math.cos(k * 1.257) * r, y + Math.sin(k * 1.257) * r, r * 0.75, i % 2 ? '#e0558f' : '#f09a4a');
+    disc(x, y, r * 0.5, '#f6e08a');
+  }
+  for (let k = 0; k < 3; k++) { // 海浪
+    g.beginPath(); g.moveTo(0, h);
+    for (let x = 0; x <= w; x += 6) g.lineTo(x, h * (0.84 + k * 0.06) - Math.abs(Math.sin(x / h * 3.2 + k)) * h * 0.06);
+    g.lineTo(w, h); g.fillStyle = ['#5fa8d8', '#3b78b8', '#bfe2f0'][k]; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = h / 110; g.stroke();
+  }
+}
+
 for (const s of world.signs) {
+  if (s.image) {
+    const map = new THREE.TextureLoader().load(s.image);
+    map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshLambertMaterial({ map }));
+    mesh.position.set(s.x, s.y, s.z); mesh.rotation.y = s.ry; scene.add(mesh);
+    continue;
+  }
   const c = document.createElement('canvas');
   const tall = s.h > s.w;
-  const long = s.w < 3 && !tall ? 256 : 1024; // 門牌用小貼圖，省記憶體
+  const long = s.w < 3 && !tall ? (s.fine ? 768 : 256) : 1024; // 門牌用小貼圖，省記憶體
   c.width = tall ? Math.round(1024 * s.w / s.h) : long; c.height = tall ? 1024 : Math.round(long * s.h / s.w);
   const g = c.getContext('2d');
   if (s.bg) { g.fillStyle = s.bg; g.fillRect(0, 0, c.width, c.height); }
-  if (s.emblem) { // 校徽示意：綠色 H、紅太陽、水波
+  if (s.mural) paintMural(g, c.width, c.height, s.mural);
+  else if (s.emblem) { // 校徽示意：綠色 H、紅太陽、水波
     const u = c.width / 100;
     g.fillStyle = '#2b6652'; g.fillRect(8 * u, 4 * u, 14 * u, 62 * u); g.fillRect(78 * u, 4 * u, 14 * u, 62 * u);
     g.fillStyle = '#d2402f'; g.beginPath(); g.arc(50 * u, 20 * u, 10 * u, 0, 7); g.fill();
@@ -202,8 +254,8 @@ for (const s of world.signs) {
   }
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshLambertMaterial({ map, transparent: !s.bg }));
-  mesh.position.set(s.x, s.y, s.z); mesh.rotation.y = s.ry;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshLambertMaterial({ map, transparent: !s.bg && !s.mural }));
+  mesh.position.set(s.x, s.y, s.z); mesh.rotation.set(s.rx ?? 0, s.ry, 0);
   scene.add(mesh);
 }
 
