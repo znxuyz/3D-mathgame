@@ -9,6 +9,7 @@ const CORRIDOR = 3;
 const RAIL = 1.1;
 
 import { buildAiCenter } from './ai-center.js';
+import { CUSTOM, buildRooms } from './rooms.js';
 import { SPECIES, plantCampus, girth } from './plants.js';
 
 export const COLORS = {
@@ -23,6 +24,7 @@ export const COLORS = {
   pinkTile: 0xf0bfb0, whiteTile: 0xe6e6e2, lilac: 0xc6c4d2, floorTile: 0xb0949a, terrazzo: 0xaaa59a, granite: 0xb8a9a0, glassBlock: 0x7f918f,
   sill: 0x6f8f78, cyan: 0x25b9c6, maroon: 0x4f2d2a, stepGrey: 0x9a958c, lime: 0x7fb03c, sofa: 0x5b93d6, paleBlue: 0xcfdbe4,
   roofUnder: 0xa4a9ab, aiBlue: 0x5f82ad, soffit: 0x35536e, fascia: 0x9fb4c8, cream: 0xeae5d8, creamOut: 0xe6e4d2, blind: 0xd6d0bf, frost: 0x93c1c0, frostGrey: 0xa9b3b4, greenWall: 0x86c283, vinylWood: 0x87604f, floorWhite: 0xd3dbd8, pebble: 0xa7a59f, greyWood: 0xb09a86, deskBlue: 0x6fa9d0, deskYellow: 0xe3b04f, steelBlue: 0x8394a8, pinkRack: 0xc8407c, lavender: 0xd9d2ea, terrTile: 0xa3a39d, desk: 0xd9b27c, tableTop: 0xa8755f, curtain: 0x94787c, cabinet: 0x3f7fc0, grass: 0x8fa568, mint: 0xa8cdbf, washed: 0xcbc5bc, ceiling: 0xe2e1dc, lamp: 0xffffff, chair: 0x2450c4, lightGreen: 0x7fce8f, blockWhite: 0xebe7db, stage: 0x65393b, net: 0x2a3036, navy: 0x2f4a78, vinyl: 0xcfc8c1, epoxy: 0x84696d, rubber: 0x5b6468, soil: 0x7d6a52, brown: 0x8c7565, amber: 0xe0a035,
+  deepTeal: 0x24555c, carton: 0xb98f61, cartonTape: 0xd8bd92, zebra: 0xf0efe8, frosted: 0xdfe9e6, pinkTop: 0xe6c6c6, mintTop: 0xcfe2dd, steelCream: 0xd9d6c6, tote: 0xd990bd, peach: 0xecc49f, brickRed: 0xa4534a, aiSky: 0x2f86c4, vinylTile: 0xd2cbb8, ceilPanel: 0xe0dfda, plaid: 0x7d5358,
 };
 
 export function buildWorld() {
@@ -110,8 +112,9 @@ export function buildWorld() {
     if (kind === 'class' || kind === 'nature') { // u：離黑板牆的距離。一般教室黑板朝東側，自然教室在西側
       const nature = kind === 'nature', len = x1 - x0, s = nature ? 1 : -1; // s：面向黑板時，左手邊是 z 的正向或負向
       const U = (c, a, b, ya, yb, za, zb, solid = false) => nature ? box(c, x0 + a, x0 + b, y + ya, y + yb, za, zb, solid) : box(c, x1 - b, x1 - a, y + ya, y + yb, za, zb, solid);
-      const Z = (c, a, b, ya, yb, p, q, solid) => U(c, a, b, ya, yb, cz + Math.min(s * p, s * q), cz + Math.max(s * p, s * q), solid); // p、q：由中央往左手邊為正
-      const block = (a, b, h, p, q) => boxes.push({ color: null, solid: true, x0: nature ? x0 + a : x1 - b, x1: nature ? x0 + b : x1 - a, y0: y, y1: y + h, z0: cz + Math.min(s * p, s * q), z1: cz + Math.max(s * p, s * q) });
+      const squeeze = Math.min(1, ((z1 - z0) / 2 - 3.05) / 1.6), fit = v => Math.abs(v) <= 3.05 ? v : Math.sign(v) * (3.05 + (Math.abs(v) - 3.05) * squeeze); // 教室較淺時，兩側的擺設往中間收
+      const Z = (c, a, b, ya, yb, p0, q0, solid) => { const p = fit(p0), q = fit(q0); return U(c, a, b, ya, yb, cz + Math.min(s * p, s * q), cz + Math.max(s * p, s * q), solid); }; // p、q：由中央往左手邊為正
+      const block = (a, b, h, p0, q0) => { const p = fit(p0), q = fit(q0); boxes.push({ color: null, solid: true, x0: nature ? x0 + a : x1 - b, x1: nature ? x0 + b : x1 - a, y0: y, y1: y + h, z0: cz + Math.min(s * p, s * q), z1: cz + Math.max(s * p, s * q) }); };
       U('ceiling', 0, len, 2.95, 3, z0, z1);
       for (const u of [len * 0.33, len * 0.72]) for (const p of [-2.3, 2.3]) { // 四台吊扇
         Z('dark', u - 0.12, u + 0.12, 2.5, 2.66, p - 0.12, p + 0.12); Z('dark', u - 0.02, u + 0.02, 2.66, 2.95, p - 0.02, p + 0.02);
@@ -142,7 +145,7 @@ export function buildWorld() {
       } else {
         for (const u of [2.2, 4.6, 7]) for (const p of [-3, 0, 3]) U('lamp', u - 0.6, u + 0.6, 2.935, 2.95, cz + p - 0.3, cz + p + 0.3);
         for (let i = 0; i < 5; i++) for (let k = 0; k < 6; k++) { // 三十張木桌椅
-          const u = 2.35 + i * 1.12, p = (k - 2.5) * 1.22;
+          const u = 2.35 + i * 1.12, p = (k - 2.5) * Math.min(1.22, ((z1 - z0) / 2 - 1.8) / 2.5);
           Z('desk', u, u + 0.45, 0.68, 0.72, p - 0.32, p + 0.32); Z('desk', u + 0.03, u + 0.42, 0.52, 0.54, p - 0.28, p + 0.28);
           for (const q of [-0.3, 0.26]) { Z('steel', u + 0.03, u + 0.07, 0, 0.68, p + q, p + q + 0.04); Z('steel', u + 0.38, u + 0.42, 0, 0.68, p + q, p + q + 0.04); }
           Z('wood', u + 0.4, u + 0.76, 0.4, 0.44, p - 0.19, p + 0.19); Z('wood', u + 0.74, u + 0.78, 0.55, 0.82, p - 0.19, p + 0.19);
@@ -150,7 +153,7 @@ export function buildWorld() {
           block(u, u + 0.45, 0.72, p - 0.32, p + 0.32);
         }
         Z('white', 1.05, 1.65, 0.7, 0.74, -1.2, 1.2); for (const p of [-1.1, 1.06]) Z('steel', 1.1, 1.6, 0, 0.7, p, p + 0.04); block(1.05, 1.65, 0.74, -1.2, 1.2); // 講桌
-        Z('dark', 0.4, 1.1, 0, 0.95, 2.6, 3.2, true); Z('white', 0.5, 1.1, 0.68, 0.74, 3.3, 4.2); Z('screen', 0.65, 0.69, 0.8, 1.15, 3.5, 4); Z('steel', 0.5, 1.1, 0, 0.68, 3.3, 3.35);
+        Z('dark', 0.3, 0.95, 0, 0.95, 2.6, 3.2, true); Z('white', 0.5, 1.1, 0.68, 0.74, 3.3, 4.2); Z('screen', 0.65, 0.69, 0.8, 1.15, 3.5, 4); Z('steel', 0.5, 1.1, 0, 0.68, 3.3, 3.35);
         ['yellow', 'red', 'navy', 'orange'].forEach((c, i) => { const p = 1.05 - i * 0.7; Z(c, 0.02, 0.04, 2.36, 2.7, p - 0.2, p + 0.2); Z('white', 0.04, 0.05, 2.4, 2.66, p - 0.16, p + 0.16); }); // 四幅字畫
         rod('white', [x1 - 0.03, y + 2.1, cz - s * 3.6], [x1 - 0.07, y + 2.1, cz - s * 3.6], 0.17); U('dark', 0.07, 0.08, 2.09, 2.22, cz - s * 3.6 - 0.01, cz - s * 3.6 + 0.01);
         Z('green', 0.02, 0.04, 1.4, 2.2, 3.35, 4.3); // 教室布置
@@ -192,8 +195,9 @@ export function buildWorld() {
 
   // 一排教室。a = 沿走廊方向，d = 從走廊外緣往室內的深度。
   // side：走廊朝哪一側（n/s 沿 x 排列，w/e 沿 z 排列）。
-  function wing({ side, a0, a1, edge, depth, floors, bays, gaps = [], exits = [], tray = false, floorC = 'floorTile', upperC = floorC, backC = 'wall', endRails = [true, true], ledge = false, bare = false }) // bare：只做樓梯本身，樓板與走廊由別棟提供
+  function wing({ side, a0, a1, edge, depth, floors, bays: bays0, upper, backDoor = false, gaps = [], exits = [], tray = false, floorC = 'floorTile', upperC = floorC, backC = 'wall', endRails = [true, true], ledge = false, bare = false }) // bare：只做樓梯本身，樓板與走廊由別棟提供
   {
+    const bays = bays0; // upper：二樓以上的隔間與一樓不同時使用
     const B = (c, p0, p1, y0, y1, d0, d1, solid) => {
       const inward = side === 'n' || side === 'w';
       const q0 = inward ? edge + d0 : edge - d1, q1 = inward ? edge + d1 : edge - d0;
@@ -238,8 +242,7 @@ export function buildWorld() {
       for (const [g0, g1] of exits) { B('step', g0, g1, 0, 0.6, -0.4, 0); B('step', g0, g1, 0, 0.3, -0.8, -0.4); }
     }
 
-    const windowWall = (p0, p1, y, d) => {
-      const pink = d === CORRIDOR ? 'pinkTile' : 'pink';
+    const windowWall = (p0, p1, y, d, pink = d === CORRIDOR ? 'pinkTile' : 'pink') => {
       B(pink, p0, p1, y, y + 0.9, d, d + 0.2);
       B('glass', p0, p1, y + 0.9, y + 2.4, d + 0.07, d + 0.13);
       B(pink, p0, p1, y + 2.4, y + FLOOR_H - SLAB, d, d + 0.2);
@@ -254,6 +257,7 @@ export function buildWorld() {
     };
 
     for (let L = 0; L < floors; L++) {
+      const bays = (L && upper) || bays0;
       const y = FLOOR0 + L * FLOOR_H, yt = y + FLOOR_H - SLAB;
       const edges = [a0, ...bays.map(b => b.a1)];
       for (const e of edges) {
@@ -261,7 +265,7 @@ export function buildWorld() {
         if (!bare && !inGap(L, e)) B('whiteTile', c0, c0 + 0.4, y, yt, 0, 0.4);
         if (!bare && bays[0].type !== 'open') B('pinkTile', c0, c0 + 0.4, y, yt, CORRIDOR - 0.12, CORRIDOR);
         const w0 = Math.min(Math.max(e - 0.1, a0), a1 - 0.2);
-        if (bays[0].type !== 'open') B('wall', w0, w0 + 0.2, y, yt, CORRIDOR, depth);
+        if (bays[0].type !== 'open' && !(L === 0 && e === a1 && bays.at(-1).type === 'pass')) B('wall', w0, w0 + 0.2, y, yt, CORRIDOR, depth);
       }
       if (!bare) for (const b of bays) for (const e of b.a1 - b.a0 > 6 && b.type !== 'hall' ? [b.a0, (b.a0 + b.a1) / 2] : [b.a0]) {
         const c0 = Math.max(e - 0.2, a0);
@@ -276,7 +280,7 @@ export function buildWorld() {
         const c0 = Math.min(Math.max(e - 0.2, a0), a1 - 0.4);
         for (const q of [c0 - 0.012, c0 + 0.372]) B('steel', q, q + 0.04, y + 0.3, y + 1.55, 0.375, 0.415, false);
       }
-      if (tray && (L === 0 || ledge)) { // 吊掛的電纜線架
+      if (tray && (L === 0 || ledge || (L === 1 && side === 'w'))) { // 吊掛的電纜線架
         B('white', a0, a1, yt - 0.62, yt - 0.56, 1.2, 1.55, false);
         for (let q = a0 + 1; q < a1; q += 2) { B('dark', q, q + 0.04, yt - 0.65, yt - 0.62, 1.1, 1.65, false); B('dark', q, q + 0.02, yt - 0.62, yt, 1.62, 1.64, false); }
       }
@@ -300,7 +304,13 @@ export function buildWorld() {
           if (L) B('tile', b.a0, b.a1, y, y + RAIL, CORRIDOR - 0.15, CORRIDOR);
           continue;
         }
-        if (!bare) windowWall(b.a0, b.a1, y, depth - 0.2);
+        if (backDoor && L && b.type === 'room' && b.a1 - b.a0 > 6) { // 後面也有走廊：窗戶加一扇單人門
+          const q = b.a1 - 1.25, d = depth - 0.2;
+          windowWall(b.a0, q, y, d, 'pinkTile'); B('pinkTile', q + 0.95, b.a1, y, yt, d, depth); B('pinkTile', q, q + 0.95, y + 2.9, yt, d, depth);
+          for (const h of [2.04, 2.86]) B('shutter', q, q + 0.95, y + h, y + h + 0.05, d - 0.02, depth + 0.02, false); B('window', q, q + 0.95, y + 2.09, y + 2.86, d + 0.08, d + 0.12, false);
+          for (const k of [q, q + 0.91]) B('shutter', k, k + 0.04, y, y + 2.9, d - 0.02, depth + 0.02, false); for (const k of [0.3, 0.62]) B('shutter', q + k, q + k + 0.03, y + 2.09, y + 2.86, d + 0.06, d + 0.14, false);
+          B('shutter', q - 0.9, q - 0.02, y + 0.02, y + 2.02, d - 0.07, d - 0.03, false);
+        } else if (!bare) windowWall(b.a0, b.a1, y, depth - 0.2);
         if (b.type === 'pass') continue;
         if (b.type === 'stair') {
           const s0 = b.a0 + 0.1, s1 = b.a1 - 0.1, mid = (s0 + s1) / 2, last = L === floors - 1;
@@ -336,7 +346,7 @@ export function buildWorld() {
             });
           }
         } else {
-          const name = b.names?.[L], twin = /^\d{3}$|教室$/.test(name ?? ''); // 教室前後各一扇單人門，其他房間一個門口
+          const name = b.names?.[L], twin = /^\d{3}$|教室$|^自然/.test(name ?? ''); // 教室前後各一扇單人門，其他房間一個門口
           const door = b.a0 + 1, dw = twin ? 0.95 : 1.4;
           const doorway = (at, hinge) => { // 鋁框門：門框、氣窗，門板往室內開、貼著牆；hinge −1 開在左邊、1 開在右邊
             const end = at + dw, q0 = hinge < 0 ? at - 0.88 : end + 0.02;
@@ -355,7 +365,7 @@ export function buildWorld() {
             rooms.push({ name, wc: name === '廁所', x0: b.a0 + 0.1, x1: b.a1 - 0.1, y, z0, z1, door: [door + dw / 2, side === 's' ? edge - 1.5 : edge + 1.5], dir: side === 's' ? 0 : Math.PI, door2: twin && [b.a1 - 1 - dw / 2, side === 's' ? edge - 1.5 : edge + 1.5] });
             if (name !== '廁所') doorSign(name, door + dw / 2, y + 2.65, side === 's' ? edge - CORRIDOR + 0.02 : edge + CORRIDOR - 0.02, side === 's' ? 0 : Math.PI);
             else signs.push({ text: name, x: door + dw / 2, y: y + 2.65, z: side === 's' ? edge - CORRIDOR + 0.02 : edge + CORRIDOR - 0.02, ry: side === 's' ? 0 : Math.PI, w: 1.1, h: 0.42, bg: '#2f6f9f', fg: '#ffffff' });
-            furnish(kindOf(name), b.a0 + 0.1, b.a1 - 0.1, z0, z1, y);
+            if (!CUSTOM.includes(name)) furnish(kindOf(name), b.a0 + 0.1, b.a1 - 0.1, z0, z1, y);
           }
         }
       }
@@ -368,6 +378,9 @@ export function buildWorld() {
 
   const wc = (a0, a1) => ({ type: 'room', names: ['廁所', '廁所', '廁所'], a0, a1 });
 
+  // 後棟的前後位置：edge 北側走廊外緣、south 南側走廊起點、outer 南側走廊外緣；rooms 二樓四間教室
+  const BACK = { edge: 18.4, south: 29.4, outer: 31.9, rooms: [0, 1, 2, 3].map(i => [-54.1 + 9.65 * i, -54.1 + 9.65 * (i + 1)]) };
+
   // 1 前棟（三層）：由外往內是廁所、樓梯、教室
   wing({
     side: 's', a0: -63, a1: 62, edge: 6.5, depth: 13, floors: 3, ledge: true, tray: true, floorC: 'terrazzo',
@@ -378,9 +391,9 @@ export function buildWorld() {
   });
   // 2 中棟（三層）：東西兩側走廊，三個樓層都接前棟；西側一、二樓接後棟
   wing({
-    side: 'w', a0: 6.5, a1: 37, edge: -15.5, depth: 15.9, floors: 3, upperC: 'epoxy', tray: true, endRails: [false, true], exits: [[26.8, 29]],
+    side: 'w', a0: 6.5, a1: 37, edge: -15.5, depth: 15.9, floors: 3, upperC: 'epoxy', tray: true, endRails: [false, true],
     bays: [6.5, 16.67, 26.83].map((a, i) => ({ type: 'open', a0: a, a1: a + 10.17, hole: [[6.7, 11.1, 3.6, 7.3], undefined, [32.6, 36.3, 0, CORRIDOR]][i], pit: i ? undefined : [9, 11.1, 3.6, 5.7] })),
-    gaps: [{ levels: [0, 1], a0: 22, a1: 25 }, { levels: [0, 1, 2], a0: 31.5, a1: 37 }],
+    gaps: [{ levels: [0], a0: BACK.edge, a1: BACK.edge + 3 }, { levels: [0], a0: 26.8, a1: 29 }, { levels: [1], a0: BACK.edge, a1: 31.5 }, { levels: [0, 1, 2], a0: 31.5, a1: 37 }],
   });
   wing({
     side: 'e', a0: 6.5, a1: 37, edge: 16.3, depth: 15.9, floors: 3, upperC: 'epoxy', endRails: [false, true], exits: [[23.5, 26.5]],
@@ -421,11 +434,12 @@ export function buildWorld() {
   }
   { // 二樓東走廊：深藍沙發、盆栽、冷氣、校史室木牌
     const y = FLOOR0 + FLOOR_H;
-    for (const z of [12.1, 12.85, 13.6]) { box('navy', 13.35, 14.1, y, y + 0.45, z, z + 0.72); box('navy', 13.35, 13.6, y + 0.45, y + 1, z, z + 0.72); }
+    for (const z of [15.6, 16.35]) { box('navy', 13.35, 14.1, y, y + 0.45, z, z + 0.72); box('navy', 13.35, 13.6, y + 0.45, y + 1, z, z + 0.72); }
     for (let i = 0; i < 6; i++) { const z = 19.5 + i * 0.75; rod('red', [15.85, y, z], [15.85, y + 0.32, z], 0.13, 0.2); trees.push([15.85, z, 0.16, y + 0.1]); }
-    for (const z of [12.6, 17.4, 22.4, 23.6]) { box('white', 13.35, 13.7, y + 2.45, y + 3, z, z + 0.85, false); box('dark', 13.7, 13.71, y + 2.5, y + 2.95, z + 0.08, z + 0.53, false); }
-    signs.push({ text: '校史室', vertical: true, x: 13.36, y: y + 1.55, z: 14.62, ry: Math.PI / 2, w: 0.24, h: 1, bg: '#a0522d', fg: '#1a1512' },
-      { text: '遊戲諮商室', x: 13.33, y: y + 2.4, z: 15.5, ry: Math.PI / 2, w: 0.9, h: 0.26, bg: '#f0e6b8', fg: '#2b5a3a' });
+    box('white', 13.35, 13.7, y, y + 1.05, 14.2, 15.3); for (let i = 0; i < 9; i++) box('window', 13.7, 13.705, y + 0.06 + (i / 3 | 0) * 0.33, y + 0.33 + (i / 3 | 0) * 0.33, 14.25 + i % 3 * 0.35, 14.53 + i % 3 * 0.35, false); box('dark', 13.35, 13.75, y, y + 1.3, 13.4, 13.9); // 格子櫃、飲水機
+    for (const z of [11.9, 13.2, 15.2]) { box('white', 13.35, 13.7, y + 2.45, y + 3, z, z + 0.85, false); box('dark', 13.7, 13.71, y + 2.5, y + 2.95, z + 0.08, z + 0.53, false); }
+    signs.push({ text: '校史室', vertical: true, x: 13.36, y: y + 1.55, z: 17.9, ry: Math.PI / 2, w: 0.24, h: 1, bg: '#a0522d', fg: '#1a1512' },
+      { text: '遊戲諮商室', x: 13.33, y: y + 2.75, z: 17.2, ry: Math.PI / 2, w: 0.9, h: 0.26, bg: '#f0e6b8', fg: '#2b5a3a' });
   }
   // 中棟西走廊盡頭的樓梯：通三層，也是往後棟、操場最近的樓梯
   wing({ side: 'n', a0: -16.5, a1: -12.5, edge: 29, depth: 7.5, floors: 3, bare: true, backC: 'lime', bays: [{ type: 'stair', a0: -16.5, a1: -12.5, flip: true }] });
@@ -486,16 +500,16 @@ export function buildWorld() {
   // 牆：[方向, 位置, 起, 迄, 門...]；x 牆沿 x 走、z 牆沿 z 走。房間：[名稱, x0, x1, z0, z1, 門位置, 朝向]
   const WX = -12.5, EX = 13.1, INNER = 29.5; // INNER：二樓東西向室內走廊的北牆
   const plans = [{
-    walls: [['z', WX, 11.1, 37, 13.5, 25.5], ['z', EX, 11.1, 37, 13.5, 25.5], ['z', -4, 11.1, 37], ['z', 5, 11.1, 37], ['x', 11.1, -8.1, -4], ['x', 11.1, 5, 8.9],
-      ['x', 21.5, -12.3, -4], ['x', 21.5, 5.2, EX]],
+    walls: [['z', WX, 11.1, 37, 13.5, 25.5], ['z', EX, 11.1, 37, 13.5, 25.5], ['z', -4, 11.1, 37, 12.6], ['z', 5, 11.1, 18.2, 12.6], ['z', 5, 18.2, 37], ['x', 11.1, -8.1, -4], ['x', 11.1, 5, 8.9],
+      ['x', 21.5, -12.3, -4], ['x', 18, 5.2, EX]],
     rooms: [['總務處', -12.3, -4, 11.3, 21.5, 'w', 13.5], ['輔導室', -12.3, -4, 21.7, 37, 'w', 25.5], ['教師辦公室', -3.8, 5, 6.7, 37, 'n', -0.62],
-      ['教務處', 5.2, EX, 11.3, 21.5, 'e', 13.5], ['學務處', 5.2, EX, 21.7, 37, 'e', 25.5]],
+      ['教務處', 5.2, EX, 11.3, 18, 'e', 13.5], ['學務處', 5.2, EX, 18.2, 37, 'e', 25.5]],
   }, {
-    walls: [['x', 6.5, WX, EX + 0.2, 0.5], ['z', WX, 11.1, 29.7, 15.5, 27], ['z', WX, 32.5, 37], ['z', EX, 11.1, 29.7, 15.5, 27], ['x', 12.7, -12.3, EX], ['x', 20, -12.3, EX],
-      ['z', 0.4, 12.9, 20], ['z', -4, 20.2, 29.5], ['z', 5, 20.2, 29.5], ['x', INNER, WX + 0.2, EX, -2.8]],
-    rooms: [['校長室', -7.9, 8.7, 6.7, 12.7, 'n', 0.5], ['食育美學堂', -12.3, 0.4, 12.9, 20, 'w', 15.5], ['校史室', 0.6, EX, 12.9, 20, 'e', 15.5],
-      ['資訊室', -12.3, -4, 20.2, 29.5, 'w', 27], ['主計室・人事室', 5.2, EX, 20.2, 29.5, 'e', 27],
-      ['電腦教室', -3.8, 5, 20.2, 29.5, 's', -2.8], ['資科程創教室', -9.8, 10.5, 32.7, 39.9, 'c', 0]],
+    walls: [['x', 6.5, WX, EX + 0.2, 0.5], ['z', WX, 11.1, 29.7, 15.5, 27], ['z', WX, 32.5, 37], ['z', EX, 11.1, 29.7, 19.1, 21.1, 28.4], ['x', 12.7, -12.3, EX], ['x', 20, -12.3, EX],
+      ['z', 0.4, 12.9, 20], ['z', -4, 20.2, 29.5], ['z', 5, 20.2, 29.5], ['x', 24.75, 5.2, EX], ['x', INNER, WX + 0.2, EX, -2.8]],
+    rooms: [['校長室', -7.9, 8.7, 6.7, 12.7, 'n', 0.5], ['食育美學堂', -12.3, 0.4, 12.9, 20, 'w', 15.5], ['校史室', 0.6, EX, 12.9, 20, 'e', 19.1],
+      ['資訊室', -12.3, -4, 20.2, 29.5, 'w', 27], ['人事室', 5.2, EX, 20.2, 24.75, 'e', 21.1], ['主計室', 5.2, EX, 24.95, 29.5, 'e', 28.4],
+      ['電腦教室', -3.8, 5, 20.2, 29.5, 's', -2.8], ['資科程創教室', -9.8, 10.5, 32.7, 42.2, 'c', 0]],
   }, {
     walls: [['x', 6.5, WX, EX + 0.2, 0.5], ['z', WX, 11.1, 37, 13.5, 25.5], ['z', EX, 11.1, 37, 15], ['z', -4, 11.1, 37, 28], ['z', 5, 11.1, 37, 28], ['x', 11.1, -8.1, -4], ['x', 11.1, 5, 8.9],
       ['x', 21.5, -12.3, -4], ['x', 21, -3.8, 5]],
@@ -507,7 +521,13 @@ export function buildWorld() {
     for (const [axis, at, p0, p1, ...doors] of plan.walls) {
       const outer = (axis === 'x' && at === 6.5) || at === WX || at === EX || at === INNER;
       const part = (c, a, b, ya, yb, inset = 0) => axis === 'x' ? box(c, a, b, ya, yb, at + inset, at + 0.2 - inset) : box(c, at + inset, at + 0.2 - inset, ya, yb, a, b);
+      const hw = L === 1 && at === EX ? 0.52 : 0.7, screen = (L === 0 && ((axis === 'z' && at === 5 && p1 < 19) || at === 18)) || (L === 1 && at === 24.75); // screen：辦公室隔間牆，上方是一排玻璃
       const solid = (a, b) => {
+        if (screen && b - a > 1.5) {
+          part('steelCream', a, b, y, y + 2.15); part('glass', a, b, y + 2.15, y + 2.72, 0.07); part('steelCream', a, b, y + 2.72, yt);
+          const n = Math.round((b - a) / 1.1); for (let i = 0; i <= n; i++) { const q = a + (b - a) * i / n; part('steel', Math.max(a, q - 0.025), Math.min(b, q + 0.025), y + 2.15, y + 2.72, 0.03); }
+          for (const h of [2.13, 2.7]) part('steel', a, b, y + h, y + h + 0.04, -0.005); return;
+        }
         if (!outer || b - a < 1.5) return part(outer ? 'pinkTile' : 'wall', a, b, y, yt);
         part('pinkTile', a, b, y, y + 0.9); part('glass', a, b, y + 0.9, y + 2.4, 0.07); part('pinkTile', a, b, y + 2.4, yt);
         const s0 = at === EX || at === INNER ? at - 0.02 : at + 0.2;
@@ -517,13 +537,14 @@ export function buildWorld() {
         for (const h of [0.9, 1.3, 1.7, 2.34]) part('tile', a, b, y + h, y + h + 0.05, 0.045);
       };
       let p = p0;
-      for (const d of doors) { solid(p, d - 0.7); part(outer ? 'pinkTile' : 'wall', d - 0.7, d + 0.7, y + 2.3, yt); p = d + 0.7; }
+      for (const d of doors) { solid(p, d - hw); part(outer ? 'pinkTile' : screen ? 'steelCream' : 'wall', d - hw, d + hw, y + (hw < 0.6 ? 2.95 : 2.3), yt); p = d + hw; }
       solid(p, p1);
     }
     for (const [name, x0, x1, z0, z1, side, d] of plan.rooms) {
       const [x, z, ry, sx, sz] = { n: [d, 5, Math.PI, d, 6.48], w: [-14, d, -Math.PI / 2, WX - 0.02, d], e: [14.8, d, Math.PI / 2, EX + 0.22, d], s: [d, 31, 0, d, 29.72], c: [d, 31.1, Math.PI, d, 32.47], iw: [-5.5, d, -Math.PI / 2, -4.02, d] }[side];
       rooms.push({ name, x0, x1, y, z0, z1, door: [x, z], dir: ry });
-      doorSign(name, sx, y + 2.65, sz, ry);
+      if (!['人事室', '主計室', '資科程創教室'].includes(name)) doorSign(name, sx, y + (name === '校史室' ? 3.12 : 2.65), sz, ry);
+      if (CUSTOM.includes(name)) continue;
       if (side === 'iw') doorSign(name, 5.22, y + 2.65, d, Math.PI / 2);
       // 門口先留出走道再擺桌椅
       side === 's' ? furnish(kindOf(name), x0, x1, z0, z1, y) : side === 'n' ? furnish(kindOf(name), x0, x1, z0 + (z1 - z0 > 8 ? 1 : 0), z1, y, 3.4) : furnish(kindOf(name), x0, x1, z0, z1, y, 3.4);
@@ -531,16 +552,9 @@ export function buildWorld() {
   });
   { // 二樓東西向室內走廊：南牆是資科程創教室的彩繪白牆與高窗
     const y = FLOOR0 + FLOOR_H, yt = y + FLOOR_H - SLAB, Z = 32.5;
-    const w = (c, a, b, y0, y1) => box(c, a, b, y + y0, y + y1, Z, Z + 0.2);
-    const top = FLOOR_H - SLAB;
     box('vinyl', -12.3, 13.1, y, y + 0.014, 29.7, 32.5, false); box('terrazzo', 13.1, 13.4, y + 0.012, y + 0.02, 29.7, 32.5, false);
-    w('white', -12.5, -0.7, 0, top); w('white', -0.7, 0.7, 2.3, top); w('white', 0.7, 7.6, 0, top); w('white', 7.6, 13.3, 0, 2.05); w('white', 7.6, 13.3, 3.1, top);
-    w('maroon', 0.7, 13.1, 0, 0.12); box('maroon', 0.7, 11.9, y, y + 0.12, Z - 0.015, Z, false);
-    box('glass', 7.6, 13.1, y + 2.05, y + 3.1, Z + 0.08, Z + 0.12);
-    for (const x of [7.6, 8.9, 10.2, 11.6, 13]) box('tile', x, x + 0.08, y + 2.05, y + 3.1, Z - 0.02, Z + 0.22);
-    for (const h of [2.05, 3.05]) box('tile', 7.6, 13.1, y + h, y + h + 0.06, Z - 0.02, Z + 0.22);
+    box('maroon', 3.8, 11.9, y, y + 0.12, Z - 0.015, Z, false);
     box('tile', 11.9, 12.95, y, y + 2.05, Z - 0.03, Z, false); for (const [a, b] of [[0.12, 0.85], [0.95, 1.95]]) box('paleBlue', 12.02, 12.83, y + a, y + b, Z - 0.04, Z - 0.03, false);
-    for (const x0 of [1.5, -3.4]) for (const [k, c] of [[0, 'yellow'], [1, 'orange'], [2, 'navy']]) for (let i = 0; i < 3; i++) box(c, x0 + i * 0.65, x0 + i * 0.65 + 0.32, y + 1.95 - k * 0.65, y + 2.35 - k * 0.65, Z - 0.02, Z, false);
     signs.push({ mural: 'itcm', x: 7.7, y: y + 1.13, z: Z - 0.02, ry: Math.PI, w: 7.8, h: 1.8 });
     box('wood', 9.4, 11.4, y + 0.42, y + 0.46, Z - 0.42, Z - 0.02); box('trunk', 9.45, 11.35, y, y + 0.42, Z - 0.38, Z - 0.02); // 鞋櫃
     for (let i = 0; i <= 5; i++) box('wood', 9.4 + i * 0.39, 9.45 + i * 0.39, y, y + 0.42, Z - 0.42, Z - 0.36, false);
@@ -550,20 +564,18 @@ export function buildWorld() {
     for (const x of [-9, -5, -1, 3, 7, 11]) box('line', x - 0.6, x + 0.6, y + 3.15, y + 3.22, 31, 31.25, false);
     for (const x of [-7.5, 5.1]) box('white', x - 0.2, x + 0.2, yt - 0.4, yt, 29.7, 32.5, false);
     box('steel', -12, 4, yt - 0.62, yt - 0.56, 30.2, 30.5, false);
-    // 教室南端（中棟南面弧牆內側）
-    box('classFloor', -9.8, 10.5, y, y + 0.012, 37, 39.9, false); box('slab', -9.8, 10.5, y - SLAB, y, 37, 39.9);
-    for (const [a, b] of [[-10, -9.8], [10.5, 10.7]]) box('wall', a, b, y, yt, 32.7, 39.95);
   }
+  buildRooms({ FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, bar, rod, boxes, signs, polys, arcs, arcPoints });
   // 3 後棟（兩層）
+  const west = [wc(-62.5, -58.5), { type: 'stair', a0: -58.5, a1: -54.1 }];
   wing({
-    side: 'n', a0: -62.5, a1: -20, edge: 22, depth: 14, floors: 2, ledge: true,
-    bays: [wc(-62.5, -58.5), { type: 'stair', a0: -58.5, a1: -54.1 }, ...classrooms(-54.1, -23, [['幼兒教室', '自然教室(1)'], ['幼兒休息室', '自然教室(2)'], ['105', '自然教室(3)'], ['104', '積木教室']]), { type: 'pass', a0: -23, a1: -20 }], endRails: [true, false],
+    side: 'n', a0: -62.5, a1: -15.5, edge: BACK.edge, depth: BACK.south - BACK.edge, floors: 2, backDoor: true, endRails: [true, false],
+    bays: [...west, ...classrooms(-54.1, -19.1, [['幼兒教室'], ['幼兒休息室'], ['105'], ['104']]), { type: 'pass', a0: -19.1, a1: -15.5 }],
+    upper: [...west, ...classrooms(-54.1, -15.5, ['自然教室(1)', '自然教室(2)', '自然教室(3)', '積木教室'].map(n => [, n]))],
     floorC: 'terrazzo', exits: [[-40, -37]], gaps: [{ levels: [0], a0: -62.5, a1: -58 }],
   });
-  for (const [h, z] of [[0.6, 36], [0.3, 36.4]]) box('step', -22.9, -20.1, 0, h, z, z + 0.4); // 通道往紅磚道的台階
-  // 中棟與後棟之間的連通走廊（一、二樓）
-  wing({ side: 'n', a0: -20, a1: -15.5, edge: 22, depth: 3.3, floors: 2, bays: [{ type: 'pass', a0: -20, a1: -15.5 }], endRails: [false, false] });
-  for (const [h, z] of [[0.6, 25.3], [0.3, 25.7]]) box('step', -19.8, -15.5, 0, h, z, z + 0.4);
+  for (const y of [FLOOR0, FLOOR0 + FLOOR_H]) box('whiteTile', -15.9, -15.45, y, y + FLOOR_H - SLAB, BACK.edge - 0.35, BACK.edge + 0.1); // 後棟走廊口的磁磚柱
+  for (const [h, z] of [[0.6, BACK.outer], [0.3, BACK.outer + 0.4]]) box('step', -19.1, -16.7, 0, h, z, z + 0.4); // 通道往紅磚道的台階
 
   const r3 = FLOOR0 + 3 * FLOOR_H, r2 = FLOOR0 + 2 * FLOOR_H;
 
@@ -596,13 +608,13 @@ export function buildWorld() {
   // 中棟南端：兩側圓弧角、中央弧面
   const y1f = FLOOR0 + FLOOR_H;
   box('tile', -12.7, 13.5, 0, y1f - 0.3, 37.15, 40.2); box('tile', -12.7, 13.5, r2 - 0.3, r3 + 0.9, 37.15, 40.2);
-  box('tile', -12.7, 13.5, y1f - 0.3, r2 - 0.3, 39.95, 40.2); box('tile', -12.7, -10, y1f - 0.3, r2 - 0.3, 37.15, 40.2); box('tile', 10.7, 13.5, y1f - 0.3, r2 - 0.3, 37.15, 40.2);
+  box('slab', -10, 10.7, y1f - 0.3, y1f, 37, 40.2); box('tile', -12.7, -10, y1f - 0.3, r2 - 0.3, 37.15, 40.2); box('tile', 10.7, 13.5, y1f - 0.3, r2 - 0.3, 37.15, 40.2);
   for (const x of [-12.7, 13.5]) {
     rod('tile', [x, 0, 39.9], [x, r3 + 0.9, 39.9], 2.7);
     blocker(x - 2.3, x + 2.3, 37.6, 42.2);
   }
-  polys.push({ color: 'tile', points: arcPoints(0.4, 25.2, 17, -0.49, 0.49), y0: y2, y1: y2 + 4.2 });
-  for (const y of [y2 + 1.2, y2 + FLOOR_H + 1.6]) for (const x of [-8.5, -6, 6.8, 9.3]) box('teal', x - 0.8, x + 0.8, y, y + 0.9, 40.2, 40.24, false);
+  polys.push({ color: 'tile', points: arcPoints(0.4, 25.2, 17.02, -0.475, 0.475), y0: y2 + 3.2, y1: y2 + 4.2 });
+  for (const y of [y2 + FLOOR_H + 1.6]) for (const x of [-8.5, -6, 6.8, 9.3]) box('teal', x - 0.8, x + 0.8, y, y + 0.9, 40.2, 40.24, false);
   signs.push({ text: '和仁國小', x: 0.4, y: r3 - 0.5, z: 40.27, ry: 0, w: 7, h: 1.2, fg: '#8a6a2a' });
   // 前棟與中棟交接處的半圓陽台
   for (const [x, a] of [[-15.5, -Math.PI], [16.3, 0]]) for (let L = 1; L <= 3; L++) {
@@ -611,15 +623,15 @@ export function buildWorld() {
     polys.push({ color: 'slab', points: arcPoints(x, 15, 2.16, a, a + Math.PI), y0: y - 0.3, y1: y });
   }
   // 前棟與後棟西側相連：一樓是有柱子的通道，二樓先不開放
-  box('slab', -62.5, -58, 0, FLOOR0, 6.5, 22);
-  for (const [h, x] of [[0.6, -58], [0.3, -57.6]]) box('step', x, x + 0.4, 0, h, 7.4, 21.2);
-  for (const z of [10, 14, 18]) for (const x of [-62.5, -58.4]) box('tile', x, x + 0.4, FLOOR0, y2 - 0.3, z, z + 0.4);
-  box('tile', -62.5, -58, y2 - 0.3, r2 + 0.9, 7.4, 21.2);
-  for (let i = 0; i < 4; i++) box('teal', -58, -57.96, 5.4, 6.8, 8.6 + i * 3.1, 10.8 + i * 3.1, false);
+  box('slab', -62.5, -58, 0, FLOOR0, 6.5, BACK.edge);
+  for (const [h, x] of [[0.6, -58], [0.3, -57.6]]) box('step', x, x + 0.4, 0, h, 7.4, 17.6);
+  for (const z of [9.6, 13.4, 17]) for (const x of [-62.5, -58.4]) box('tile', x, x + 0.4, FLOOR0, y2 - 0.3, z, z + 0.4);
+  box('tile', -62.5, -58, y2 - 0.3, r2 + 0.9, 7.4, 17.6);
+  for (let i = 0; i < 4; i++) box('teal', -58, -57.96, 5.4, 6.8, 8 + i * 2.4, 9.8 + i * 2.4, false);
 
   // 屋頂：架高的太陽能板、樓梯間、水塔
   for (const [x0, x1, y, z0, z1] of [[-50, -17, r3, -7, 6], [-15, 16, r3, -7, 4.5], [18, 48, r3, -7, 6],
-    [-14.5, 15, r3, 16, 29], [-50, -20, r2, 23, 36]]) {
+    [-14.5, 15, r3, 16, 29], [-50, -20, r2, 19.4, 31.2]]) {
     const w = x1 - x0;
     beam('solar', [(x0 + x1) / 2, y + 2.3, (z0 + z1) / 2], [w, 0.1, z1 - z0], [0.05, 0, 0]);
     for (let i = 0; i <= 5; i++) for (const z of [z0 + 1.3, z1 - 1.3]) box('steel', x0 + 0.5 + i * (w - 1) / 5 - 0.06, x0 + 0.5 + i * (w - 1) / 5 + 0.06, y, y + 2.2, z - 0.06, z + 0.06, false);
@@ -633,7 +645,7 @@ export function buildWorld() {
   paint('plaza', -16, 13.5, -33, -6.5);
   for (let i = 0; i < 9; i++) paint(i % 2 ? 'green' : 'line', -25, -15, -47.5 + i * 1.25, -46.25 + i * 1.25, 2); // 綠白斑馬線
   paint('asphalt', -76, -16, -31, -24); paint('asphalt', 62, 82, -12, 52); paint('asphalt', 13.5, 74, -14, -9);
-  paint('paving', -62, -15.5, 6.5, 22); paint('plaza', 16.3, 62, 6.5, 17); paint('paving', 16.3, 62, 17, 46);
+  paint('paving', -62, -15.5, 6.5, BACK.edge); paint('plaza', 16.3, 62, 6.5, 17); paint('paving', 16.3, 62, 17, 46);
   paint('plaza', -66, 24, 36.8, 49.5); paint('plaza', -30.5, -27, 49.5, 81.6, 2); // 紅磚道
   paint('garden', -26, 24, 49.5, 80); paint('lawn', 23, 74, 52, 82.5); paint('plaza', 19, 22, 45, 81.6, 2);
   for (const x of [18.35, 22]) for (let i = 0; i < 12; i++) if (i * 7 % 5) { // 步道兩側修剪成一叢一叢的樹籬
@@ -937,7 +949,7 @@ export function buildWorld() {
     }
   };
   grove(-60, -20, -20, -12, 7); grove(18, 56, -28, -26, 7); grove(31, 56, -19, -18, 7); grove(-69, -69, -20, 36, 6.5); grove(-70, -70, 66, 74, 7);
-  grove(-56, -20, 42, 42, 6); grove(-10, 14, 46, 46, 6); grove(40, 60, 47, 47, 5); trees.push([25.5, 47.3, 1.3], [17.3, 41.3, 1.5], [17.4, 48.6, 1.3], [21.2, 21.5, 0.8], [18.6, 34, 0.6]); grove(-20, 13, 60, 67, 7);
+  grove(-56, -22, 36.6, 36.6, 5.5); grove(-10, 14, 46, 46, 6); grove(40, 60, 47, 47, 5); trees.push([25.5, 47.3, 1.3], [17.3, 41.3, 1.5], [17.4, 48.6, 1.3], [21.2, 21.5, 0.8], [18.6, 34, 0.6]); grove(-20, 13, 60, 67, 7);
   grove(86.3, 86.3, -5, 80, 7); grove(-70, 20, 130, 130, 6.5); grove(25, 25, 92, 128, 7); grove(35.5, 35.5, 92, 128, 7);
   plantCampus(trees);
   for (const t of trees) if (!t[3] && girth(t)) { const [x, z] = t, r = girth(t); blocker(x - r, x + r, z - r, z + r, r > 0.25 ? 1.1 : 2.4); }
@@ -955,9 +967,9 @@ export function buildWorld() {
 export const PLACES = [
   { name: '校門廣場', area: [-16, 13.5, -33, -7.5], spawn: [-1, -29, Math.PI] },
   { name: '前棟大樓', area: [-63, 62, -8.2, 6.5], floors: true, spawn: [0, 5, 0] },
-  { name: '中棟大樓', area: [-15.5, 16.3, 6.5, 40], floors: true, spawn: [-14, 12, Math.PI] },
-  { name: '後棟大樓', area: [-62.5, -15.5, 22, 36], floors: true, spawn: [-30, 23.5, Math.PI / 2] },
-  { name: '中庭', area: [-62.5, -15.5, 6.5, 22], spawn: [-45, 14, -Math.PI / 2] },
+  { name: '中棟大樓', area: [-15.5, 16.3, 6.5, 42.2], floors: true, spawn: [-14, 12, Math.PI] },
+  { name: '後棟大樓', area: [-62.5, -15.5, 18.4, 32], floors: true, spawn: [-30, 19.9, Math.PI / 2] },
+  { name: '中庭', area: [-62.5, -15.5, 6.5, 18.4], spawn: [-45, 14, -Math.PI / 2] },
   { name: '風雨球場（羽球館）', area: [22.5, 61, 18.5, 41.3], spawn: [56, 30, Math.PI / 2] },
   { name: 'AI 中心', area: [57, 89, -33, -11], spawn: [63.21, -28.04, -1.84] },
   { name: '籃球場', area: [-62, -31.5, 50, 77], spawn: [-46.7, 75, 0] },

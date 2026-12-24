@@ -45,16 +45,16 @@ test('前棟與中棟：三個樓層都有走廊互通', () => {
 
 test('中棟與後棟：一、二樓互通，三樓不通', () => {
   const p = createPlayer(-14, 10, 1);
-  walk(p, [[-14, 23.5], [-50, 23.5]]); near(p.y, level(1));
-  walk(p, [[-14, 23.5], [-14, 5], ...FRONT_UP, [-14, 5], [-14, 23.5], [-50, 23.5]]); near(p.y, level(2));
-  walk(p, [[-14, 23.5], [-14, 5], ...FRONT_UP, [-14, 5], [-14, 23.5]]); near(p.y, level(3));
-  blocked(p, [[-22, 23.5]]);
+  walk(p, [[-14, 19.9], [-50, 19.9]]); near(p.y, level(1));
+  walk(p, [[-14, 19.9], [-14, 5], ...FRONT_UP, [-14, 5], [-14, 19.9], [-50, 19.9]]); near(p.y, level(2));
+  walk(p, [[-14, 19.9], [-14, 5], ...FRONT_UP, [-14, 5], [-14, 19.9]]); near(p.y, level(3));
+  blocked(p, [[-22, 19.9]]);
 });
 
 test('後棟西側樓梯可以上二樓，也可以走下來', () => {
-  const p = walk(createPlayer(-50, 23.5, 1), [[-57.4, 23.5], [-57.4, 28.5], [-55.2, 28.5], [-55.2, 23.5]]);
+  const p = walk(createPlayer(-50, 19.9, 1), [[-57.4, 19.9], [-57.4, 24.9], [-55.2, 24.9], [-55.2, 19.9]]);
   near(p.y, level(2));
-  walk(p, [[-55.2, 28.5], [-57.4, 28.5], [-57.4, 23.5]]);
+  walk(p, [[-55.2, 24.9], [-57.4, 24.9], [-57.4, 19.9]]);
   near(p.y, level(1));
 });
 
@@ -67,11 +67,11 @@ test('升旗路線：501 經中棟旁的樓梯到一樓，穿過通道走到操�
   const p = createPlayer(-10, 5, level(3) + 0.05);
   walk(p, [[-14, 5], ...[...JOIN_UP].reverse()]); near(p.y, level(2));
   walk(p, [...JOIN_UP].reverse()); near(p.y, level(1));
-  walk(p, [[-14, 23.5], [-21.5, 23.5], [-21.5, 39], [-28.7, 47], [-28.7, 90]]);
+  walk(p, [[-14, 19.9], [-17.9, 19.9], [-17.9, 39], [-28.7, 47], [-28.7, 90]]);
 });
 
 test('前棟西側樓梯下來，可沿西側通道走到後棟', () => {
-  near(walk(createPlayer(-60.2, 5, 1), [[-60.2, 23.5]]).y, level(1));
+  near(walk(createPlayer(-60.2, 5, 1), [[-60.2, 19.9]]).y, level(1));
 });
 
 test('教室可以進去', () => {
@@ -164,4 +164,15 @@ test('AI 中心可以從正門走進去，繞過家具走到最裡面，而且�
 test('38 種植物都種在校園裡，而且都有地方可以站著看', () => {
   const world = buildWorld(), physics = createPhysics(world.boxes);
   for (let k = 1; k <= 38; k++) assert.ok(plantView(world.trees, k, physics), `${k} ${SPECIES[k].name}`);
+});
+
+test('二樓南側走廊：從中棟西端的樓梯口走到自然教室，也能從後門進積木教室', () => {
+  const p = walk(createPlayer(-14, 30.4, level(2) + 0.05), [[-18, 30.4], [-50, 30.8]]); near(p.y, level(2));
+  walk(p, [[-16.3, 30.4], [-16.3, 28.3]]);
+  assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith('積木教室'));
+});
+
+test('教務處穿過教師辦公室可以走到總務處', () => {
+  const p = walk(createPlayer(12.5, 13.3, 1), [[6, 12.6], [3, 12.3], [-3, 12.6], [-5, 12.6]]);
+  assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith('總務處'));
 });

@@ -69,6 +69,7 @@ const PATTERNS = {
   pinkTile: [0.115, 0.1, 0, 0.5, 0.08], whiteTile: [0.115, 0.1, 0, 0.42, 0.03], lilac: [0.115, 0.1, 0, 0.2, 0.03], floorTile: [0.11, 0.11, 0, 0.35, 0.1],
   glassBlock: [0.19, 0.19, 0, -0.9, 0.5], granite: [0.02, 0.02, 0, 0, 0.4], terrazzo: [0.02, 0.02, 0, 0, 0.35],
   pebble: [0.03, 0.03, 0, 0, 0.25], vinylWood: [1.2, 1.2, 0, 0.16, 0.08], floorWhite: [1, 1, 0, 0.12, 0.02], greyWood: [1e4, 0.03, 0, 0.12, 0.06], terrTile: [0.4, 0.4, 0, 0.3, 0.1], desk: [1e4, 0.03, 0, 0.12, 0.08], tableTop: [1e4, 0.04, 0, 0.1, 0.08], curtain: [0.09, 0.09, 0, 0.35, 0.15], ceiling: [0.6, 0.6, 0, 0.22, 0.03], roofUnder: [0.28, 1e4, 0, 0.35, 0], washed: [0.025, 0.025, 0, 0, 0.3], blockWhite: [0.4, 0.2, 1, 0.12, 0.05], vinyl: [0.6, 1.2, 0, 0.3, 0.05], rubber: [0.5, 0.5, 0, 0.15, 0.06], stage: [2.4, 0.15, 1, 0.15, 0.15],
+  zebra: [1e4, 0.16, 0, 0.5, 0.12], vinylTile: [0.45, 0.45, 0, 0.18, 0.08], ceilPanel: [0.6, 0.6, 0, 0.25, 0.03], plaid: [0.09, 0.09, 0, 0.3, 0.25],
   block: [0.4, 0.2, 1, 0.3, 0.08], shutter: [1e4, 0.11, 0, 0.45, 0], blueRoof: [0.45, 1e4, 0, 0.18, 0], solar: [1, 1.7, 0, -1.3, 0.06],
 };
 function patterned(mat, [w, h, bond, depth, vary]) {
@@ -246,9 +247,41 @@ function paintItcm(g, w, h) {
   [['#3f78c0', 212], ['#d8553c', 226], ['#e0a82e', 250], ['#5bb070', 280], ['#c25a90', 310], ['#3f78c0', 340], ['#e08a3a', 370]].forEach(([c, x], i) => { if (i < 2) { g.fillStyle = c; g.fillRect(x * s, 70 * s, 9 * s, 18 * s); } else { circle(g, x * s, 74 * s, 4 * s, '#f0c8a0'); g.fillStyle = c; g.fillRect((x - 3) * s, 78 * s, 6 * s, 14 * s); } });
 }
 // 川堂的彩繪：依照片的配色與題材重新畫（星球、雲浪、燈塔般的屋頂、花），不是原圖
+// 資科布幕與積木教室的「機關王國」：依照片的版面與配色重新畫
+function paintLab(g, w, h, kind) {
+  const s = h / 100, W = w / s, sea = kind === 'steam', font = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+  const bg = g.createLinearGradient(0, 0, 0, h); (sea ? [[0, '#1f5fa8'], [0.45, '#3f9ad0'], [0.7, '#5fb4d8'], [0.72, '#e2a64a'], [1, '#d08a34']] : [[0, '#3a93c8'], [0.5, '#2a78b4'], [1, '#1b4f8c']]).forEach(([p, c]) => bg.addColorStop(p, c));
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  const text = (t, x, y, size, color, stroke) => { g.font = `900 ${size * s}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; if (stroke) { g.strokeStyle = stroke; g.lineWidth = size * s * 0.18; g.lineJoin = 'round'; g.strokeText(t, x * s, y * s); } g.fillStyle = color; g.fillText(t, x * s, y * s); };
+  const disc = (x, y, r, c) => { g.beginPath(); g.arc(x * s, y * s, r * s, 0, 7); g.fillStyle = c; g.fill(); };
+  const gear = (x, y, r, c) => { for (let i = 0; i < 8; i++) disc(x + Math.cos(i * 0.785) * r, y + Math.sin(i * 0.785) * r, r * 0.24, c); disc(x, y, r * 0.95, c); disc(x, y, r * 0.4, '#2a6ea8'); };
+  if (sea) {
+    for (let i = 0; i < 14; i++) { g.strokeStyle = '#d8f0fa88'; g.lineWidth = 0.6 * s; g.beginPath(); g.arc((i * 37 % W) * s, (8 + i * 13 % 34) * s, (1.5 + i % 4) * s, 0, 7); g.stroke(); }
+    g.fillStyle = '#17336e'; g.fillRect((W - 46) * s, 3 * s, 43 * s, 9 * s); text('LEARNING LAB', W - 24.5, 7.8, 5, '#ffffff');
+    [['機', '#7fd8f0'], ['關', '#f6e04a'], ['王', '#f08a2a'], ['國', '#a8e05a']].forEach(([t, c], i) => text(t, W / 2 - 38 + i * 25, 15, 17, c, '#23407a'));
+    text('智高樹', W - 30, 27, 6, '#ffffff', '#1f5fa8'); g.strokeStyle = '#d8dde0'; g.lineWidth = 3 * s; g.beginPath(); g.moveTo((W - 38) * s, 72 * s); g.lineTo((W - 38) * s, 36 * s); g.stroke();
+    [['#d8433c', -12, 48], ['#3fa85a', -8, 58], ['#f0c030', 8, 44], ['#7a5ab0', 10, 56], ['#e8e8ea', 0, 36]].forEach(([c, dx, y]) => gear(W - 38 + dx, y, 5, c));
+    [...'STEAM'].forEach((t, i) => text(t, W / 2 - 24 + i * 12, 82, 12, ['#e0559a', '#f08a2a', '#7a5ab0', '#3f9ad0', '#d8433c'][i], '#ffffff'));
+    ['A 4公分積木系統', 'B 2公分積木系統', 'C 1公分積木系統'].forEach((t, i) => text(t, W - 26, 79 + i * 7, 4.2, '#4a2a12')); ['基礎課程', '創意機構', '綠色能源', '競賽培訓'].forEach((t, i) => { g.fillStyle = i % 2 ? '#2f8a5a' : '#e0a030'; g.fillRect(8 * s, (30 + i * 9) * s, 24 * s, 6 * s); text(t, 20, 33.3 + i * 9, 4, '#ffffff'); });
+    for (const [x, y, c] of [[W - 62, 18, '#f0a030'], [44, 24, '#f6d84a'], [36, 14, '#f0803a']]) { g.fillStyle = c; g.beginPath(); g.ellipse(x * s, y * s, 6 * s, 3.4 * s, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo((x + 5) * s, y * s); g.lineTo((x + 10) * s, (y - 4) * s); g.lineTo((x + 10) * s, (y + 4) * s); g.fill(); disc(x - 3, y - 1, 0.8, '#17202c'); }
+    return;
+  }
+  for (let i = 0; i < 40; i++) disc(i * 61 % W, i * 37 % 100, 0.5 + i % 3 * 0.3, '#ffffff66');
+  if (kind === 'think') {
+    text('運算思維 科學創意 科技創新', W / 2, 17, 9.4, '#ffffff'); ['Information', 'Technology', 'Coding', 'Maker'].forEach((t, i) => text(t, W * (0.17 + i * 0.22), 29, 5, i % 2 ? '#d8f0ff' : '#ffffff'));
+    for (const [x, y, r, c] of [[16, 50, 6, '#e0b84a'], [W * 0.38, 62, 9, '#5fb0dc'], [W - 20, 48, 7, '#e0b84a'], [W * 0.7, 76, 6, '#8fd0ea']]) gear(x, y, r, c);
+    g.fillStyle = '#26303c'; g.fillRect(14 * s, 74 * s, 24 * s, 8 * s); disc(18, 84, 4, '#e0843a'); disc(34, 84, 4, '#e0843a');
+  } else {
+    ['Information 資', 'Technology 科', 'Coding 程', 'Maker 創'].forEach((t, i) => text(t, W * 0.36, 12 + i * 8, 5.4, '#d8f0ff')); text('資科創想園地', W * 0.55, 50, 12, '#ffffff');
+    g.strokeStyle = '#8fd0ea'; g.lineWidth = 0.7 * s;
+    for (let i = 0; i < 9; i++) { const x = 12 + (i % 5) * 22 + (i > 4 ? 11 : 0), y = i > 4 ? 84 : 67; g.beginPath(); for (let k = 0; k <= 6; k++) g.lineTo((x + 10 * Math.sin(k * 1.047)) * s, (y + 10 * Math.cos(k * 1.047)) * s); g.stroke(); if (i % 2) gear(x, y, 4, '#e8f4fa'); else { g.fillStyle = ['#e0843a', '#5bb070', '#e0c04a'][i % 3]; g.fillRect((x - 4) * s, (y - 3) * s, 8 * s, 6 * s); } }
+    disc(W * 0.8, 20, 6, '#e8edf2'); g.fillStyle = '#e8edf2'; g.fillRect(W * 0.76 * s, 26 * s, 9 * s, 9 * s); disc(W * 0.78, 19, 1.4, '#26303c'); disc(W * 0.82, 19, 1.4, '#26303c');
+  }
+}
 function paintMural(g, w, h, kind) {
   if (kind === 'stage') return paintStage(g, w, h);
   if (kind === 'itcm') return paintItcm(g, w, h);
+  if (kind === 'think' || kind === 'maker' || kind === 'steam') return paintLab(g, w, h, kind);
   let seed = kind === 'sky' ? 7 : kind * 31;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const sky = kind === 'sky', base = sky ? ['#b9b8c4', '#a9a8b6'] : [['#6f86c9', '#c79ad6'], ['#3f5f55', '#d79aa8'], ['#4f9ac0', '#e6c06a'], ['#7a4a35', '#e39a4a']][kind - 1];
