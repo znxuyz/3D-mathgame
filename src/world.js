@@ -19,7 +19,7 @@ export const COLORS = {
   glass2: 0x5f8f93, floor: 0x6b8274, palm: 0x4f7a3a, cone: 0x9be52f, red: 0xd2402f, yellow: 0xf0c230, mural: 0x7cc3e6, wood: 0xc79c63, classFloor: 0xd8cdb8, board: 0x2f5b49, screen: 0x1d2733,
   pinkTile: 0xf0bfb0, whiteTile: 0xe6e6e2, lilac: 0xc6c4d2, floorTile: 0xb0949a, terrazzo: 0xaaa59a, granite: 0xb8a9a0, glassBlock: 0x7f918f,
   sill: 0x6f8f78, cyan: 0x25b9c6, maroon: 0x4f2d2a, stepGrey: 0x9a958c, lime: 0x7fb03c, sofa: 0x5b93d6, paleBlue: 0xcfdbe4,
-  roofUnder: 0xa4a9ab, washed: 0xcbc5bc, blockWhite: 0xebe7db, stage: 0x65393b, net: 0x2a3036, navy: 0x2f4a78, vinyl: 0xcfc8c1, epoxy: 0x84696d, rubber: 0x5b6468, soil: 0x7d6a52, brown: 0x8c7565, amber: 0xe0a035,
+  roofUnder: 0xa4a9ab, washed: 0xcbc5bc, ceiling: 0xe2e1dc, lamp: 0xffffff, chair: 0x2450c4, lightGreen: 0x7fce8f, blockWhite: 0xebe7db, stage: 0x65393b, net: 0x2a3036, navy: 0x2f4a78, vinyl: 0xcfc8c1, epoxy: 0x84696d, rubber: 0x5b6468, soil: 0x7d6a52, brown: 0x8c7565, amber: 0xe0a035,
 };
 
 export function buildWorld() {
@@ -63,6 +63,47 @@ export function buildWorld() {
     const cz = (z0 + z1) / 2;
     paint2('classFloor', x0, x1, z0, z1, y);
     for (const z of [z0 + (z1 - z0) * 0.3, z0 + (z1 - z0) * 0.7]) box('line', x0 + 1.5, x1 - 1.5, y + 3.2, y + 3.28, z - 0.12, z + 0.12, false); // 日光燈
+    if (kind === 'pc') { // 電腦教室：面向東側白板，五排長桌；門在右後方，南側（靠走廊）留走道
+      const say = (text, x, h, z, ry, w, hh, bg, fg) => signs.push({ text, x, y: y + h, z, ry, w, h: hh, bg, fg, fine: true }), E = -Math.PI / 2;
+      box('ceiling', x0, x1, y + 2.95, y + 3, z0, z1, false);
+      for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) box('lamp', x0 + 1.5 + i * 3, x0 + 2.1 + i * 3, y + 2.935, y + 2.95, z0 + 1 + k * 2.2, z0 + 1.6 + k * 2.2, false);
+      for (const x of [x0 + 3.2, x0 + 6.3]) for (let k = 0; k < 3; k++) { // 吊扇
+        const z = z0 + 2.2 + k * 2.5;
+        box('dark', x - 0.12, x + 0.12, y + 2.5, y + 2.68, z - 0.12, z + 0.12, false); box('dark', x - 0.02, x + 0.02, y + 2.68, y + 2.95, z - 0.02, z + 0.02, false);
+        for (let b = 0; b < 5; b++) { const q = b * 1.257 + k; beam('trunk', [x + 0.42 * Math.cos(q), y + 2.6, z + 0.42 * Math.sin(q)], [0.62, 0.015, 0.14], [0.15, -q, 0]); }
+      }
+      for (let i = 0; i < 5; i++) {
+        const x = x0 + 1.35 + i * 1.28, za = z0 + 0.35, n = 12, w = (7.55 - 0.35) / n;
+        box('white', x, x + 0.65, y + 0.7, y + 0.74, za, z0 + 7.55, false); box('ceiling', x + 0.5, x + 0.54, y + 0.15, y + 0.7, za, z0 + 7.55, false);
+        for (let k = 0; k <= 4; k++) box('steel', x + 0.05, x + 0.6, y, y + 0.7, za + k * 3 * w - 0.02, za + k * 3 * w + 0.02, false);
+        boxes.push({ color: null, solid: true, x0: x, x1: x + 0.65, y0: y, y1: y + 1.1, z0: za, z1: z0 + 7.55 });
+        for (let k = 0; k < n; k++) {
+          const z = za + (k + 0.5) * w, lit = (i * 5 + k * 3) % 4;
+          box('screen', x + 0.36, x + 0.4, y + 0.84, y + 1.15, z - 0.25, z + 0.25, false); box('screen', x + 0.38, x + 0.42, y + 0.74, y + 0.9, z - 0.03, z + 0.03, false);
+          if (lit > 1) box(lit === 2 ? 'navy' : 'paleBlue', x + 0.352, x + 0.36, y + 0.86, y + 1.13, z - 0.235, z + 0.235, false);
+          box('dark', x + 0.08, x + 0.21, y + 0.74, y + 0.76, z - 0.2, z + 0.16, false);
+          if (k % 3 === 2) box('screen', x + 0.25, x + 0.6, y + 0.74, y + 1.05, z + w / 2 - 0.045, z + w / 2 + 0.045, false); // 主機
+          box('chair', x - 0.4, x - 0.05, y + 0.4, y + 0.44, z - 0.18, z + 0.18, false); box('chair', x - 0.43, x - 0.39, y + 0.55, y + 0.82, z - 0.18, z + 0.18, false); box('steel', x - 0.25, x - 0.2, y, y + 0.4, z - 0.15, z + 0.15, false);
+        }
+      }
+      // 前方：白板、投影機、教具架、布條、紅框布告欄
+      box('steel', x1 - 0.07, x1 - 0.02, y + 0.95, y + 2.15, cz - 1.05, cz + 1.05, false); box('white', x1 - 0.08, x1 - 0.07, y + 1, y + 2.1, cz - 1, cz + 1, false);
+      box('white', x1 - 0.8, x1 - 0.5, y + 2.35, y + 2.5, cz - 0.15, cz + 0.15, false);
+      for (let h = 0; h < 5; h++) box('white', x1 - 0.45, x1 - 0.05, y + 0.3 + h * 0.4, y + 0.33 + h * 0.4, z0 + 0.5, cz - 1.2, false);
+      boxes.push({ color: null, solid: true, x0: x1 - 0.45, x1, y0: y, y1: y + 2, z0: z0 + 0.5, z1: cz - 1.2 });
+      for (let h = 0; h < 4; h++) for (let k = 0; k < 7; k++) box(['wood', 'mural', 'steel', 'yellow', 'white', 'teal', 'key'][(k * 3 + h * 2) % 7], x1 - 0.4, x1 - 0.08, y + 0.33 + h * 0.4, y + 0.5 + h * 0.4 + (k % 3) * 0.05, z0 + 0.55 + k * 0.4, z0 + 0.88 + k * 0.4, false);
+      box('sofa', x1 - 0.45, x1 - 0.05, y, y + 0.95, cz + 1.2, cz + 2); box('wood', x1 - 0.5, x1 - 0.05, y, y + 0.8, cz + 2.2, cz + 2.8);
+      say('資訊倫理安全\n行動網路使用安全 宣導講座', x1 - 0.06, 2.5, cz - 2.55, E, 3.2, 0.5, '#a9cbea', '#1f3f8a'); say('廣達 游於智　普及課程', x1 - 0.06, 2.5, cz + 2.4, E, 3.4, 0.5, '#f0a63a', '#7a2a1a');
+      say('假日學隊', x1 - 0.06, 1.75, cz + 2, E, 1.6, 0.8, '#e9efd0', '#2e8a4a');
+      box('red', x1 - 0.06, x1 - 0.03, y + 0.9, y + 2.15, cz + 3, cz + 4.1, false); box('paleBlue', x1 - 0.07, x1 - 0.06, y + 1, y + 2.05, cz + 3.12, cz + 3.98, false);
+      // 北牆：宣導海報、冷氣、布條；窗邊矮櫃與電視
+      ['#e8d86a', '#d9a6d6', '#5aa0d8', '#7fbce8', '#e6d24a'].forEach((bg, i) => say(['保護個資', '時間管理', '想一想再 PO', '尊重他人', '網路禮儀'][i], x0 + 1 + i * 1.05, 1.6, z0 + 0.03, 0, 0.95, 1.1, bg, '#23406a'));
+      say('特色類　白金獎\nSchools CyberFair', x0 + 1.9, 2.55, z0 + 0.03, 0, 3, 0.65, '#dfe9b0', '#a0243a');
+      box('yellow', x1 - 1.7, x1 - 0.8, y, y + 1.3, z0 + 0.02, z0 + 0.35);
+      for (const [a, b] of [[z0 + 0.02, z0 + 0.25], [z1 - 0.25, z1 - 0.02]]) box('white', x1 - 3.4, x1 - 2.4, y + 2.45, y + 2.75, a, b, false);
+      box('lightGreen', x1 - 2.6, x1 - 1.4, y, y + 0.8, z1 - 0.4, z1 - 0.02); box('screen', x1 - 1.9, x1 - 1.4, y + 1.95, y + 2.25, z1 - 0.3, z1 - 0.1, false);
+      return;
+    }
     if (kind === 'class') {
       box('board', x1 - 0.18, x1 - 0.12, y + 0.9, y + 2.2, cz - 3, cz + 3, false);
       box('wood', x1 - 0.2, x1 - 0.12, y + 0.84, y + 0.9, cz - 3, cz + 3, false);
@@ -97,7 +138,7 @@ export function buildWorld() {
     }
   }
   const paint2 = (c, x0, x1, z0, z1, y) => box(c, x0, x1, y, y + 0.012, z0, z1, false);
-  const kindOf = n => n === '廁所' ? 'wc' : /^\d{3}$/.test(n) ? 'class' : /自然|積木|資科|食育|音樂|視聽|陽光|幼兒/.test(n) ? 'lab' : /圖書/.test(n) ? 'library' : 'office';
+  const kindOf = n => n === '廁所' ? 'wc' : n === '電腦教室' ? 'pc' : /^\d{3}$/.test(n) ? 'class' : /自然|積木|資科|食育|音樂|視聽|陽光|幼兒/.test(n) ? 'lab' : /圖書/.test(n) ? 'library' : 'office';
   const doorSign = (text, x, y, z, ry) => signs.push({ text, x, y, z, ry, w: Math.min(2.6, 0.5 + text.length * 0.3), h: 0.42, bg: '#2b6652', fg: '#ffffff' });
 
   // 一排教室。a = 沿走廊方向，d = 從走廊外緣往室內的深度。
@@ -374,10 +415,10 @@ export function buildWorld() {
       ['教務處', 5.2, EX, 11.3, 21.5, 'e', 13.5], ['學務處', 5.2, EX, 21.7, 37, 'e', 25.5]],
   }, {
     walls: [['x', 6.5, WX, EX + 0.2, 0.5], ['z', WX, 11.1, 29.7, 15.5, 27], ['z', WX, 32.5, 37], ['z', EX, 11.1, 29.7, 15.5, 27], ['x', 12.7, -12.3, EX], ['x', 20, -12.3, EX],
-      ['z', 0.4, 12.9, 20], ['z', -4, 20.2, 29.5], ['z', 5, 20.2, 29.5], ['x', INNER, WX + 0.2, EX, 2]],
+      ['z', 0.4, 12.9, 20], ['z', -4, 20.2, 29.5], ['z', 5, 20.2, 29.5], ['x', INNER, WX + 0.2, EX, -2.8]],
     rooms: [['校長室', -7.9, 8.7, 6.7, 12.7, 'n', 0.5], ['食育美學堂', -12.3, 0.4, 12.9, 20, 'w', 15.5], ['校史室', 0.6, EX, 12.9, 20, 'e', 15.5],
       ['資訊室', -12.3, -4, 20.2, 29.5, 'w', 27], ['主計室・人事室', 5.2, EX, 20.2, 29.5, 'e', 27],
-      ['電腦教室', -3.8, 5, 20.2, 29.5, 's', 2], ['資科程創教室', -9.8, 10.5, 32.7, 39.9, 'c', 0]],
+      ['電腦教室', -3.8, 5, 20.2, 29.5, 's', -2.8], ['資科程創教室', -9.8, 10.5, 32.7, 39.9, 'c', 0]],
   }, {
     walls: [['x', 6.5, WX, EX + 0.2, 0.5], ['z', WX, 11.1, 37, 13.5, 25.5], ['z', EX, 11.1, 37, 15], ['z', -4, 11.1, 37, 28], ['z', 5, 11.1, 37, 28], ['x', 11.1, -8.1, -4], ['x', 11.1, 5, 8.9],
       ['x', 21.5, -12.3, -4], ['x', 21, -3.8, 5]],
@@ -408,7 +449,7 @@ export function buildWorld() {
       doorSign(name, sx, y + 2.65, sz, ry);
       if (side === 'iw') doorSign(name, 5.22, y + 2.65, d, Math.PI / 2);
       // 門口先留出走道再擺桌椅
-      side === 's' ? furnish(kindOf(name), x0, x1, z0, z1 - 2, y, 1.6) : side === 'n' ? furnish(kindOf(name), x0, x1, z0 + (z1 - z0 > 8 ? 1 : 0), z1, y, 3.4) : furnish(kindOf(name), x0, x1, z0, z1, y, 3.4);
+      side === 's' ? furnish(kindOf(name), x0, x1, z0, z1, y) : side === 'n' ? furnish(kindOf(name), x0, x1, z0 + (z1 - z0 > 8 ? 1 : 0), z1, y, 3.4) : furnish(kindOf(name), x0, x1, z0, z1, y, 3.4);
     }
   });
   { // 二樓東西向室內走廊：南牆是資科程創教室的彩繪白牆與高窗

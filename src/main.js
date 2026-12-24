@@ -67,7 +67,7 @@ const PATTERNS = {
   step: [0.3, 0.15, 1, 0.3, 0.15], plaza: [0.4, 0.2, 1, 0.3, 0.28], paving: [0.6, 0.6, 0, 0.18, 0.08],
   pinkTile: [0.115, 0.1, 0, 0.5, 0.08], whiteTile: [0.115, 0.1, 0, 0.42, 0.03], lilac: [0.115, 0.1, 0, 0.2, 0.03], floorTile: [0.11, 0.11, 0, 0.35, 0.1],
   glassBlock: [0.19, 0.19, 0, -0.9, 0.5], granite: [0.02, 0.02, 0, 0, 0.4], terrazzo: [0.02, 0.02, 0, 0, 0.35],
-  roofUnder: [0.28, 1e4, 0, 0.35, 0], washed: [0.025, 0.025, 0, 0, 0.3], blockWhite: [0.4, 0.2, 1, 0.12, 0.05], vinyl: [0.6, 1.2, 0, 0.3, 0.05], rubber: [0.5, 0.5, 0, 0.15, 0.06], stage: [2.4, 0.15, 1, 0.15, 0.15],
+  ceiling: [0.6, 0.6, 0, 0.22, 0.03], roofUnder: [0.28, 1e4, 0, 0.35, 0], washed: [0.025, 0.025, 0, 0, 0.3], blockWhite: [0.4, 0.2, 1, 0.12, 0.05], vinyl: [0.6, 1.2, 0, 0.3, 0.05], rubber: [0.5, 0.5, 0, 0.15, 0.06], stage: [2.4, 0.15, 1, 0.15, 0.15],
   block: [0.4, 0.2, 1, 0.3, 0.08], shutter: [1e4, 0.11, 0, 0.45, 0], blueRoof: [0.45, 1e4, 0, 0.18, 0], solar: [1, 1.7, 0, -1.3, 0.06],
 };
 function patterned(mat, [w, h, bond, depth, vary]) {
@@ -98,7 +98,7 @@ const surfaces = new Map();
 function surface(color, side = THREE.FrontSide) {
   const key = color + side;
   if (!surfaces.has(key)) {
-    const m = material(color, { side, ...(color === 'glass' || color === 'net' ? { transparent: true, opacity: color === 'net' ? 0.22 : 0.45 } : {}) });
+    const m = material(color, { side, ...(color === 'lamp' ? { emissive: 0xffffff, emissiveIntensity: 0.6 } : {}), ...(color === 'glass' || color === 'net' ? { transparent: true, opacity: color === 'net' ? 0.22 : 0.45 } : {}) });
     surfaces.set(key, PATTERNS[color] ? patterned(m, PATTERNS[color]) : m);
   }
   return surfaces.get(key);
