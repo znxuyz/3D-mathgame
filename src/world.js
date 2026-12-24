@@ -9,6 +9,7 @@ const CORRIDOR = 3;
 const RAIL = 1.1;
 
 import { buildAiCenter } from './ai-center.js';
+import { SPECIES, plantCampus, girth } from './plants.js';
 
 export const COLORS = {
   wall: 0xe9e1cf, slab: 0xcfcabd, brick: 0xa5553f, rail: 0xf3eee2, glass: 0x9fc6d8,
@@ -160,9 +161,9 @@ export function buildWorld() {
       }
       // 兩側窗下：一般教室是藍色矮櫃，自然教室是白色窗台；格紋窗簾
       for (const [a, b, w] of [[z0, z0 + 0.4, z0 + 0.12], [z1 - 0.4, z1, z1 - 0.2]]) {
-        if (!nature) { box('cabinet', x0 + 2.7, x1 - 1.3, y, y + 0.72, a, b); for (let x = x0 + 3.2; x < x1 - 1.4; x += 0.6) box('dark', x, x + 0.015, y + 0.08, y + 0.68, a - 0.003, b + 0.003, false); }
-        box('white', x0 + 2.7, x1 - (nature ? 0.4 : 1.3), y + (nature ? 0.84 : 0.72), y + (nature ? 0.88 : 0.76), a, b, false);
-        for (const x of [x0 + 2.6, (x0 + x1) / 2 + 0.6, x1 - 1.1]) box('curtain', x, x + 0.35, y + 0.95, y + 2.6, w, w + 0.08, false);
+        if (!nature) { box('cabinet', x0 + 2.7, x1 - 2.1, y, y + 0.72, a, b); for (let x = x0 + 3.2; x < x1 - 2.2; x += 0.6) box('dark', x, x + 0.015, y + 0.08, y + 0.68, a - 0.003, b + 0.003, false); }
+        box('white', x0 + 2.7, x1 - (nature ? 0.4 : 2.1), y + (nature ? 0.84 : 0.72), y + (nature ? 0.88 : 0.76), a, b, false);
+        for (const x of [x0 + 2.6, (x0 + x1) / 2 + 0.6, x1 - (nature ? 1.1 : 2.4)]) box('curtain', x, x + 0.35, y + 0.95, y + 2.6, w, w + 0.08, false);
       }
       box('white', x1 - (nature ? 2.4 : 1.6), x1 - (nature ? 1.4 : 0.6), y + 2.5, y + 2.8, nature ? z1 - 0.25 : z0 + 0.02, nature ? z1 - 0.02 : z0 + 0.25, false); // 冷氣
     } else if (kind === 'wc') { // 隔間與洗手台
@@ -335,21 +336,25 @@ export function buildWorld() {
             });
           }
         } else {
-          const door = b.a0 + 1;
-          B('pinkTile', b.a0, door, y, yt, CORRIDOR, W);
-          B('pinkTile', door, door + 1.4, y + 2.3, yt, CORRIDOR, W);
-          windowWall(door + 1.4, b.a1, y, CORRIDOR);
-          // 鋁框門：門框、氣窗，門板往室內開、貼著牆
-          for (const q of [door, door + 1.36]) B('shutter', q, q + 0.04, y, y + 2.3, CORRIDOR - 0.02, W + 0.02, false);
-          B('shutter', door, door + 1.4, y + 2.02, y + 2.07, CORRIDOR - 0.02, W + 0.02, false); B('glass', door + 0.04, door + 1.36, y + 2.07, y + 2.28, CORRIDOR + 0.08, CORRIDOR + 0.12, false); B('shutter', door, door + 1.4, y + 2.28, y + 2.33, CORRIDOR - 0.02, W + 0.02, false);
-          B('shutter', door - 0.86, door - 0.02, y + 0.02, y + 2, W + 0.03, W + 0.07, false); B('paleBlue', door - 0.76, door - 0.12, y + 1, y + 1.9, W + 0.07, W + 0.08, false); B('dark', door - 0.8, door - 0.76, y + 0.95, y + 1.08, W + 0.07, W + 0.12, false);
+          const name = b.names?.[L], twin = /^\d{3}$|教室$/.test(name ?? ''); // 教室前後各一扇單人門，其他房間一個門口
+          const door = b.a0 + 1, dw = twin ? 0.95 : 1.4;
+          const doorway = (at, hinge) => { // 鋁框門：門框、氣窗，門板往室內開、貼著牆；hinge −1 開在左邊、1 開在右邊
+            const end = at + dw, q0 = hinge < 0 ? at - 0.88 : end + 0.02;
+            B('pinkTile', at, end, y + 2.3, yt, CORRIDOR, W);
+            for (const q of [at, end - 0.04]) B('shutter', q, q + 0.04, y, y + 2.3, CORRIDOR - 0.02, W + 0.02, false);
+            B('shutter', at, end, y + 2.02, y + 2.07, CORRIDOR - 0.02, W + 0.02, false); B('glass', at + 0.04, end - 0.04, y + 2.07, y + 2.28, CORRIDOR + 0.08, CORRIDOR + 0.12, false); B('shutter', at, end, y + 2.28, y + 2.33, CORRIDOR - 0.02, W + 0.02, false);
+            B('shutter', q0, q0 + 0.86, y + 0.02, y + 2, W + 0.03, W + 0.07, false); B('paleBlue', q0 + 0.12, q0 + 0.74, y + 1, y + 1.9, W + 0.07, W + 0.08, false);
+            const h = hinge < 0 ? q0 + 0.06 : q0 + 0.76; B('dark', h, h + 0.04, y + 0.95, y + 1.08, W + 0.07, W + 0.12, false);
+          };
+          B('pinkTile', b.a0, door, y, yt, CORRIDOR, W); doorway(door, -1);
+          if (twin) { windowWall(door + dw, b.a1 - 1 - dw, y, CORRIDOR); doorway(b.a1 - 1 - dw, 1); B('pinkTile', b.a1 - 1, b.a1, y, yt, CORRIDOR, W); }
+          else windowWall(door + dw, b.a1, y, CORRIDOR);
           for (const q of ledge ? [door + 3, door + 5.2] : []) { B('white', q, q + 0.85, y + 2.45, y + 3, CORRIDOR - 0.36, CORRIDOR - 0.04, false); B('dark', q + 0.08, q + 0.53, y + 2.5, y + 2.95, CORRIDOR - 0.37, CORRIDOR - 0.36, false); }
-          const name = b.names?.[L];
           if (name) {
             const z0 = side === 's' ? edge - depth + 0.2 : edge + W, z1 = side === 's' ? edge - W : edge + depth - 0.2;
-            rooms.push({ name, wc: name === '廁所', x0: b.a0 + 0.1, x1: b.a1 - 0.1, y, z0, z1, door: [door + 0.7, side === 's' ? edge - 1.5 : edge + 1.5], dir: side === 's' ? 0 : Math.PI });
-            if (name !== '廁所') doorSign(name, door + 0.7, y + 2.65, side === 's' ? edge - CORRIDOR + 0.02 : edge + CORRIDOR - 0.02, side === 's' ? 0 : Math.PI);
-            else signs.push({ text: name, x: door + 0.7, y: y + 2.65, z: side === 's' ? edge - CORRIDOR + 0.02 : edge + CORRIDOR - 0.02, ry: side === 's' ? 0 : Math.PI, w: 1.1, h: 0.42, bg: '#2f6f9f', fg: '#ffffff' });
+            rooms.push({ name, wc: name === '廁所', x0: b.a0 + 0.1, x1: b.a1 - 0.1, y, z0, z1, door: [door + dw / 2, side === 's' ? edge - 1.5 : edge + 1.5], dir: side === 's' ? 0 : Math.PI, door2: twin && [b.a1 - 1 - dw / 2, side === 's' ? edge - 1.5 : edge + 1.5] });
+            if (name !== '廁所') doorSign(name, door + dw / 2, y + 2.65, side === 's' ? edge - CORRIDOR + 0.02 : edge + CORRIDOR - 0.02, side === 's' ? 0 : Math.PI);
+            else signs.push({ text: name, x: door + dw / 2, y: y + 2.65, z: side === 's' ? edge - CORRIDOR + 0.02 : edge + CORRIDOR - 0.02, ry: side === 's' ? 0 : Math.PI, w: 1.1, h: 0.42, bg: '#2f6f9f', fg: '#ffffff' });
             furnish(kindOf(name), b.a0 + 0.1, b.a1 - 0.1, z0, z1, y);
           }
         }
@@ -839,7 +844,7 @@ export function buildWorld() {
     blocker(c - 2.6, c + 2.6, d - 2.6, d + 2.6, 2.6);
   }
   // 中庭圓形花台
-  box('brick', -40, -37, 0, 0.6, 13, 16); trees.push([-38.5, 14.5, 0.7], [-25.2, 15, 1.2]);
+  box('brick', -40, -37, 0, 0.6, 13, 16); trees.push([-38.5, 14.5, 1, 0.6, 12]); // 圓花台裡的桂花
 
   // 車棚（西側）與正門旁的兒童遊戲區
   box('blueRoof', -75.7, -72.4, 2.5, 2.6, -12, 38);
@@ -934,7 +939,14 @@ export function buildWorld() {
   grove(-60, -20, -20, -12, 7); grove(18, 56, -28, -26, 7); grove(31, 56, -19, -18, 7); grove(-69, -69, -20, 36, 6.5); grove(-70, -70, 66, 74, 7);
   grove(-56, -20, 42, 42, 6); grove(-10, 14, 46, 46, 6); grove(40, 60, 47, 47, 5); trees.push([25.5, 47.3, 1.3], [17.3, 41.3, 1.5], [17.4, 48.6, 1.3], [21.2, 21.5, 0.8], [18.6, 34, 0.6]); grove(-20, 13, 60, 67, 7);
   grove(86.3, 86.3, -5, 80, 7); grove(-70, 20, 130, 130, 6.5); grove(25, 25, 92, 128, 7); grove(35.5, 35.5, 92, 128, 7);
-  for (const [x, z, s, y] of trees) if (!y) blocker(x - 0.2, x + 0.2, z - 0.2, z + 0.2, 2.6 * s);
+  plantCampus(trees);
+  for (const t of trees) if (!t[3] && girth(t)) { const [x, z] = t, r = girth(t); blocker(x - r, x + r, z - r, z + r, r > 0.25 ? 1.1 : 2.4); }
+  for (const kind of Object.keys(SPECIES).slice(1)) { // 每種植物立一面名牌
+    const t = trees.find(q => q[4] == kind); if (!t) continue;
+    const x = t[0] + (t[3] ? 1.9 : girth(t) + 0.45), z = t[1] + girth(t) + 0.25;
+    box('steel', x - 0.02, x + 0.02, 0, 0.75, z - 0.02, z + 0.02, false); box('white', x - 0.29, x + 0.29, 0.62, 0.94, z - 0.012, z + 0.012, false);
+    for (const s of [1, -1]) signs.push({ text: `${kind}\n${SPECIES[kind].name.replace(/（.*/, '')}`, x, y: 0.78, z: z + s * 0.024, ry: s > 0 ? 0 : Math.PI, w: 0.54, h: 0.28, bg: '#2f6b45', fg: '#ffffff' });
+  }
 
   return { rooms, boxes, beams, rods, polys, arcs, arches, signs, trees, tracks };
 }

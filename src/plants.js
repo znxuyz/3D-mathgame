@@ -1,0 +1,196 @@
+// 校園植物：依「校園植物尋寶圖」的 38 種植物建模與配置。
+// 花、葉、果實的形狀與顏色參考學習單；花果不分季節一起顯示，方便辨認。
+
+// form 樹形；h 樹高、w 樹冠半徑（公尺）；leaf [形狀, 大小, 顏色]；bloom 花、fruit 果 [形狀, 大小, 顏色, 數量]；bark 樹皮
+const S = (name, form, h, w, leaf, bloom, fruit, bark = 0x7a6552) => ({ name, form, h, w, leaf, bloom, fruit, bark });
+export const SPECIES = {
+  0: S('', 'round', 6, 2.6, ['oval', 0.42, 0x4f7a34], null, null),
+  1: S('中東海棗', 'date', 9, 3, null, null, ['raceme', 0.9, 0xe08a2a, 9]),
+  2: S('黃槐', 'round', 4.6, 2, ['pinnate', 0.6, 0x5f9a3a], ['flower', 0.2, 0xf7cf1d, 70], ['pod', 0.35, 0x7d5a35, 10]),
+  3: S('美人樹', 'round', 7.5, 2.9, ['whorl', 0.36, 0x5b8f3c], ['flower', 0.3, 0xe5679c, 75], null, 0x7d8a63),
+  4: S('台灣欒樹', 'round', 6.8, 2.7, ['pinnate', 0.65, 0x4f8238], ['raceme', 0.5, 0xf0c52e, 22], ['ball', 0.17, 0xdd8172, 80]),
+  5: S('福木', 'column', 5.2, 1.25, ['oval', 0.42, 0x2f6b35], ['ball', 0.07, 0xdfe6b0, 16], ['ball', 0.12, 0xf0a02c, 14], 0x5d554a),
+  6: S('大花紫薇', 'round', 5.4, 2.1, ['oval', 0.5, 0x5a8040], ['flower', 0.26, 0xb96ad6, 55], ['ball', 0.09, 0x6e4a2c, 20]),
+  7: S('鳳凰木', 'umbrella', 6.4, 4.1, ['pinnate', 0.8, 0x5ea13c], ['flower', 0.3, 0xe2331d, 120], ['pod', 0.6, 0x5c3f26, 12]),
+  8: S('胡椒木', 'shrub', 1.1, 0.8, ['pinnate', 0.2, 0x3f8f35], ['ball', 0.04, 0xcaa23a, 18], ['ball', 0.045, 0x6f8a36, 12]),
+  9: S('蒲葵', 'fan', 6.6, 1.5, ['fan', 1.25, 0x5d8f3e], ['raceme', 0.7, 0xd9b04a, 5], ['ball', 0.07, 0x3a4668, 24], 0x857463),
+  10: S('霸王櫚', 'fan', 6, 1.8, ['fan', 1.5, 0x9db5b0], ['raceme', 0.7, 0xcdb86a, 4], ['ball', 0.09, 0x8a7a42, 16], 0x8a8076),
+  11: S('黃花風鈴木', 'round', 6, 2.5, ['whorl', 0.2, 0x7d9a45], ['flower', 0.34, 0xfbc90f, 210], ['pod', 0.35, 0xa98c60, 6]),
+  12: S('桂花', 'shrub', 2.1, 1.05, ['oval', 0.24, 0x3f7a37], ['flower', 0.07, 0xf6efc4, 70], ['ball', 0.04, 0x4b4163, 14]),
+  13: S('水黃皮', 'round', 5.8, 2.5, ['oval', 0.4, 0x3f8c3a], ['raceme', 0.3, 0xd58fd0, 32], ['pod', 0.22, 0xb98a4c, 18]),
+  14: S('小葉欖仁', 'tier', 8.6, 2.5, ['whorl', 0.24, 0x6da544], ['raceme', 0.16, 0xcfd08a, 18], ['ball', 0.05, 0x5f8f6a, 16], 0x8c8070),
+  15: S('緬梔（雞蛋花）', 'candelabra', 3.6, 1.7, ['whorl', 0.55, 0x4f8f41], ['flower', 0.17, 0xfdf3c0, 60], null, 0x9a9184),
+  16: S('南洋杉', 'cone', 10.5, 2.1, ['frond', 0.95, 0x356b3a], ['pod', 0.22, 0xd98a45, 14], null, 0x6b5a4a),
+  17: S('光蠟樹', 'round', 6.8, 2.4, ['pinnate', 0.6, 0x55953f], ['raceme', 0.28, 0xe9ecc6, 18], ['raceme', 0.4, 0xc9b77c, 26], 0xa39a88),
+  18: S('山欖', 'round', 5.8, 2.1, ['whorl', 0.36, 0x4f7f63], ['ball', 0.08, 0xdde3b4, 24], ['ball', 0.1, 0x8aa551, 20]),
+  19: S('阿勃勒', 'round', 6.4, 2.5, ['pinnate', 0.6, 0x6a9c42], ['raceme', 0.85, 0xfdd21c, 65], ['pod', 0.7, 0x35261c, 14]),
+  20: S('苦楝', 'umbrella', 6.8, 3, ['pinnate', 0.62, 0x4b8d3b], ['ball', 0.16, 0xb79ad0, 60], ['ball', 0.07, 0xd9a34a, 50]),
+  21: S('雞冠刺桐', 'round', 5.2, 2.4, ['oval', 0.46, 0x4a8c3d], ['raceme', 0.42, 0xd9281f, 48], ['pod', 0.25, 0x7b5a45, 10], 0x8b7c69),
+  22: S('流蘇', 'round', 4.6, 2, ['oval', 0.32, 0x4f8f3a], ['burst', 0.26, 0xfbfbf2, 170], ['ball', 0.05, 0x3d5488, 18]),
+  23: S('無患子', 'round', 7, 2.6, ['pinnate', 0.72, 0x82a43c], ['ball', 0.08, 0xe6eaac, 24], ['ball', 0.1, 0xb98a3c, 55]),
+  24: S('羅漢松', 'column', 2.9, 0.75, ['needle', 0.26, 0x5e9a3c], ['pod', 0.1, 0xd9c98a, 14], ['ball', 0.045, 0x4a5a7a, 14]),
+  25: S('柚子', 'round', 4.2, 1.8, ['oval', 0.38, 0x2f7d36], ['flower', 0.13, 0xfdfbf0, 26], ['ball', 0.17, 0xb6c94e, 18]),
+  26: S('棋盤腳', 'round', 4.6, 1.6, ['whorl', 0.55, 0x4c8c45], ['burst', 0.3, 0xf2c4dc, 14], ['ball', 0.15, 0x7fa35a, 8]),
+  27: S('水茄苳', 'round', 4.2, 1.5, ['whorl', 0.48, 0x4a8537], ['burst', 0.24, 0xe58aa8, 26], ['pod', 0.18, 0x86a050, 14]),
+  28: S('黃玉蘭', 'round', 5.4, 1.6, ['oval', 0.5, 0x4d933c], ['flower', 0.2, 0xf0a83a, 34], ['ball', 0.09, 0x8d5638, 12]),
+  29: S('大葉欖仁', 'tier', 6.8, 3.2, ['whorl', 0.5, 0x5f9440, 0xc7472b], ['raceme', 0.25, 0xe2e3b0, 14], ['ball', 0.08, 0x7a9450, 18]),
+  30: S('煙火樹', 'shrub', 2, 1, ['oval', 0.36, 0x55433f, 0x7d3a4c], ['burst', 0.3, 0xf0b9c4, 30], null),
+  31: S('黑板樹', 'tier', 10, 2.6, ['whorl', 0.36, 0x47813c], ['ball', 0.2, 0xd6e8b8, 34], ['pod', 0.7, 0xb9a878, 22], 0x968c7c),
+  32: S('小實孔雀豆', 'round', 7.4, 2.8, ['pinnate', 0.62, 0x62a33d], ['raceme', 0.4, 0xeec95a, 22], ['ball', 0.055, 0xd8241c, 60]),
+  33: S('玉葉金花', 'shrub', 1.3, 0.95, ['oval', 0.24, 0x3f8a4a], ['flower', 0.17, 0xfafaf5, 34], ['flower', 0.09, 0xf0b526, 20]),
+  34: S('茄苳', 'round', 7, 3.2, ['oval', 0.42, 0x4c8434], ['ball', 0.09, 0xcfe09a, 20], ['ball', 0.12, 0x9a6b42, 55], 0x7d5a44),
+  35: S('印度紫檀', 'round', 7.4, 3.1, ['pinnate', 0.66, 0x5fa03e], ['raceme', 0.35, 0xf2ae2a, 45], ['ball', 0.12, 0xb49460, 24]),
+  36: S('樟樹', 'round', 7.4, 3, ['oval', 0.34, 0x5d9238, 0xc9532c], ['ball', 0.06, 0xeff0c4, 30], ['ball', 0.055, 0x23262b, 26], 0x6d5a48),
+  37: S('七里香', 'shrub', 1.4, 0.9, ['oval', 0.16, 0x4f9a35], ['flower', 0.1, 0xfcfcf4, 45], ['ball', 0.05, 0xe2522a, 22]),
+  38: S('象牙木', 'round', 4.4, 1.7, ['oval', 0.22, 0x3c6f36], ['ball', 0.05, 0xeff0d0, 16], ['ball', 0.055, 0xe8702a, 40], 0x5b5148),
+};
+
+// 尋寶圖上的位置換算成校園座標。範圍內原有的樹換成該種植物：[編號, x0, x1, z0, z1]
+const ZONES = [
+  [21, -72, -66, -24, 3], [37, -72, -66, 3, 24], [8, -64, -47, -23, -16], [36, -47, -20, -23, -16],
+  [6, -64, -56, -16, -9], [9, -56, -42, -16, -9], [10, -42, -20, -16, -9],
+  [3, 14, 28, -31, -25], [32, 28, 58, -31, -25], [31, 28, 41, -23, -15], [18, 41, 58, -23, -15],
+  [14, 17, 23, 19, 43], [25, 16, 19, 46, 51], [35, 35, 66, 44, 51],
+  [30, -23, -18, 57, 72], [25, -5, 14, 57, 64], [38, -15, 14, 64, 72], [16, -74, -66, 63, 78],
+  [15, 82, 90, -9, 12], [11, 82, 90, 12, 41], [35, 82, 90, 41, 55], [4, 82, 90, 55, 84],
+  [20, 22, 40, 88, 118], [34, 22, 40, 118, 131], [7, -74, -60, 126, 133], [29, -60, -35, 126, 133], [19, -35, -3, 126, 133], [34, -3, 20, 126, 133],
+];
+// 圖上有、但校園裡原本沒有樹的位置：[編號, x, z]
+const EXTRA = [
+  [1, -4.4, -21], [2, 24, -36], [2, 31, -36.3], [2, 38, -36], [5, 15.6, -11.4], [5, 28.5, -12.2], [5, 33, -12],
+  [24, -54.6, 9.6], [24, -54.6, 18.8], [26, -20, 9.4], [27, -20.5, 14.2], [28, -20, 19],
+  [33, 33, 50.6], [33, 36.6, 50.6], [22, -52, 79.2], [22, -43, 79.2], [23, -34, 79.2], [23, -26, 79.2],
+  [13, -72.8, 90], [13, -72.8, 97], [17, -72.8, 105], [17, -72.8, 112], [7, -72.4, 121],
+];
+export function plantCampus(trees) {
+  for (const t of trees) if (!t[3] && !t[4]) t[4] = ZONES.find(([, x0, x1, z0, z1]) => t[0] >= x0 && t[0] < x1 && t[1] >= z0 && t[1] < z1)?.[0] ?? 0;
+  EXTRA.forEach(([k, x, z], i) => trees.push([x, z, 0.94 + (i % 3) * 0.06, 0, k]));
+}
+// 樹幹（或灌木叢）的碰撞半徑
+export const girth = ([, , s, , k = 0]) => SPECIES[k].form === 'shrub' ? SPECIES[k].w * s * 0.7 : k === 1 ? 0 : 0.2;
+
+// 長出一棵植物。回傳 cores（葉團）、limbs（枝幹）、bits（葉、花、果），座標已是校園座標
+export function grow([x, z, s, y = 0, kind = 0], index) {
+  const sp = SPECIES[kind], cores = [], limbs = [], bits = [];
+  const size = kind ? 0.8 + s * 0.2 : s, h = sp.h * size, w = sp.w * size; // 有名稱的植物大小差異小一點
+  let seed = index * 7919 + kind * 131 + 17;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const add = (p, q) => p.map((v, i) => v + q[i]);
+  const limb = (a, b, r) => limbs.push({ a: add([x, y, z], a), b: add([x, y, z], b), r, color: sp.bark });
+  const core = (p, rx, ry) => cores.push({ p: add([x, y, z], p), r: [rx, ry, rx] });
+  const bit = (shape, p, dir, up, k, color) => bits.push({ shape, p: add([x, y, z], p), dir, up, size: k * (0.8 + rnd() * 0.4), color, shade: 0.82 + rnd() * 0.36 });
+  const [shape, ls, lc, lc2] = sp.leaf ?? [], tint = () => lc2 && rnd() < 0.16 ? lc2 : lc;
+  const ls1 = ls * (kind ? 1 : s);
+
+  // 在葉團表面撒葉、花、果
+  const scatter = (density) => {
+    const local = cores.map(c => ({ p: [c.p[0] - x, c.p[1] - y, c.p[2] - z], r: c.r }));
+    const area = local.map(c => c.r[0] * (c.r[0] + c.r[1])), total = area.reduce((a, b) => a + b, 0);
+    const spot = low => { // 隨機取一點與它的朝外方向（避開埋在別團葉子裡的點）；low：偏向下方（果實、垂花）
+      let p, d;
+      for (let tries = 0; tries < 8; tries++) {
+        let k = 0, t = rnd() * total; while ((t -= area[k]) > 0 && k < local.length - 1) k++;
+        const c = local[k], a = rnd() * 6.283, v = Math.min(1, low ? -0.75 + rnd() * 1.05 : -0.8 + rnd() * 1.8), q = Math.sqrt(1 - v * v), n = [Math.cos(a) * q, v, Math.sin(a) * q];
+        p = n.map((m, i) => c.p[i] + m * c.r[i]); d = n.map((m, i) => m / c.r[i]); const L = Math.hypot(...d); d = d.map(m => m / L);
+        if (!local.some(o => o !== c && Math.hypot(...p.map((m, i) => (m - o.p[i]) / o.r[i])) < 0.93)) break;
+      }
+      return [p, d];
+    };
+    const n = Math.min(s < 0.3 ? 24 : 230, Math.round(density * (shape === 'pinnate' ? 2.4 : 1) * total / (ls1 * ls1)));
+    for (let i = 0; i < n; i++) { // 葉子貼著葉團表面鋪開，稍微翹起
+      const [p, d] = spot(false), jit = () => (rnd() - 0.5) * 0.9, a = rnd() * 6.283;
+      const along = Math.abs(d[1]) > 0.9 ? [Math.cos(a), 0, Math.sin(a)] : [-d[2] * Math.cos(a), Math.sin(a) - 0.35, d[0] * Math.cos(a)];
+      const o = p.map((v, j) => v + d[j] * 0.1 - along[j] * (shape === 'pinnate' ? ls1 * 0.5 : 0));
+      bit(shape === 'oval' ? 'spray' : shape, o, along.map((v, j) => v + d[j] * 0.25), d.map(v => v + jit()), ls1 * (shape === 'oval' ? 1.15 : 1.1), tint());
+    }
+    for (const [part, low] of [[sp.bloom, false], [sp.fruit, true]]) if (part) {
+      const [kindOf, k, color, count] = part, hang = kindOf === 'raceme' || kindOf === 'pod';
+      for (let i = 0; i < count; i++) { const [p, d] = spot(low || kindOf === 'raceme'), o = p.map((v, j) => v + d[j] * (0.14 + ls1 * 0.2)); bit(kindOf, o, hang ? [d[0] * 0.25, -1, d[2] * 0.25] : [d[2], 0.05, -d[0]], hang ? [d[0], 0.3, d[2]] : d, k, color); }
+    }
+  };
+
+  if (sp.form === 'round') {
+    const top = h - w * 0.75, bole = h * 0.36, lean = (rnd() - 0.5) * 0.25;
+    limb([0, -0.05, 0], [lean, bole, -lean], 0.035 * h);
+    core([0, top + w * 0.12, 0], w * 0.66, w * 0.6);
+    for (let i = 0; i < 6; i++) { const a = i * 1.047 + rnd() * 0.5, d = w * (0.5 + rnd() * 0.1), q = [Math.cos(a) * d, top - w * (0.12 + (i % 2) * 0.24), Math.sin(a) * d]; core(q, w * 0.5, w * 0.42); if (i % 2) limb([lean, bole * 0.95, -lean], q, 0.017 * h); }
+    scatter(1.5);
+  } else if (sp.form === 'umbrella') {
+    const bole = h * 0.42; limb([0, -0.05, 0], [0.1, bole, 0], 0.04 * h);
+    core([0, h - w * 0.2, 0], w * 0.5, w * 0.2);
+    for (let i = 0; i < 7; i++) { const a = i * 0.898 + 0.3, q = [Math.cos(a) * w * 0.62, h - w * (0.28 + (i % 2) * 0.07), Math.sin(a) * w * 0.62]; core(q, w * 0.38, w * 0.15); limb([0.1, bole * 0.94, 0], q, 0.018 * h); }
+    scatter(1.5);
+  } else if (sp.form === 'tier') { // 枝條一層一層水平展開
+    limb([0, -0.05, 0], [0, h - 0.2, 0], 0.022 * h);
+    for (let L = 0; L < 5; L++) { const r = w * (1 - L * 0.17), yy = h * (0.38 + L * 0.145), n = 5; for (let i = 0; i < n; i++) { const a = i * 1.2566 + L * 0.6, q = [Math.cos(a) * r * 0.6, yy + r * 0.12, Math.sin(a) * r * 0.6]; core(q, r * 0.38, 0.2 * size); limb([0, yy - 0.05, 0], q, 0.008 * h); } }
+    scatter(1.5);
+  } else if (sp.form === 'column') {
+    limb([0, -0.05, 0], [0, h * 0.4, 0], 0.028 * h);
+    for (let i = 0; i < 5; i++) core([(rnd() - 0.5) * 0.15, h * (0.26 + i * 0.155), (rnd() - 0.5) * 0.15], w * (1 - i * 0.17), h * 0.14);
+    scatter(1.8);
+  } else if (sp.form === 'shrub') {
+    core([0, h * 0.5, 0], w * 0.7, h * 0.48); for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.4; core([Math.cos(a) * w * 0.5, h * 0.4, Math.sin(a) * w * 0.5], w * 0.5, h * 0.4); }
+    scatter(1.5);
+  } else if (sp.form === 'cone') {
+    limb([0, -0.05, 0], [0, h, 0], 0.02 * h);
+    for (let L = 0; L < 13; L++) {
+      const r = w * (1 - L / 14), yy = h * (0.18 + L * 0.062);
+      for (let i = 0; i < 6; i++) { const a = i * 1.047 + L * 0.5, c = Math.cos(a), q = Math.sin(a), tip = [c * r, yy + r * 0.12, q * r]; limb([0, yy, 0], tip, 0.03);
+        for (let k = r > 1 ? 0.3 : 0.05; k < r; k += 0.5) for (const side of [-1, 1]) bit('frond', [c * k, yy + k * 0.12, q * k], [c - side * q * 0.8, 0.12, q + side * c * 0.8], [0, 1, 0], ls * Math.max(0.4, 1 - k / r * 0.5), lc); }
+    }
+    for (let i = 0; i < sp.bloom[3]; i++) { const a = i * 2.4, r = w * (0.4 + rnd() * 0.4); bit('pod', [Math.cos(a) * r, h * (0.25 + rnd() * 0.2), Math.sin(a) * r], [0, -1, 0.1], [1, 0, 0], sp.bloom[1], sp.bloom[2]); }
+  } else if (sp.form === 'fan') {
+    limb([0, -0.05, 0], [0, h - 0.4, 0], 0.028 * h);
+    for (let i = 0; i < 26; i++) { const a = i * 2.4, e = 1.15 - i * 0.075, c = Math.cos(a) * Math.cos(e), q = Math.sin(a) * Math.cos(e), t = Math.sin(e), r = w * 0.62, p = [c * r, h - 0.3 + t * r, q * r]; limb([0, h - 0.4, 0], p, 0.022); bit('fan', p, [c, t - 0.25, q], [-t * Math.cos(a), Math.cos(e) + 0.2, -t * Math.sin(a)], ls, i > 22 ? 0xa89262 : lc); }
+    for (const [part, r] of [[sp.bloom, 0.5], [sp.fruit, 0.6]]) for (let i = 0; i < part[3]; i++) { const a = i * 2.4 + r; bit(part[0], [Math.cos(a) * r * (0.7 + rnd() * 0.5), h - 0.75 - rnd() * 0.5, Math.sin(a) * r * (0.7 + rnd() * 0.5)], [Math.cos(a) * 0.5, -1, Math.sin(a) * 0.5], [0, 0, 1], part[1], part[2]); }
+  } else if (sp.form === 'candelabra') { // 粗短的枝條一再分叉，葉子長在枝端
+    const tips = [], fork = (p, d, L, r, n) => {
+      const q = p.map((v, i) => v + d[i] * L); limb(p, q, r);
+      if (!n) return tips.push([q, d]);
+      const a0 = rnd() * 6.283; for (let i = 0; i < 3; i++) { const a = a0 + i * 2.094, v = [d[0] * 0.5 + Math.cos(a) * 0.75, 0.75, d[2] * 0.5 + Math.sin(a) * 0.75], m = Math.hypot(...v); fork(q, v.map(k => k / m), L * 0.72, r * 0.68, n - 1); }
+    };
+    fork([0, -0.05, 0], [0, 1, 0], h * 0.34, 0.11, 3);
+    for (const [q, d] of tips) { bit('whorl', q, [d[1], 0, 0.2], d, ls, lc); if (rnd() < 0.75) for (let i = 0; i < 3; i++) { const a = i * 2.1; bit('flower', [q[0] + Math.cos(a) * 0.1, q[1] + 0.14, q[2] + Math.sin(a) * 0.1], [1, 0, 0], [Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5], sp.bloom[1], sp.bloom[2]); } }
+  } else if (sp.form === 'date') { // 樹幹與羽葉在 world.js，這裡只加一串串橘色的果實
+    for (let i = 0; i < sp.fruit[3]; i++) { const a = i * 0.698; bit('raceme', [Math.cos(a) * 0.6, h - 0.1, Math.sin(a) * 0.6], [Math.cos(a) * 0.45, -1, Math.sin(a) * 0.45], [0, 0, 1], sp.fruit[1], sp.fruit[2]); }
+  }
+  return { cores, limbs, bits, coreColor: lc };
+}
+
+// 葉、花、果的形狀：三角形頂點清單。長 1 公尺，沿 +x 生長、正面朝 +y
+const oval = (a, w, x0 = 0, lift = 0) => { const c = Math.cos(a), s = Math.sin(a), at = (x, z, y) => [x * c - z * s, y, x * s + z * c]; const p = at(x0, 0, 0), q = at(1, 0, lift), l = at((x0 + 1) * 0.55, w, lift * 0.4 + 0.06), r = at((x0 + 1) * 0.55, -w, lift * 0.4 + 0.06); return [p, q, l, p, r, q]; };
+const ring = (n, f, from = 0, sweep = Math.PI * 2) => Array.from({ length: n }, (_, i) => f(from + sweep * i / n, i)).flat();
+const gem = (l, w) => { const e = [[0.35 * l, w, 0], [0.35 * l, 0, w], [0.35 * l, -w, 0], [0.35 * l, 0, -w]]; return e.flatMap((p, i) => { const q = e[(i + 1) % 4]; return [[0, 0, 0], q, p, [l, 0, 0], p, q]; }); };
+export const SHAPES = {
+  spray: ring(6, (a, i) => oval(a, 0.24, 0, i % 2 ? 0.35 : 0.08)),
+  pinnate: [1, -1].flatMap(s => Array.from({ length: 6 }, (_, i) => [[0.12 + i * 0.145, 0, 0], [0.24 + i * 0.145, 0, 0], [0.26 + i * 0.145, -0.05, s * (0.34 - Math.abs(i - 2) * 0.04)]]).flat()),
+  whorl: ring(7, a => oval(a, 0.17, 0, 0.15)),
+  needle: ring(9, (a, i) => { const e = 0.35 + (i % 3) * 0.35, c = Math.cos(a), s = Math.sin(a); return [[-s * 0.06, 0, c * 0.06], [s * 0.06, 0, -c * 0.06], [c * Math.cos(e), Math.sin(e), s * Math.cos(e)]]; }),
+  frond: [[0, 0.03, 0], [1, 0.05, 0], [0.4, 0, 0.11], [0, 0.03, 0], [0.4, 0, -0.11], [1, 0.05, 0], [0, 0, 0], [0.4, 0.1, 0], [1, 0, 0]],
+  fan: ring(17, a => { const r = 1 - 0.12 * Math.abs(a) ** 2 / 4, d = 0.085; return [[0, 0, 0], [Math.cos(a - d) * 0.62 * r, 0.03, Math.sin(a - d) * 0.62 * r], [Math.cos(a) * r, -0.06, Math.sin(a) * r], [0, 0, 0], [Math.cos(a) * r, -0.06, Math.sin(a) * r], [Math.cos(a + d) * 0.62 * r, 0.03, Math.sin(a + d) * 0.62 * r]]; }, -1.75, 3.7),
+  flower: ring(5, a => oval(a, 0.3, 0, 0.25).map(p => p.map(v => v * 0.6))),
+  burst: ring(14, (a, i) => { const e = 0.25 + (i % 3) * 0.4, c = Math.cos(a), s = Math.sin(a); return [[-s * 0.05, 0, c * 0.05], [s * 0.05, 0, -c * 0.05], [c * Math.cos(e) * 0.7, Math.sin(e) * 0.7, s * Math.cos(e) * 0.7]]; }),
+  ball: (() => { const v = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], out = []; const mid = (a, b) => { const m = a.map((k, i) => k + b[i]), L = Math.hypot(...m); return m.map(k => k / L); };
+    for (const x of [0, 1]) for (const y of [2, 3]) for (const z of [4, 5]) { const [a, b, c] = (x + y + z) % 2 ? [v[x], v[y], v[z]] : [v[x], v[z], v[y]], ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); out.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca); } return out; })(),
+  pod: gem(1, 0.07),
+  raceme: [...gem(1, 0.16), ...gem(0.6, 0.24)],
+};
+
+// 觀賞某種植物的位置：離植物幾公尺、面向它，而且站的地方和中間都沒有障礙、也少有別的樹擋住
+export function plantView(trees, kind, physics) {
+  const sp = SPECIES[kind], far = Math.min(9, Math.max(2.6, sp.h * 1.15));
+  let best = null;
+  for (const [x, z, , y = 0, k] of trees) if (k === kind && y < 1) for (const d of [far, far * 0.8, far * 0.6]) for (let i = 0; i < 16; i++) {
+    const a = i * Math.PI / 8, sin = Math.sin(a), cos = Math.cos(a), px = x + sin * d, pz = z + cos * d, reach = d - (kind === 1 ? 5 : y ? 2.4 : 1);
+    let clear = 0; while (clear < reach && !physics.hits(px - sin * clear, 0.05, pz - cos * clear).length) clear += 0.5;
+    if (clear < reach || !clear) continue;
+    const cover = trees.filter(([tx, tz, , ty, tk = 0]) => {
+      if (ty || (tx === x && tz === z)) return false;
+      const along = Math.max(0, Math.min(d * 0.8, (px - tx) * sin + (pz - tz) * cos)); // 沿視線走到最靠近這棵樹的地方
+      return Math.hypot(px - sin * along - tx, pz - cos * along - tz) < SPECIES[tk].w + 0.3;
+    }).length;
+    const score = d - cover * 3 + cos * 0.5 - (pz < -33.5 && z > -33 ? 9 : 0);
+    if (!best || score > best.score) best = { x: px, z: pz, yaw: a, pitch: Math.atan2(y + sp.h * 0.5 - 1.5, d), score };
+  }
+  return best;
+}

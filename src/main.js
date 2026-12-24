@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildWorld, COLORS, PLACES, placeAt } from './world.js';
 import { separate, seatSigns } from './skin.js';
+import { SPECIES, SHAPES, grow, plantView } from './plants.js';
 import { createPhysics, createPlayer, EYE } from './physics.js';
 
 const $ = id => document.getElementById(id);
@@ -155,36 +156,34 @@ for (const { color, x, z, width, depth, y0, y1, rx, ry } of world.arches) {
   add(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 48 }), surface(color, THREE.DoubleSide)).position.set(x, 0, z);
 }
 
-// 樹冠：每棵樹由六團葉子組成
-const leaf = new THREE.IcosahedronGeometry(1, 2), lp = leaf.attributes.position;
-for (let i = 0; i < lp.count; i++) { // 用位置算起伏，相鄰三角形共用的點才不會裂開
-  const v = new THREE.Vector3().fromBufferAttribute(lp, i);
-  const k = 1 + 0.13 * Math.sin(v.x * 9 + v.y * 5) * Math.cos(v.z * 8 - v.y * 6);
-  lp.setXYZ(i, v.x * k, v.y * k, v.z * k);
-}
-leaf.computeVertexNormals();
-const TUFTS = [[0, 4.7, 0, 1.75], [1.25, 3.8, 0.4, 1.45], [-1.1, 3.9, 0.8, 1.5], [0.2, 3.7, -1.3, 1.45], [-0.7, 4.3, -0.9, 1.4], [0.5, 4.2, 1.2, 1.4]];
-const crowns = new THREE.InstancedMesh(leaf, material(0xffffff, { flatShading: true }), world.trees.length * TUFTS.length);
-const spin = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-world.trees.forEach(([x, z, s, y = 0], i) => TUFTS.forEach(([dx, dy, dz, size], k) => {
-  const a = i * 1.7, c = Math.cos(a), q = Math.sin(a), n = i * TUFTS.length + k;
-  matrix.compose(new THREE.Vector3(x + (dx * c - dz * q) * s, y + dy * s, z + (dx * q + dz * c) * s), spin.setFromAxisAngle(up, a + k * 2), new THREE.Vector3(size * s, size * s * 0.85, size * s));
-  crowns.setMatrixAt(n, matrix);
-  crowns.setColorAt(n, new THREE.Color().setHSL(0.26 + (i % 7) * 0.009, 0.4, 0.2 + (i % 5) * 0.014 + k * 0.012));
-}));
-crowns.castShadow = crowns.receiveShadow = true;
-scene.add(crowns);
-{ // 樹幹：下粗上細，分成三根斜出的枝幹
-  const list = [], y = new THREE.Vector3(0, 1, 0);
-  const limb = (a, b, w) => { const d = new THREE.Vector3().subVectors(b, a); list.push(new THREE.Matrix4().compose(a.clone().addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(y, d.clone().normalize()), new THREE.Vector3(w, d.length(), w))); };
-  world.trees.forEach(([x, z, s, y0 = 0], i) => {
-    const lean = Math.sin(i * 2.3) * 0.12 * s, fork = new THREE.Vector3(x + lean, y0 + 1.75 * s, z - lean);
-    limb(new THREE.Vector3(x, y0 - 0.05, z), fork, 0.24 * s);
-    for (let k = 0; k < 3; k++) { const q = i + k * 2.1; limb(fork.clone().add(new THREE.Vector3(0, -0.12 * s, 0)), new THREE.Vector3(x + Math.cos(q) * 1.15 * s, y0 + (3.4 + k * 0.3) * s, z + Math.sin(q) * 1.15 * s), 0.13 * s); }
-  });
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.72, 1, 1, 7), material('trunk'), list.length);
-  list.forEach((m, i) => trunks.setMatrixAt(i, m));
-  trunks.castShadow = trunks.receiveShadow = true; scene.add(trunks);
+// 植物：深色葉團墊底，表面撒上每種植物自己的葉、花、果
+{
+  const plants = world.trees.map(grow), color = new THREE.Color(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), basis = new THREE.Matrix4();
+  const instanced = (geometry, mat, list, cast) => {
+    const mesh = new THREE.InstancedMesh(geometry, mat, list.length);
+    list.forEach(([m, hex, shade], i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, color.setHex(hex).multiplyScalar(shade)); });
+    mesh.castShadow = cast; mesh.receiveShadow = true; scene.add(mesh);
+  };
+  const lump = new THREE.IcosahedronGeometry(1, 1); // 稍微凹凸，不要像顆球
+  { const at = lump.attributes.position; for (let i = 0; i < at.count; i++) { const [a, b, c] = [at.getX(i), at.getY(i), at.getZ(i)], k = 0.93 + 0.09 * Math.sin(a * 7 + b * 5) * Math.cos(c * 6 - b * 3); at.setXYZ(i, a * k, b * k, c * k); } lump.computeVertexNormals(); }
+  instanced(lump, material(0xffffff, { flatShading: true }), plants.flatMap(({ cores, coreColor }) => cores.map(({ p, r }, i) =>
+    [new THREE.Matrix4().compose(new THREE.Vector3(...p), q.setFromAxisAngle(up, i * 2 + p[0]), new THREE.Vector3(...r).multiplyScalar(0.94)), coreColor, 0.55 + (i % 3) * 0.05])), true);
+  instanced(new THREE.CylinderGeometry(0.7, 1, 1, 7), material(0xffffff), plants.flatMap(({ limbs }) => limbs.map(({ a, b, r, color: hex }) => {
+    const from = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(from), L = d.length();
+    return [new THREE.Matrix4().compose(from.addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(up, d.divideScalar(L)), new THREE.Vector3(r, L, r)), hex, 1];
+  })), true);
+  const groups = {}, X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
+  // 依 50 公尺方格分組，畫面外的整格不畫
+  for (const { bits } of plants) for (const { shape, p, dir, up: u, size, color: hex, shade } of bits) {
+    X.set(...dir).normalize(); Z.crossVectors(X, Y.set(...u)).normalize(); Y.crossVectors(Z, X);
+    (groups[`${shape},${Math.floor(p[0] / 50)},${Math.floor(p[2] / 50)}`] ??= []).push([new THREE.Matrix4().multiplyMatrices(basis.makeTranslation(...p), new THREE.Matrix4().makeBasis(X, Y, Z)).scale(new THREE.Vector3(size, size, size)), hex, shade]);
+  }
+  const mat = material(0xffffff, { side: THREE.DoubleSide });
+  const shapes = Object.fromEntries(Object.entries(SHAPES).map(([k, list]) => {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(list.flat(), 3)); g.computeVertexNormals();
+    return [k, g];
+  }));
+  for (const [key, list] of Object.entries(groups)) instanced(shapes[key.split(',')[0]], mat, list, false);
 }
 
 const oval = (Path, { cx, cz, half }, r) => new Path()
@@ -376,7 +375,18 @@ for (const place of PLACES.filter(p => p.spawn)) {
     for (const r of named.filter(r => Math.round((r.y - 0.9) / 3.6) + 1 === floor)) g.append(new Option(r.name, r.i));
     select.append(g);
   }
+  const g = document.createElement('optgroup');
+  g.label = '校園植物';
+  for (const [k, { name }] of Object.entries(SPECIES)) if (name) g.append(new Option(`${k} ${name}`, `p${k}`));
+  select.append(g);
   select.onchange = () => {
+    if (select.value[0] === 'p') {
+      const view = plantView(world.trees, Number(select.value.slice(1)), physics);
+      select.value = '';
+      if (!playing) $('play').click();
+      goTo({ spawn: [view.x, view.z, view.yaw, 0.05] }); pitch = view.pitch; openList(false); canvas.focus();
+      return;
+    }
     const r = world.rooms[select.value];
     select.value = '';
     if (!playing) $('play').click();
@@ -457,6 +467,17 @@ base.width = mapCanvas.width; base.height = mapCanvas.height;
     g.fillStyle = hex(color); g.beginPath(); points.forEach(([x, z]) => g.lineTo(mx(x), mz(z))); g.fill();
   }
 }
+// 走近植物、或在十公尺內看著它時，在地點後面加上植物名稱
+function plantNear() {
+  if (player.y > 0.5) return '';
+  let best = Infinity, name = '';
+  for (const [x, z, , y = 0, k] of world.trees) if (k && y < 1) {
+    const dx = x - player.x, dz = z - player.z, d = Math.hypot(dx, dz), facing = -(dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d;
+    const score = (1 - facing) * 60 + d * 0.3;
+    if (d < 10 && (facing > 0.96 || (d < 3.2 && facing > 0.3)) && score < best) { best = score; name = `｜${k} ${SPECIES[k].name}`; }
+  }
+  return name;
+}
 function drawMap() {
   mg.drawImage(base, 0, 0);
   mg.save();
@@ -501,7 +522,7 @@ function frame(now) {
     camera.position.set(player.x, eyeY + EYE, player.z);
     camera.rotation.set(pitch, yaw, 0);
   }
-  $('place').textContent = over ? '和仁國小校園' : placeAt(player.x, player.y, player.z, world.rooms);
+  $('place').textContent = over ? '和仁國小校園' : placeAt(player.x, player.y, player.z, world.rooms) + plantNear();
   sky.position.copy(camera.position);
   drawMap();
   renderer.render(scene, camera);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { aiPoint } from '../src/ai-center.js';
+import { SPECIES, plantView } from '../src/plants.js';
 import { buildWorld, PLACES, placeAt, FLOOR0, FLOOR_H } from '../src/world.js';
 import { createPhysics, createPlayer } from '../src/physics.js';
 
@@ -116,7 +117,9 @@ test('中棟二樓的室內走廊連通東、西走廊', () => {
 test('平面圖上的教室與處室都有，而且門口都走得進去', () => {
   const names = world.rooms.map(r => r.name);
   for (const grade of [1, 2, 3, 4, 5, 6]) for (let n = 1; n <= 5; n++) assert.ok(names.includes(`${grade}0${n}`), `${grade}0${n}`);
-  for (const r of world.rooms.filter(r => r.door)) {
+  const doors = world.rooms.flatMap(r => [r.door && r, r.door2 && { ...r, door: r.door2 }]).filter(Boolean);
+  for (let g = 1; g <= 6; g++) for (let n = 1; n <= 5; n++) assert.ok(world.rooms.find(r => r.name === `${g}0${n}`).door2, `${g}0${n} 要有前後門`);
+  for (const r of doors) {
     const p = createPlayer(...r.door, r.y + 0.05);
     assert.equal(physics.hits(p.x, p.y, p.z).length, 0, `${r.name} 門口被擋住`);
     const dx = -Math.sin(r.dir), dz = -Math.cos(r.dir);
@@ -156,4 +159,9 @@ test('AI 中心可以從正門走進去，繞過家具走到最裡面，而且�
   const go = (u, v) => { const [x, z] = aiPoint(u, v); for (let i = 0; i < 400; i++) { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < 0.15) return true; physics.step(p, dx / d * 3, dz / d * 3, false, 1 / 60); } return false; };
   for (const [u, v] of [[8.6, -0.2], [10.6, -0.3], [11.4, -1.6], [13.5, -0.8], [16.5, 0], [20, 0]]) assert.ok(go(u, v), `走不到 AI 中心 (${u}, ${v})`);
   assert.equal(go(20, -9), false);
+});
+
+test('38 種植物都種在校園裡，而且都有地方可以站著看', () => {
+  const world = buildWorld(), physics = createPhysics(world.boxes);
+  for (let k = 1; k <= 38; k++) assert.ok(plantView(world.trees, k, physics), `${k} ${SPECIES[k].name}`);
 });
