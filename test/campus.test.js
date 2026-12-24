@@ -119,3 +119,10 @@ test('平面圖上的教室與處室都有，而且門口都走得進去', () =>
 test('每層樓的廁所都進得去', () => {
   assert.equal(world.rooms.filter(r => r.wc).length, 8); // 前棟東西各三間、後棟兩間（進門測試已涵蓋）
 });
+
+test('升旗路線：601 從川堂東側樓梯下樓，走到羽球館旁', () => {
+  const up = [[9.8, 5], [9.8, 10], [12, 10], [12, 5]], p = createPlayer(9.2, 5, 1);
+  for (const n of [2, 3]) { walk(p, up); near(p.y, level(n)); }
+  for (const n of [2, 1]) { walk(p, [...up].reverse()); near(p.y, level(n)); }
+  walk(p, [[19.8, 5], [19.8, 45], [20.5, 85]]);
+});
