@@ -82,9 +82,9 @@ const add = (geometry, mat, cast = true) => {
 // 磁磚、磚塊、鐵捲門的線條直接在著色器裡依世界座標畫，不用貼圖。[寬, 高, 錯縫, 深淺, 每塊色差]
 const PATTERNS = {
   asphalt: [0.05, 0.05, 0, 0, 0.16], garden: [0.03, 0.03, 0, 0, 0.3], lawn: [0.02, 0.035, 1, 0, 0.34], grass: [0.02, 0.035, 1, 0, 0.34], concrete: [0.04, 0.04, 0, 0, 0.08],
-  tile: [0.13, 0.13, 0, 0.15, 0.03], pink: [0.2, 0.06, 1, 0.14, 0.07], brick: [0.24, 0.08, 1, 0.35, 0.2],
+  tile: [0.13, 0.13, 0, 0.15, 0.03], facade: [0.13, 0.13, 0, 0.62, 0.05], facadePink: [0.13, 0.13, 0, 0.5, 0.12], pink: [0.2, 0.06, 1, 0.14, 0.07], brick: [0.24, 0.08, 1, 0.35, 0.2],
   step: [0.3, 0.15, 1, 0.3, 0.15], plaza: [0.4, 0.2, 1, 0.3, 0.28], paving: [0.6, 0.6, 0, 0.18, 0.08],
-  pinkTile: [0.115, 0.1, 0, 0.3, 0.12], whiteTile: [0.115, 0.1, 0, 0.34, 0.06], lilac: [0.115, 0.1, 0, 0.2, 0.03], floorTile: [0.11, 0.11, 0, 0.35, 0.1],
+  pinkTile: [0.115, 0.1, 0, 0.3, 0.12], whiteTile: [0.115, 0.1, 0, 0.48, 0.06], lilac: [0.115, 0.1, 0, 0.2, 0.03], floorTile: [0.11, 0.11, 0, 0.35, 0.1],
   glassBlock: [0.19, 0.19, 0, -0.9, 0.5], granite: [0.02, 0.02, 0, 0, 0.4], terrazzo: [0.02, 0.02, 0, 0, 0.35],
   pebble: [0.03, 0.03, 0, 0, 0.25], vinylWood: [1.2, 1.2, 0, 0.16, 0.08], floorWhite: [1, 1, 0, 0.12, 0.02], greyWood: [1e4, 0.03, 0, 0.12, 0.06], terrTile: [0.4, 0.4, 0, 0.3, 0.1], desk: [1e4, 0.03, 0, 0.12, 0.08], tableTop: [1e4, 0.04, 0, 0.1, 0.08], curtain: [0.1, 0.1, 4, 0, 0], troffer: [0.1, 0.2, 3, 0, 0], chips: [0.45, 0.45, 5, 0, 0], acoustic: [0.6, 0.6, 6, 0, 0], maple: [1e4, 0.05, 0, 0.05, 0.05], ceiling: [0.6, 0.6, 0, 0.22, 0.03], roofUnder: [0.28, 1e4, 0, 0.35, 0], washed: [0.025, 0.025, 0, 0, 0.3], blockWhite: [0.4, 0.2, 1, 0.12, 0.05], vinyl: [0.6, 1.2, 0, 0.3, 0.05], rubber: [0.5, 0.5, 0, 0.15, 0.06], stage: [2.4, 0.15, 1, 0.15, 0.15],
   paver: [0.22, 0.11, 1, 0.4, 0.4], pebbleWhite: [0.11, 0.09, 1, 0.6, 0.15], pebbleDark: [0.1, 0.08, 1, 0.6, 0.4], darkWood: [0.09, 1e4, 0, 0.15, 0.1], deck: [1e4, 0.15, 0, 0.45, 0.06], moon: [0.05, 0.05, 0, 0.2, 0.02], rock: [0.07, 0.03, 1, 0, 0.45], blueMetal: [1e4, 0.22, 0, 0.45, 0.04], grassBlock: [0.24, 0.12, 1, 0.5, 0.3],
@@ -142,7 +142,7 @@ for (const [color, list] of shell) { // 外殼：透明的照顏色分；其餘�
   }
   for (const m of list) {
     side3.setFromMatrixScale(m); const [, mid, long] = side3.toArray().sort((p, q) => p - q), e = m.elements;
-    const key = long > WIDE ? 'wide' : [Math.floor(e[12] / 24), Math.floor(e[14] / 24), mid < 0.07 ? `fine${e[13] < 0.6 ? 0 : Math.round((e[13] - 0.9) / 3.6 - 0.4) + 1}` : ''].join();
+    const key = long > WIDE ? 'wide' : [Math.floor(e[12] / 24), Math.floor(e[14] / 24), mid < 0.07 || long < 0.3 ? `fine${e[13] < 0.6 ? 0 : Math.round((e[13] - 0.9) / 3.6 - 0.4) + 1}` : ''].join();
     cellsOf.has(key) ? cellsOf.get(key).push([m, color]) : cellsOf.set(key, [[m, color]]);
   }
 }

@@ -36,7 +36,7 @@ export function furnishClass({ Z, U, block, say, rod, len, x0, x1, z0, z1, y, cz
   for (const p of [-1.9, 1.6]) Z('navy', 0.09, 0.14, 0.84, 0.875, p, p + 0.13); for (let i = 0; i < 6; i++) Z(['white', 'yellow', 'red'][i % 3], 0.1, 0.112, 0.84, 0.852, -2.6 + i * 0.12, -2.53 + i * 0.12);
   say('值\n日\n生', 0.09, 1.72, -2.68, 0.16, 0.42, null, '#eef2ec');
   Z('screen', 0.08, 0.17, 0.86, 2.09, -1.12, 1.12); Z('glossBlack', 0.17, 0.176, 0.95, 2.05, -1.07, 1.07); Z('dark', 0.17, 0.178, 0.88, 0.93, -1.07, 1.07);
-  Z('dark', 0.0, 0.015, 0.012, 0.1, -9, 9); U('dark', len - 0.015, len, 0.012, 0.1, z0, z1); // 踢腳
+  U('dark', 0, 0.015, 0.012, 0.1, z0, z1); U('dark', len - 0.015, len, 0.012, 0.1, z0, z1); // 踢腳
   // 講桌（摺疊桌）、資訊講桌、老師的桌子
   Z('white', 1.05, 1.65, 0.7, 0.735, -1.2, 1.2); for (const p of [-1.05, 1.03]) { Z('dark', 1.12, 1.145, 0, 0.7, p, p + 0.025); Z('dark', 1.555, 1.58, 0, 0.7, p, p + 0.025); Z('dark', 1.145, 1.555, 0.12, 0.14, p, p + 0.02); } block(1.05, 1.65, 0.74, -1.2, 1.2);
   Z('dark', 0.3, 0.95, 0, 0.95, 2.6, 3.2, true); Z('steel', 0.952, 0.956, 0.1, 0.85, 2.68, 2.9); Z('screen', 0.45, 0.8, 0.95, 0.965, 2.7, 3.1);
@@ -68,12 +68,12 @@ export function furnishClass({ Z, U, block, say, rod, len, x0, x1, z0, z1, y, cz
 }
 
 // 兩側牆：中段綁起來的格紋窗簾、牆柱上的標語海報。a..b 是窗戶範圍，piers 是中間的牆柱
-export function drape({ box, say, y, z, face, a, b, piers, posters, top = 2.6, foot = 0.95 }) {
+export function drape({ box, say, y, z, face, a, b, piers, posters, half = 0.22, top = 2.6, foot = 0.95 }) {
   const near = z + face * 0.05, far = z + face * 0.15, N = 15, S = Array.from({ length: N }, (_, i) => { const t = (i + 0.5) / N; return t < 0.6 ? 1 - 0.55 * (t / 0.6) ** 2.6 : 0.45 + 0.4 * ((t - 0.6) / 0.4) ** 0.6; }), lap = (x, dir) => S.forEach((w, i) => { // 靠牆柱那一側是直的，另一側往綁帶收攏
     const h = (top - foot) / N, w1 = 0.42 * w, hi = y + top - i * h, tie = i === 8; box(tie ? 'cream' : 'curtain', dir > 0 ? x : x - w1, dir > 0 ? x + w1 : x, hi - h, hi, Math.min(near, far), Math.max(near, far), false);
   });
-  lap(a + 0.05, 1); lap(b - 0.05, -1); for (const p of piers) { lap(p - 0.22, -1); lap(p + 0.22, 1); }
+  lap(a + 0.05, 1); lap(b - 0.05, -1); for (const p of piers) { lap(p - half, -1); lap(p + half, 1); }
   box('stainless', a, b, y + top, y + top + 0.025, Math.min(z + face * 0.09, z + face * 0.115), Math.max(z + face * 0.09, z + face * 0.115), false);
-  piers.forEach((p, i) => { if (!posters?.[i]) return; const at = (c, w, h0, h1, d0, d1) => box(c, p - w, p + w, y + h0, y + h1, Math.min(z + face * d0, z + face * d1), Math.max(z + face * d0, z + face * d1), false);
+  (half > 0.5 ? [piers[0] - 0.45, piers[0] + 0.45] : piers).forEach((p, i) => { if (!posters?.[i]) return; const at = (c, w, h0, h1, d0, d1) => box(c, p - w, p + w, y + h0, y + h1, Math.min(z + face * d0, z + face * d1), Math.max(z + face * d0, z + face * d1), false);
     at('board', 0.2, 1.22, 1.86, 0.022, 0.034); say(posters[i], p, 1.54, z + face * 0.037, face > 0 ? 0 : Math.PI, 0.32, 0.54, '#f7f4ee', '#cf4a2c'); at('cream', 0.09, 2.06, 2.28, 0.022, 0.13); at('steel', 0.065, 2.09, 2.25, 0.13, 0.134); });
 }

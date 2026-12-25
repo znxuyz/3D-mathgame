@@ -363,3 +363,8 @@ test('二、三樓的圓弧陽台走得進去，而且走不出弧牆、不會�
     const went = Math.abs(p.x - x) + Math.abs(p.z - z); near(p.y, y, 0.05); assert.ok(went > 2.4 && went < 3.6, `${x},${z},${y} 走了 ${went}`);
   }
 });
+
+test('教室的踢腳板不會穿出前棟正面的牆', () => {
+  const out = world.boxes.filter(b => b.color === 'dark' && b.y1 - b.y0 < 0.2 && b.z0 < -6.6 && b.z1 > -6);
+  assert.deepEqual(out, []);
+});

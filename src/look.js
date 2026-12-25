@@ -16,7 +16,7 @@ const FINISHES = [
   [/^maple$/, [0.42, 0, 0.05, 0.2, 0, 0.12]],
   [/^(floorWhite|floorTile|vinylTile|tile(Blue|Cream|Teal)|epoxy|vinyl|classFloor|terrTile)$/, [0.36, 0, 0.1, 0, 0.05, 0.1]],
   [/^(terrazzo|granite|stageFloor)$/, [0.38, 0, 0.12, 0, 0.3, 0.05]],
-  [/^(tile|pinkTile|whiteTile|lilac|pink|block(White)?|moon)$/, [0.3, 0, 0.1, 0, 0, 0.12]],
+  [/^(tile|facade(Pink)?|pinkTile|whiteTile|lilac|pink|block(White)?|moon)$/, [0.3, 0, 0.1, 0, 0, 0.12]],
   [/wood|oak|^(desk|tableTop|trunk|avFloor|avRiser|stage|deck|vinylWood|kraft)$/i, [0.5, 0, 0.1, 0.42, 0, 0.35]],
   [/^(steel|shutter|blueMetal|blueRoof|gutter|gold|roofUnder|postGrey|rail)$/, [0.38, 0.35, 0.08, 0, 0, 0]],
   [/^(grass|lawn|garden|fieldGreen|courtGreen|courtRed|track|fieldBlue|fieldPeach)$/, [0.95, 0, 0.35, 0, 0.18, 0.5]],
@@ -170,9 +170,10 @@ export function createLook(world, renderer) {
         vec2 m = flatY ? vPos.xz : sideX ? vPos.zy : vPos.xy, uvw = m / uTile.xy, fw = max(fwidth(uvw), 1e-5);
         uvw.x += 0.5 * mod(floor(uvw.y), 2.0) * (uTile.z < 2.5 ? uTile.z : 0.0);
         vec2 cell = fract(uvw) - 0.5, edge = 0.5 - abs(cell), ln = 1.0 - smoothstep(vec2(0.03), vec2(0.03) + fw * 1.2, edge);
-        float fade = 1.0 - smoothstep(0.15, 0.6, max(fw.x, fw.y)), rnd = fract(sin(dot(floor(uvw), vec2(12.99, 78.23))) * 43758.5) - 0.5;
+        ln *= min(vec2(1.0), 0.06 / (0.03 + 0.6 * fw)); // 縫在遠處會被畫寬，按比例減淡，整面牆的深淺才不會隨距離改變
+        float fade = 1.0 - smoothstep(0.3, 0.75, max(fw.x, fw.y)), rnd = fract(sin(dot(floor(uvw), vec2(12.99, 78.23))) * 43758.5) - 0.5;
         gGrout = max(ln.x, ln.y) * fade * step(0.05, abs(uTile.w));
-        diffuseColor.rgb *= (1.0 - gGrout * uTile.w) * (1.0 + rnd * uVary.x * fade);
+        diffuseColor.rgb *= (1.0 - gGrout * uTile.w) * (1.0 - 0.2 * max(uTile.w, 0.0) * (1.0 - fade)) * (1.0 + rnd * uVary.x * fade);
         vec2 nudge = vec2(0.0);
         if (uTile.z > 1.5 && uTile.z < 2.5) { // 樹籬與灌木：一片片大小、方向、深淺不一的葉子，葉間留暗縫
           float best = 9.0; vec2 pick = vec2(0.0), base = floor(uvw);
