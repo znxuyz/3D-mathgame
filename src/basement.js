@@ -1,5 +1,5 @@
-// 中棟地下室：從川堂兩側的樓梯往下一層。南端挑高到一樓天花板，弧牆上的玻璃磚把光帶進來。
-// 位置與挑高依學校老師說明；學校社團簡章寫明桌球社、舞蹈社在地下室上課，所以放桌球桌、留出舞蹈用的木地板。
+// 中棟地下室：從川堂兩側（教務處、總務處旁）與輔導室旁的樓梯都能走下來。南端挑高到一樓天花板，弧牆上的玻璃磚把光帶進來。
+// 位置與挑高依學校老師說明；學校簡章寫明「地下室桌球教室」，舞蹈社、流行舞社也在地下室上課，所以放桌球桌、留出舞蹈用的木地板。
 // 大廳的範圍、柱子、燈、材質、球桌張數與擺法沒有照片，都是推測。
 const Y = -2.7, X0 = -15.3, X1 = 16.1, V0 = -12.3, V1 = 13.1, S0 = -10, S1 = 10.7, N0 = 6.7, HALL = 11.3, VOID = 29.7;
 const CX = 0.4, CZ = 25.2, R = 17, Q = 0.475, STEP = 0.25;
@@ -7,22 +7,22 @@ const arcZ = (x, r = R) => Math.abs(x - CX) < r * Math.sin(Q) ? CZ + Math.sqrt(r
 const slices = Array.from({ length: Math.round((S1 - S0) / STEP) + 1 }, (_, i) => Math.min(S1, S0 + i * STEP)).filter((x, i, a) => !i || x > a[i - 1]);
 
 // 玩家可以走到地面以下的範圍 [x0, x1, z0, z1]，以及草地要挖掉的外框
-export const PITS = [[X0, X1, N0, VOID], [V0, V1, VOID, 37.15], [S0, S1, 37.15, 40], ...slices.slice(1).map((b, i) => [slices[i], b, 40, Math.min(arcZ(slices[i], 16.9), arcZ(b, 16.9))])];
-export const groundHole = arcPoints => [[X0, N0], [X1, N0], [X1, VOID], [V1, VOID], [V1, 37.15], [S1, 37.15], [S1, 40.1], ...arcPoints(CX, CZ, 16.95, -Q, Q).sort((a, b) => b[0] - a[0]), [S0, 40.1], [S0, 37.15], [V0, 37.15], [V0, VOID], [X0, VOID]];
-export const gardenEdge = put => { put(-16.7, V0 - 0.2, 36); put(V0 - 0.2, S0, 37.35); put(S1, V1 + 0.2, 37.35); put(V1 + 0.2, 16.3, 36); slices.slice(1).forEach((b, i) => put(slices[i], b, Math.max(arcZ(slices[i]), arcZ(b)) + 0.12)); };
+export const PITS = [[X0, X1, N0, VOID], [X0, V0, VOID, 32.6], [-16.5, -12.5, 32.6, 36.4], [V0, V1, VOID, 37.15], [S0, S1, 37.15, 40], ...slices.slice(1).map((b, i) => [slices[i], b, 40, Math.min(arcZ(slices[i], 16.9), arcZ(b, 16.9))])];
+export const groundHole = arcPoints => [[X0, N0], [X1, N0], [X1, VOID], [V1, VOID], [V1, 37.15], [S1, 37.15], [S1, 40.1], ...arcPoints(CX, CZ, 16.95, -Q, Q).sort((a, b) => b[0] - a[0]), [S0, 40.1], [S0, 37.15], [V0, 37.15], [V0, 36.4], [-16.5, 36.4], [-16.5, 32.6], [X0, 32.6]];
+export const gardenEdge = put => { put(-16.7, V0 - 0.2, 36.6); put(V0 - 0.2, S0, 37.35); put(S1, V1 + 0.2, 37.35); put(V1 + 0.2, 16.3, 36); slices.slice(1).forEach((b, i) => put(slices[i], b, Math.max(arcZ(slices[i]), arcZ(b)) + 0.12)); };
 
 export function buildBasement({ box, arcs, top }) {
   const flat = (c, ...v) => box(c, ...v, false), wall = (a, b, c, d, h = 0) => box('wall', a, b, Y, h, c, d);
   // ---- 地板 ----
-  for (const [a, b, c, d] of [[X0 - 0.2, X1 + 0.2, N0 - 0.2, VOID], [V0 - 0.2, V1 + 0.2, VOID, 37.15], [S0, S1, 37.15, 40]]) box('concrete', a, b, Y - 0.3, Y, c, d);
+  for (const [a, b, c, d] of [[X0 - 0.2, X1 + 0.2, N0 - 0.2, VOID], [V0 - 0.2, V1 + 0.2, VOID, 37.15], [-16.6, V0 - 0.2, VOID, 36.6], [S0, S1, 37.15, 40]]) box('concrete', a, b, Y - 0.3, Y, c, d);
   slices.slice(1).forEach((b, i) => box('concrete', slices[i], b, Y - 0.3, Y, 40, Math.max(arcZ(slices[i]), arcZ(b))));
   // ---- 大廳四周的牆、天花板、柱子與燈 ----
   wall(X0 - 0.2, X0, N0 - 0.2, VOID + 0.2); wall(X1, X1 + 0.2, N0 - 0.2, VOID + 0.2); wall(X0, -8.05, N0 - 0.2, N0); wall(8.85, X1, N0 - 0.2, N0);
-  wall(-11.9, 12.7, HALL - 0.2, HALL); wall(X0, V0, VOID, VOID + 0.2); wall(V1, X1, VOID, VOID + 0.2);
-  for (const [a, b, c, d] of [[X0, X1, HALL, VOID], [X0, -11.9, N0, HALL], [12.7, X1, N0, HALL]]) flat('white', a, b, -0.03, 0, c, d);
+  wall(-11.9, 12.7, HALL - 0.2, HALL); wall(X0 - 0.2, X0, VOID + 0.2, 32.6); wall(-16.5, X0 - 0.2, 32.4, 32.6); box('slab', -16.6, -16.5, Y, 0.9, 32.4, 36.6); wall(V1, X1, VOID, VOID + 0.2);
+  for (const [a, b, c, d] of [[X0, X1, HALL, VOID], [X0, -11.9, N0, HALL], [12.7, X1, N0, HALL], [X0, V0 - 0.2, VOID, 32.6]]) flat('white', a, b, -0.03, 0, c, d);
   for (const x of [-12.4, -4.6, 5.7, 13.2]) for (const z of [17, 23.2, 29.4]) { box('wall', x - 0.25, x + 0.25, Y, 0, z - 0.25, z + 0.25); flat('dark', x - 0.26, x + 0.26, Y, Y + 0.1, z - 0.26, z + 0.26); }
   for (const x of [-8.5, 0.55, 9.4]) for (const z of [14, 20, 26.2]) flat('lamp', x - 0.6, x + 0.6, -0.08, -0.03, z - 0.12, z + 0.12);
-  for (const x of [-13.8, 14.6]) for (const z of [9, 15]) flat('lamp', x - 0.12, x + 0.12, -0.08, -0.03, z - 0.6, z + 0.6);
+  for (const [x, z] of [[-13.8, 9], [-13.8, 15], [14.6, 9], [14.6, 15], [-13.9, 31.2]]) flat('lamp', x - 0.12, x + 0.12, -0.08, -0.03, z - 0.6, z + 0.6);
   // ---- 挑高的南端：兩側牆、北側上半（一樓的牆與大辦公室的窗）----
   wall(V0 - 0.2, V0, VOID + 0.2, 37.35); wall(V1, V1 + 0.2, VOID + 0.2, 37.35); flat('wall', V0, V0 + 0.02, Y, top, VOID, 37.15); flat('wall', V1 - 0.02, V1, Y, top, VOID, 37.15);
   flat('wall', V0, V1, 0, top, VOID, VOID + 0.02);

@@ -237,7 +237,7 @@ export function buildWorld() {
 
     if (!bare) for (let L = 0; L <= floors; L++) {
       const top = FLOOR0 + L * FLOOR_H, y0 = L ? top - SLAB : 0;
-      const holed = !L ? bays.filter(b => b.pit).map(b => ({ ...b, hole: b.pit })) : L < floors ? bays.filter(b => b.type === 'stair' || b.hole || (b.type === 'hall' && L === 1)) : [];
+      const holed = !L ? bays.flatMap(b => (b.pit ?? []).map(hole => ({ ...b, hole }))) : L < floors ? bays.filter(b => b.type === 'stair' || b.hole || (b.type === 'hall' && L === 1)) : [];
       let p = a0;
       for (const b of holed) {
         const [s0, s1] = b.hole ? b.hole : b.type === 'hall' ? [b.a0, b.a1] : [b.a0 + 0.1, b.a1 - 0.1];
@@ -432,12 +432,12 @@ export function buildWorld() {
   // 2 中棟（三層）：東西兩側走廊，三個樓層都接前棟；西側一、二樓接後棟
   wing({
     side: 'w', a0: 6.5, a1: 37, edge: -15.5, depth: 15.9, floors: 3, upperC: 'epoxy', tray: true, endRails: [false, true], skin: true, bulge: [[12.9, 17.1]],
-    bays: [6.5, 16.67, 26.83].map((a, i) => ({ type: 'open', a0: a, a1: a + 10.17, hole: [[6.7, 11.1, 3.6, 7.3], undefined, [32.6, 36.3, 0, CORRIDOR]][i], pit: [[6.7, 11.1, 3.6, 7.3], undefined, [29.7, 37, 3.2, 15.9]][i] })),
+    bays: [6.5, 16.67, 26.83].map((a, i) => ({ type: 'open', a0: a, a1: a + 10.17, hole: [[6.7, 11.1, 3.6, 7.3], undefined, [32.6, 36.3, 0, CORRIDOR]][i], pit: [[[6.7, 11.1, 3.6, 7.3]], undefined, [[29.7, 32.6, 3.2, 15.9], [32.6, 36.3, 0, 15.9], [36.3, 37, 3.2, 15.9]]][i] })),
     gaps: [{ levels: [0], a0: BACK.edge, a1: BACK.edge + 3 }, { levels: [0], a0: BACK.edge + 3, a1: 31.5 }, { levels: [1], a0: BACK.edge, a1: 31.5 }, { levels: [0, 1, 2], a0: 31.5, a1: 37 }],
   });
   wing({
     side: 'e', a0: 6.5, a1: 37, edge: 16.3, depth: 15.9, floors: 3, upperC: 'epoxy', endRails: [false, true], exits: [[23.5, 26.5]],
-    bays: [6.5, 16.67, 26.83].map((a, i) => ({ type: 'open', a0: a, a1: a + 10.17, hole: i ? undefined : [6.7, 11.1, 3.6, 7.3], pit: [[6.7, 11.1, 3.6, 7.3], undefined, [29.7, 37, 3.2, 15.9]][i] })),
+    bays: [6.5, 16.67, 26.83].map((a, i) => ({ type: 'open', a0: a, a1: a + 10.17, hole: i ? undefined : [6.7, 11.1, 3.6, 7.3], pit: [[[6.7, 11.1, 3.6, 7.3]], undefined, [[29.7, 37, 3.2, 15.9]]][i] })),
   });
   // 川堂兩側的樓梯：分別朝中棟的東、西走廊開口，另有往地下室的一道
   const phrases = {
@@ -481,10 +481,10 @@ export function buildWorld() {
       { text: '遊戲諮商室', x: 13.33, y: y + 2.75, z: 17.2, ry: Math.PI / 2, w: 0.9, h: 0.26, bg: '#f0e6b8', fg: '#2b5a3a' });
   }
   // 中棟西走廊盡頭的樓梯：通三層，也是往後棟、操場最近的樓梯
-  wing({ side: 'n', a0: -16.5, a1: -12.5, edge: 29, depth: 7.5, floors: 3, bare: true, backC: 'lime', bays: [{ type: 'stair', a0: -16.5, a1: -12.5, flip: true, rail: 'lime' }] });
+  wing({ side: 'n', a0: -16.5, a1: -12.5, edge: 29, depth: 7.5, floors: 3, bare: true, backC: 'lime', bays: [{ type: 'stair', a0: -16.5, a1: -12.5, flip: true, rail: 'lime', down: true }] });
   for (let L = 0; L < 4; L++) {
     const y = FLOOR0 + L * FLOOR_H;
-    box('slab', -16.5, -15.5, L ? y - SLAB : 0, y, 31.5, L < 3 && L ? 32.6 : 36.5);
+    box('slab', -16.5, -15.5, L ? y - SLAB : 0, y, 31.5, L < 3 ? 32.6 : 36.5); if (!L) { box('slab', -16.5, -15.5, 0, y, 36.3, 36.5); box('slab', -12.5, -12.3, 0, y, 32.6, 36.3); } // 一樓這裡也有往地下室的樓梯
     if (L < 3) box('whiteTile', -16.5, -15.4, y, y + FLOOR_H - SLAB, 31.4, 31.6), box('whiteTile', -16.6, -16.5, y - SLAB, y + FLOOR_H, 31.4, 36.6), box('whiteTile', -16.5, -12.5, y, y + FLOOR_H, 36.46, 36.6);
   }
 
