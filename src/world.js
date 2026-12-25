@@ -35,7 +35,7 @@ export const COLORS = {
   glass2: 0x5f8f93, floor: 0x6b8274, palm: 0x5f7f45, hedgeDark: 0x4a6a3a, cone: 0x9be52f, red: 0xd2402f, yellow: 0xf0c230, mural: 0x7cc3e6, wood: 0xc79c63, classFloor: 0xd8cdb8, board: 0x2f5b49, screen: 0x1d2733,
   pinkTile: 0xf0bfb0, whiteTile: 0xe6e6e2, lilac: 0xc6c4d2, floorTile: 0xb0949a, terrazzo: 0xaaa59a, granite: 0xb8a9a0, glassBlock: 0x7f918f,
   sill: 0x87988a, cyan: 0x25b9c6, maroon: 0x4f2d2a, stepGrey: 0x9a958c, lime: 0x7fb03c, sofa: 0x5b93d6, paleBlue: 0xcfdbe4,
-  roofDark: 0x55585a, skylight: 0x8d8a80, matRed: 0x8a4a42, matGreen: 0x3f5148, cabin: 0xb4babd, roofUnder: 0xa4a9ab, aiBlue: 0x5a8f9f, soffit: 0x4a7b86, fascia: 0xa6c6cd, cream: 0xeae5d8, creamOut: 0xe6e4d2, blind: 0xd6d0bf, frost: 0x93c1c0, frostGrey: 0xa9b3b4, greenWall: 0x86c283, vinylWood: 0x87604f, floorWhite: 0xd3dbd8, pebble: 0xa7a59f, greyWood: 0xb09a86, deskBlue: 0x6fa9d0, deskYellow: 0xe3b04f, steelBlue: 0x8394a8, pinkRack: 0xc8407c, lavender: 0xd9d2ea, terrTile: 0xa3a39d, desk: 0xd9b27c, tableTop: 0xa8755f, curtain: 0xb8a69f, cabinet: 0x3f7fc0, grass: 0x8fa568, mint: 0xa8cdbf, washed: 0xcbc5bc, ceiling: 0xe2e1dc, lamp: 0xffffff, troffer: 0xffffff, acoustic: 0xfdfdfc, chips: 0x9c9c95, classGreen: 0x5a7664, maple: 0xe3c79c, chairTeal: 0x2f8577, glossBlack: 0x11141a, chair: 0x2450c4, lightGreen: 0x7fce8f, blockWhite: 0xebe7db, stage: 0x65393b, net: 0x2a3036, navy: 0x2f4a78, vinyl: 0xcfc8c1, epoxy: 0x84696d, rubber: 0x5b6468, soil: 0x7d6a52, brown: 0x8c7565, amber: 0xe0a035,
+  roofDark: 0x55585a, skylight: 0x5f5e5a, matRed: 0x8a4a42, matGreen: 0x3f5148, cabin: 0xb4babd, roofUnder: 0xa4a9ab, aiBlue: 0x5a8f9f, soffit: 0x4a7b86, fascia: 0xa6c6cd, cream: 0xeae5d8, creamOut: 0xe6e4d2, blind: 0xd6d0bf, frost: 0x93c1c0, frostGrey: 0xa9b3b4, greenWall: 0x86c283, vinylWood: 0x87604f, floorWhite: 0xd3dbd8, pebble: 0xa7a59f, greyWood: 0xb09a86, deskBlue: 0x6fa9d0, deskYellow: 0xe3b04f, steelBlue: 0x8394a8, pinkRack: 0xc8407c, lavender: 0xd9d2ea, terrTile: 0xa3a39d, desk: 0xd9b27c, tableTop: 0xa8755f, curtain: 0xb8a69f, cabinet: 0x3f7fc0, grass: 0x8fa568, mint: 0xa8cdbf, washed: 0xcbc5bc, ceiling: 0xe2e1dc, lamp: 0xffffff, troffer: 0xffffff, acoustic: 0xfdfdfc, chips: 0x9c9c95, classGreen: 0x5a7664, maple: 0xe3c79c, chairTeal: 0x2f8577, glossBlack: 0x11141a, chair: 0x2450c4, lightGreen: 0x7fce8f, blockWhite: 0xebe7db, stage: 0x65393b, net: 0x2a3036, navy: 0x2f4a78, vinyl: 0xcfc8c1, epoxy: 0x84696d, rubber: 0x5b6468, soil: 0x7d6a52, brown: 0x8c7565, amber: 0xe0a035,
   brickPath: 0xa3706d, brickGrey: 0x9b9c94, brickGreen: 0x93a08c, worn: 0xdcd6d2, leafFall: 0x9a6a45, bush: 0x4f8a3a, leafy: 0x5a9a4c, hedgeTop: 0x86a83f, benchGrey: 0x6a6460, fenceGreen: 0x2f6a4c, chain: 0x7f9a8c, playMat: 0x4a4e57, swingBlue: 0x2f4fb0, slideBlue: 0x2f6fd8, playWood: 0x6b4a3c, fireRed: 0xc03a4c, roofBrown: 0xa8674a, courtGreen: 0x4a8073, courtRed: 0xa8505a, padBlue: 0x24489a, coneOrange: 0xe8613a, gutter: 0x8a9a72, fieldGreen: 0x478478, fieldBlue: 0x4468c8, fieldPeach: 0xe0ab9b, diamond: 0xa78f93, orangeBrick: 0xd09a72, stageFloor: 0xa39e97, stageTeal: 0x3aa09c, gravel: 0xa9acb0, tyreGreen: 0x6f9270, tyreCream: 0xdcc58c, tyreBrown: 0x8a5446,
   flagWhite: 0xf6f4ee, flagSky: 0x6fb0dc, flagGold: 0xecae45, flagNavy: 0x34449c, bldGreen: 0x4a7f45, bldGrey: 0xa39c98, bldTan: 0xc79c86, bldCream: 0xdcd2c0,
   avFloor: 0xb3aa9e, avRiser: 0x6e4c36, avPink: 0xc25a9e, avLilac: 0xc4bfcb, seatBlue: 0x3f6fae, seatNavy: 0x2c3f86, libBlue: 0x4a55b8, libBlue2: 0x343c92, libWood: 0x86604f, libGrey: 0x5d5d60, libGrey2: 0x6d6c6e, libGrey3: 0x565558, libNavy: 0x3a4660, shelfGrey: 0x8d8780, shelfYellow: 0xd9c43f,
@@ -868,20 +868,26 @@ export function buildWorld() {
       for (const z of [25 + k, 34.5 - k]) paint(c, 33 + k, 56.5 - k, z - 0.03, z + 0.03, 4);
       for (const x of [33 + k, 44.75 - k, 56.5 - k]) paint(c, x - 0.03, x + 0.03, 25 + k, 34.5 - k, 4);
     }
+    const STRIP = i => 25.4 + i * 4.74; // 採光帶的位置，每坡八道
     for (const s of [-1, 1]) {
       const zc = ridge + s * half / 2;
       beam('blueRoof', [42.25, 8.6, zc], [38, 0.12, len], [s * tilt, 0, 0]);
       for (let i = 0; i <= 7; i++) beam('beam', [X0 + i * bay, 8.3, zc], [0.2, 0.35, len - 0.6], [s * tilt, 0, 0]);
-      for (let i = 0; i < 4; i++) { // 凸起的通風天窗：南北兩坡交錯，靠屋脊那端高、往屋簷降到貼齊屋面
-        const x = 28.6 + i * 8.6 + (s > 0 ? 4.2 : 0), at = (h, dz) => [x, 8.6 - Math.tan(tilt) * (dz - half / 2) + h, ridge + s * dz], [p, q] = [at(1.35, 0.7), at(0.12, 6.4)], L = Math.hypot(p[1] - q[1], p[2] - q[2]);
-        beam('blueRoof', [x, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], [3.8, 0.1, L], [s * Math.atan2(p[1] - q[1], 5.7), 0, 0]);
-        polys.push(...[-1.8, 1.72].map(dx => ({ color: 'roofUnder', points: [[x + dx, ridge + s * 0.75], [x + dx + 0.08, ridge + s * 0.75], [x + dx + 0.08, ridge + s * 6.35], [x + dx, ridge + s * 6.35]], y0: [at(0, 0.75)[1], at(0, 0.75)[1], at(0, 6.35)[1], at(0, 6.35)[1]], y1: [p[1] - 0.05, p[1] - 0.05, q[1] - 0.05, q[1] - 0.05] })));
-        box('blueRoof', x - 1.75, x + 1.75, at(0.1, 0.75)[1], p[1] - 0.06, Math.min(ridge + s * 0.75, ridge + s * 0.8), Math.max(ridge + s * 0.75, ridge + s * 0.8), false);
-        beam('skylight', [x, (p[1] + q[1]) / 2 + 0.07, (p[2] + q[2]) / 2], [0.5, 0.05, L * 0.8], [s * Math.atan2(p[1] - q[1], 5.7), 0, 0]);
+      // 依空拍照：對面那一坡越過屋脊往上延伸 2.2 公尺，再折下來貼回這一坡；南坡在第 2、4、6 道，北坡在第 3、5、7 道
+      const tan = Math.tan(tilt), top = 8.66 + tan * half / 2, E2 = 2.2, F = 7.3, own = dz => top - tan * dz;
+      const slab = (c, x, w, [za, ya], [zb, yb], t, up = 0) => beam(c, [x, (ya + yb) / 2 + up, ridge + s * (za + zb) / 2], [w, t, Math.hypot(zb - za, yb - ya)], [s * Math.atan2(ya - yb, zb - za), 0, 0]);
+      for (let i = 0; i < 8; i++) {
+        const x = STRIP(i), raised = i > 0 && i < 7 && (i % 2 === 1) === (s > 0), other = i > 0 && i < 7 && !raised;
+        if (raised) {
+          const hi = [E2, top + tan * E2], lo = [F, own(F) + 0.06];
+          slab('blueRoof', x, 4.5, [-0.3, top - tan * 0.3 + 0.03], hi, 0.1); slab('blueRoof', x, 4.5, hi, lo, 0.1); slab('blueRoof', x, 4.54, [E2 - 0.06, hi[1]], [E2 + 0.06, hi[1]], 0.05, 0.06);
+          for (const dx of [-2.2, 2.14]) for (const [a, b] of [[[0, top], hi], [hi, lo]]) polys.push({ color: 'blueRoof', points: [[x + dx, ridge + s * a[0]], [x + dx + 0.06, ridge + s * a[0]], [x + dx + 0.06, ridge + s * b[0]], [x + dx, ridge + s * b[0]]], y0: [a, a, b, b].map(p => own(p[0]) - 0.02), y1: [a, a, b, b].map(p => p[1] - 0.02) });
+          const at = k => [hi[0] + (lo[0] - hi[0]) * k, hi[1] + (lo[1] - hi[1]) * k]; slab('skylight', x, 0.55, at(0.08), at(0.82), 0.05, 0.07);
+          slab('skylight', x, 0.55, [0.1, top + 0.1 * tan + 0.03], [E2 - 0.3, top + (E2 - 0.3) * tan + 0.03], 0.05, 0.07);
+        } else slab('skylight', x, 0.55, [other ? 0 : 0.5, own(other ? 0 : 0.5)], [8, own(8)], 0.05, 0.04);
       }
       beam('roofUnder', [42.25, 8.5, zc], [37.9, 0.04, len - 0.05], [s * tilt, 0, 0]);
-      for (let i = 0; i < 8; i++) beam('line', [26.5 + i * 4.4, 8.47, zc], [0.6, 0.03, len * 0.7], [s * tilt, 0, 0]);
-      for (let i = 0; i < 4; i++) beam('skylight', [28.6 + i * 8.6 + (s > 0 ? 0 : 4.2), 8.68, zc], [0.5, 0.06, len * 0.8], [s * tilt, 0, 0]);
+      for (let i = 0; i < 8; i++) beam('line', [STRIP(i), 8.47, zc], [0.6, 0.03, len * 0.7], [s * tilt, 0, 0]);
     }
     for (let i = 0; i < 6; i++) for (const z of [25.5, 34]) rod('line', [X0 + (i + 0.5) * bay + 2, 7.6, z], [X0 + (i + 0.5) * bay + 2, 8, z], 0.35, 0.1);
     for (const x of [37.5, 45.5, 53.5]) { // 羽球場線
