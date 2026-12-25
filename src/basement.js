@@ -1,5 +1,6 @@
 // 中棟地下室：從川堂兩側的樓梯往下一層。南端挑高到一樓天花板，弧牆上的玻璃磚把光帶進來。
-// 位置與挑高依學校老師說明；大廳的範圍、柱子、燈與材質沒有照片，都是推測，所以只做素面空間。
+// 位置與挑高依學校老師說明；學校社團簡章寫明桌球社、舞蹈社在地下室上課，所以放桌球桌、留出舞蹈用的木地板。
+// 大廳的範圍、柱子、燈、材質、球桌張數與擺法沒有照片，都是推測。
 const Y = -2.7, X0 = -15.3, X1 = 16.1, V0 = -12.3, V1 = 13.1, S0 = -10, S1 = 10.7, N0 = 6.7, HALL = 11.3, VOID = 29.7;
 const CX = 0.4, CZ = 25.2, R = 17, Q = 0.475, STEP = 0.25;
 const arcZ = (x, r = R) => Math.abs(x - CX) < r * Math.sin(Q) ? CZ + Math.sqrt(r * r - (x - CX) ** 2) : 40.1;
@@ -26,6 +27,17 @@ export function buildBasement({ box, arcs, top }) {
   wall(V0 - 0.2, V0, VOID + 0.2, 37.35); wall(V1, V1 + 0.2, VOID + 0.2, 37.35); flat('wall', V0, V0 + 0.02, Y, top, VOID, 37.15); flat('wall', V1 - 0.02, V1, Y, top, VOID, 37.15);
   flat('wall', V0, V1, 0, top, VOID, VOID + 0.02);
   for (const c of [-2.85, 0.55, 3.95]) { flat('frosted', c - 0.875, c + 0.875, 1.45, 3.75, VOID + 0.02, VOID + 0.03); for (let i = 0; i <= 4; i++) flat('cream', c - 0.905 + i * 0.4375, c - 0.845 + i * 0.4375, 1.42, 3.78, VOID + 0.03, VOID + 0.07); for (const h of [1.42, 2, 2.6, 3.3, 3.72]) flat('cream', c - 0.905, c + 0.905, h, h + 0.06, VOID + 0.03, VOID + 0.075); }
+  // ---- 桌球桌（2.74 × 1.525 公尺、高 0.76）與舞蹈用的木地板 ----
+  for (const x of [-8.5, 9.4]) for (const z of [20, 26]) {
+    const h = Y + 0.76, L = 1.37, W = 0.7625;
+    box('swingBlue', x - L, x + L, h - 0.03, h, z - W, z + W);
+    for (const [a, b, c, d] of [[-L, L, -W, -W + 0.02], [-L, L, W - 0.02, W], [-L, -L + 0.02, -W, W], [L - 0.02, L, -W, W], [-L, L, -0.002, 0.002]]) flat('white', x + a, x + b, h, h + 0.012, z + c, z + d);
+    flat('screen', x - 0.006, x + 0.006, h + 0.012, h + 0.14, z - W - 0.15, z + W + 0.15); flat('white', x - 0.009, x + 0.009, h + 0.14, h + 0.1525, z - W - 0.15, z + W + 0.15);
+    for (const q of [-1.05, -0.35, 0.35, 1.05]) for (const r of [-0.6, 0.6]) flat('dark', x + q - 0.02, x + q + 0.02, Y, h - 0.03, z + r - 0.02, z + r + 0.02);
+    for (const q of [-0.7, 0.7]) for (const r of [-0.6, 0.6]) flat('dark', x + q - 0.35, x + q + 0.35, Y + 0.2, Y + 0.23, z + r - 0.015, z + r + 0.015);
+    box(null, x - L, x + L, Y, h - 0.03, z - W, z + W);
+  }
+  flat('oakFloor', -8.6, 9.4, Y, Y + 0.015, 30.6, 39.2);
   // ---- 弧牆：外牆在 outdoor.js，這裡是室內那一面 ----
   for (const [a, b] of [[V0, S0], [S1, V1]]) { wall(a, b, 37.15, 37.35); flat('wall', a, b, 0, top, 37.13, 37.15); }
   for (const s of [-1, 1]) { const x = s < 0 ? S0 : S1; box('wall', Math.min(x, x + s * 0.2), Math.max(x, x + s * 0.2), Y, 0, 37.35, 40.2); flat('wall', Math.min(x, x - s * 0.07), Math.max(x, x - s * 0.07), Y, top, 37.13, 40); const e = s < 0 ? -7.36 : 8.06; box('wall', e, e + 0.1, Y, top, 40, 40.3); }
