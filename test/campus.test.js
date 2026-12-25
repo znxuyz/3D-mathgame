@@ -207,9 +207,9 @@ test('大辦公室：大門進來能走兩條通道出拱形門，也能走到�
   walk(createPlayer(-0.62, 5.5, y), [...enter, [-9, 12], [-14, 11.75]]);
   walk(createPlayer(-0.62, 5.5, y), [[-0.62, 8.4], [2.2, 8.4], [2.2, 11.9], [6, 12.2], [9.5, 12.2], [12.4, 11.75], [14.5, 11.75]]);
   const inside = (p, name) => assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith(name), name);
-  inside(walk(createPlayer(4.4, 14.7, y), [[4.55, 16], [4.55, 26.35], [6.6, 26.35]]), '學務處');
-  inside(walk(createPlayer(-3.1, 14.7, y), [[-3.6, 26.35], [-5.6, 26.35]]), '輔導室');
-  inside(walk(createPlayer(4.4, 14.7, y), [[4.55, 16], [4.55, 33.7], [-3.45, 33.7], [-3.45, 15]]), '教師辦公室');
+  inside(walk(createPlayer(4.4, 14.7, y), [[4.55, 16], [4.55, 22.85], [6.6, 22.85]]), '學務處');
+  inside(walk(createPlayer(-3.1, 14.7, y), [[-3.6, 22.85], [-5.6, 22.85]]), '輔導室');
+  inside(walk(createPlayer(4.4, 14.7, y), [[4.55, 16], [4.55, 26.1], [-3.45, 26.1], [-3.45, 15]]), '教師辦公室');
 });
 
 test('戶外：步道走到底、遊戲場、籃球場、後棟台階與無障礙坡道', () => {
@@ -258,7 +258,7 @@ test('天光分布：操場全亮、教室深處暗、走廊介於中間', () =>
 
 test('四個處室一樣大，前後兩間合起來等於大辦公室的長度', () => {
   const [a, b, c, d] = OFFICES.map(n => world.rooms.find(r => r.name === n)); for (const r of [b, c, d]) near(r.z1 - r.z0, a.z1 - a.z0, 0.01);
-  near(b.z1 - a.z0, 37 - 13.4, 0.01);
+  const hall = world.rooms.find(r => r.name === '教師辦公室'); near(b.z1 - a.z0, hall.z1 - a.z0, 0.01); assert.ok(a.z1 - a.z0 < 8.1);
 });
 
 test('四個處室：靠走廊的牆左右兩端都有門，都走得進去；三張一排的兩排桌與大桌合成 I 字', () => {
@@ -319,6 +319,6 @@ test('電梯：叫車、走進去、選樓層、到了走出來；門關著進�
   ride(lift, 0); run(10, 15.3, 32.8); ride(lift, 0); run(3, 15.3, 32.8); ride(lift, 1); run(4); assert.ok(lift.doors[0].open); // 站在門口關不起來
 });
 
-test('教務處與總務處沒有沙發', () => {
-  for (const name of ['教務處', '總務處']) { const r = world.rooms.find(q => q.name === name); assert.ok(!world.boxes.some(b => b.color === 'sofa' && b.y0 >= r.y - 0.1 && b.y1 < r.y + 2 && b.x0 > r.x0 && b.x1 < r.x1 && b.z0 > r.z0 && b.z1 < r.z1), name); }
+test('四個處室都沒有沙發', () => {
+  for (const name of OFFICES) { const r = world.rooms.find(q => q.name === name); assert.ok(!world.boxes.some(b => b.color === 'sofa' && b.y0 >= r.y - 0.1 && b.y1 < r.y + 2 && b.x0 > r.x0 && b.x1 < r.x1 && b.z0 > r.z0 && b.z1 < r.z1), name); }
 });

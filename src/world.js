@@ -4,7 +4,7 @@
 
 // 一樓四個處室靠走廊那面牆的門：每間左右兩端各一扇 [西側走廊, 東側走廊]
 export const OFFICES = ['總務處', '輔導室', '教務處', '學務處'];
-export const OFFICE_DOORS = [[14.85, 24.2, 26.75, 31], [14.85, 24.2, 26.75, 31.9]];
+export const OFFICE_DOORS = [[14.85, 20.55, 23, 28.3], [14.85, 20.55, 23, 28.3]];
 const windowRuns = (doors, a, b) => { const out = []; for (const d of [...doors, Infinity]) { const e = Math.min(b, d - 0.62); if (e - a > 1.25) out.push([a, e]); a = d + 0.62; } return out; };
 export const FLOOR0 = 0.9;  // 一樓地板高（正門有一段紅磚階梯）
 export const FLOOR_H = 3.6; // 樓層高
@@ -456,12 +456,12 @@ export function buildWorld() {
     box('steel', ...X(0, 0.2), FLOOR0 + 1, FLOOR0 + 1.5, 13.3, 13.6, false);
     if (s > 0) box('dark', ...X(0.02, 0.5), FLOOR0, FLOOR0 + 1.35, 13.75, 14.2);
     else { box('teal', ...X(0.02, 0.35), FLOOR0, FLOOR0 + 0.9, 13.4, 14.2); box('red', ...X(0.1, 0.36), FLOOR0 + 0.35, FLOOR0 + 0.8, 13.5, 14.1, false); }
-    for (const z of [16, 17.2, 22.5, 27.6]) {
+    for (const z of [16, 17.2, 24.4, 25.6]) {
       box('white', ...X(0.05, 0.4), FLOOR0 + 2.4, FLOOR0 + 2.95, z, z + 0.85, false); box('dark', ...X(0.4, 0.41), FLOOR0 + 2.45, FLOOR0 + 2.9, z + 0.08, z + 0.53, false);
     }
-    for (const z of s > 0 ? [16, 16.75, 22.2, 22.95] : [18.4]) { box('sofa', ...X(0.05, 0.75), FLOOR0, FLOOR0 + 0.42, z, z + 0.72); box('sofa', ...X(0.05, 0.25), FLOOR0 + 0.42, FLOOR0 + 0.85, z, z + 0.72); }
+    for (const z of s > 0 ? [16, 16.75, 24.3, 25.05] : [18.4]) { box('sofa', ...X(0.05, 0.75), FLOOR0, FLOOR0 + 0.42, z, z + 0.72); box('sofa', ...X(0.05, 0.25), FLOOR0 + 0.42, FLOOR0 + 0.85, z, z + 0.72); }
     box('white', ...X(0.05, 0.4), FLOOR0, FLOOR0 + 1.3, 17.7, 18.3);
-    for (const [a, b] of windowRuns(s > 0 ? OFFICE_DOORS[1] : OFFICE_DOORS[0], 13.3, s > 0 ? 32.5 : 28.9)) { // 鐵窗只裝在窗戶上，門口留空
+    for (const [a, b] of windowRuns(s > 0 ? OFFICE_DOORS[1] : OFFICE_DOORS[0], 13.3, 28.9)) { // 鐵窗只裝在窗戶上，門口留空
       for (let z = a + 0.06; z < b; z += 0.13) box('steel', ...X(0.05, 0.07), FLOOR0 + 0.85, FLOOR0 + 2.4, z, z + 0.02, false);
       for (const h of [0.88, 1.6, 2.36]) box('steel', ...X(0.045, 0.075), FLOOR0 + h, FLOOR0 + h + 0.03, a, b, false);
     }
@@ -503,6 +503,10 @@ export function buildWorld() {
   box('lilac', -0.15, 0.15, FLOOR0 + 6.4, FLOOR0 + 6.88, -6.5, 3.5, false);
   box('paleBlue', -7.4, 7.4, FLOOR0 + 2.75, FLOOR0 + 3.3, 3.2, 3.5, false);
   for (const [x, z] of [[-5.6, -4.3], [5.6, -4.3], [-0.2, 0.5], [0.2, 0.5]]) beam('dark', [x, FLOOR0 + 6.05, z], [0.12, 0.5, 0.3], [0.5, x > 0 ? -0.5 : 0.5, 0]); // 投射燈
+  { // 處室以南：用途還沒確認，先用磚牆封起來，不能進去
+    const y = FLOOR0, top = y + FLOOR_H - SLAB;
+    box('wall', -12.3, 13.1, y, top, 29.5, 29.7); for (const x of [-12.5, 13.1]) box('pinkTile', x, x + 0.2, y, top, 29.5, 37);
+  }
   { // 西走廊南段（輔導室外）：對面是 104 教室的粉紅磚牆，盡頭是鐵捲門與綠色樓梯
     const y = FLOOR0, X = -15.5, top = y + FLOOR_H - SLAB, z0 = BACK.edge + 3, z1 = BACK.south;
     box('pinkTile', X - 0.02, X + 0.1, y, top, z0, z1); for (const [a, b] of [[z0 - 0.02, z0 + 0.4], [25.3, 25.8], [z1 - 0.45, z1 + 0.02]]) { box('pinkTile', X, X + 0.32, y, top, a, b); box('postGrey', X + 0.32, X + 0.36, y + 0.1, y + 1.35, b - 0.08, b, false); }
@@ -552,10 +556,10 @@ export function buildWorld() {
   // 牆：[方向, 位置, 起, 迄, 門...]；x 牆沿 x 走、z 牆沿 z 走。房間：[名稱, x0, x1, z0, z1, 門位置, 朝向]
   const WX = -12.5, EX = 13.1, INNER = 29.5; // INNER：二樓東西向室內走廊的北牆
   const plans = [{
-    walls: [...OFFICE_DOORS.map((d, i) => ['z', i ? EX : WX, 13.2, 37, ...d]), ['z', -4.7, 6.7, 11.1], ['z', 5.6, 6.7, 11.1], ['z', -4.7, 13.2, 37, 14.7, 26.35], ['z', 5.6, 13.2, 37, 14.7, 26.35], ['x', 11.1, -12.3, -4.5], ['x', 11.1, 5.6, 13.1],
-      ['x', 13.2, -12.3, -4.7], ['x', 13.2, 5.8, EX], ['x', 25.1, -12.3, -4.7], ['x', 25.1, 5.8, EX]], // 四個處室一樣大，前後兩間合起來等於大辦公室的長度
-    rooms: [['總務處', -12.3, -4.7, 13.4, 25.1, 'w', 14.85], ['輔導室', -12.3, -4.7, 25.3, 37, 'w', 26.75], ['教師辦公室', -4.5, 5.6, 6.7, 37, 'n', -0.62],
-      ['教務處', 5.8, EX, 13.4, 25.1, 'e', 14.85], ['學務處', 5.8, EX, 25.3, 37, 'e', 26.75]],
+    walls: [...OFFICE_DOORS.map((d, i) => ['z', i ? EX : WX, 13.2, 29.5, ...d]), ['z', -4.7, 6.7, 11.1], ['z', 5.6, 6.7, 11.1], ['z', -4.7, 13.2, 29.5, 14.7, 22.85], ['z', 5.6, 13.2, 29.5, 14.7, 22.85], ['x', 11.1, -12.3, -4.5], ['x', 11.1, 5.6, 13.1],
+      ['x', 13.2, -12.3, -4.7], ['x', 13.2, 5.8, EX], ['x', 21.35, -12.3, -4.7], ['x', 21.35, 5.8, EX]], // 四個處室一樣大，前後兩間合起來等於大辦公室的長度；南牆對齊二樓的 INNER
+    rooms: [['總務處', -12.3, -4.7, 13.4, 21.35, 'w', 14.85], ['輔導室', -12.3, -4.7, 21.55, 29.5, 'w', 23], ['教師辦公室', -4.5, 5.6, 6.7, 29.5, 'n', -0.62],
+      ['教務處', 5.8, EX, 13.4, 21.35, 'e', 14.85], ['學務處', 5.8, EX, 21.55, 29.5, 'e', 23]],
   }, {
     walls: [['x', 6.5, WX, EX + 0.2, 0.5], ['z', WX, 11.1, 29.7, 15.5, 27], ['z', WX, 32.5, 37], ['z', EX, 11.1, 29.7, 19.1, 21.1, 28.4], ['x', 12.7, -12.3, EX], ['x', 20, -12.3, EX],
       ['z', 0.4, 12.9, 20], ['z', -4, 20.2, 29.5], ['z', 5, 20.2, 29.5], ['x', 24.75, 5.2, EX], ['x', INNER, WX + 0.2, EX, -2.8]],
@@ -577,7 +581,7 @@ export function buildWorld() {
       const leaves = d => { // 雙開門，往室內開
         const n = at === EX || at === -4.7 || at === INNER ? -1 : 1, q = n > 0 ? at + 0.24 : at - 0.04, X = axis === 'x', style = screen ? 'office' : 'steel';
         for (const s of [-1, 1]) door({ x: X ? d + s * (hw - 0.01) : q, z: X ? q : d + s * (hw - 0.01), y, w: hw - 0.02, h: 2.26, dir: X ? [-s, 0] : [0, -s], into: X ? [0, n] : [n, 0], swing: 1.62, style, pair: `${L},${at},${d}` });
-      }, screen = (L === 0 && p1 - p0 > 5 && (at === 5.6 || at === -4.7 || at === 13.2 || at === 25.1) && p0 > 5) || (L === 1 && at === 24.75); // screen：辦公室隔間牆，上方是一排玻璃
+      }, screen = (L === 0 && p1 - p0 > 5 && (at === 5.6 || at === -4.7 || at === 13.2 || at === 21.35) && p0 > 5) || (L === 1 && at === 24.75); // screen：辦公室隔間牆，上方是一排玻璃
       const solid = (a, b) => {
         if (screen && b - a > 1.5) {
           part('steelCream', a, b, y, y + 2.15); part('glass', a, b, y + 2.15, y + 2.72, 0.07); part('steelCream', a, b, y + 2.72, yt);

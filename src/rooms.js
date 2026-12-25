@@ -83,7 +83,6 @@ export function buildRooms({ door, beams, rods, lumps, FLOOR0, FLOOR_H, SLAB, RA
   // ---- 一樓四個處室：同一種配置。中間六張公文桌三張一排、面對面靠齊，大桌橫在最裡面（南端、檔案櫃前）的頂端，合成「I」字 ----
   // s：走廊在哪一側（1 東、−1 西）；a 由最內側的牆往走廊算，b 沿著走廊
   const bureau = ({ x0, x1, z0, z1, s, doors, inner, tops }) => {
-    const sofas = z0 > 20;
     const y = y1, X = a => s > 0 ? x0 + a : x1 - a, D = x1 - x0, mid = (doors[0] + doors[1]) / 2, face = s > 0 ? 'e' : 'w';
     const R = (c, a0, a1, h0, h1, p, q, solid = false) => box(c, Math.min(X(a0), X(a1)), Math.max(X(a0), X(a1)), y + h0, y + h1, p, q, solid);
     flat('vinylTile', x0, x1, y, y + 0.012, z0, z1); flat('ceilPanel', x0, x1, y + 2.95, y + 3, z0, z1);
@@ -99,27 +98,20 @@ export function buildRooms({ door, beams, rods, lumps, FLOOR0, FLOOR_H, SLAB, RA
       papers(x + k * 0.05, y + 0.75, z + 0.42, 3 + (i * 2 + k + 1) % 5, i + k + 1); if ((i + k) % 2) flat('mural', x - 0.04, x + 0.03, y + 0.75, y + 0.85, z - W / 2 + 0.1, z - W / 2 + 0.17);
     }
     // 兩端短牆的公文櫃，最內側牆面避開通往教師辦公室的門
-    {
+    { // 北側櫃子前留作通往教師辦公室的走道
       fileCabinet(X(s > 0 ? 0.9 : 5.6), X(s > 0 ? 5.6 : 0.9), z0 + 0.02, z0 + 0.45, y, 's'); [['carton', 1.4], ['mural', 2], ['carton', 3.2], ['deepTeal', 3.8], ['carton', 4.9]].forEach(([c, a], i) => R(c, a - 0.2, a + 0.22, 1.85, 2.08 + (i % 3) * 0.1, z0 + 0.07, z0 + 0.4));
     }
     fileCabinet(X(s > 0 ? 1.6 : 4.8), X(s > 0 ? 4.8 : 1.6), z1 - 0.45, z1 - 0.02, y, 'n'); carton(X(2.1), y + 1.85, z1 - 0.24, 0.42, 0.26, 0.34, false); carton(X(3.9), y + 1.85, z1 - 0.24, 0.46, 0.3, 0.34, false);
-    const wallX = X(0), ry = s * E, m = mid + 1; // 內側牆：行事曆白板、月曆、公告
+    const wallX = X(0), ry = s * E, m = mid - 0.3; // 內側牆：行事曆白板、月曆、公告
     R('steel', 0, 0.03, 1.15, 2.05, m - 0.85, m + 0.85); R('white', 0.03, 0.034, 1.19, 2.01, m - 0.81, m + 0.81); for (let i = 1; i < 5; i++) R('steel', 0.034, 0.036, 1.19 + i * 0.164, 1.194 + i * 0.164, m - 0.81, m + 0.81);
     text('12', X(6.3), y + 1.5, z0 + 0.012, 0, 0.48, 0.42, '#fbfbf7', '#c8323a'); flat('red', X(6.3) - 0.24, X(6.3) + 0.24, y + 1.71, y + 1.95, z0, z0 + 0.01);
     [[-0.5, 1.55, 0.3, 0.5, 'paleBlue'], [0, 1.45, 0.42, 0.6, 'white'], [0.55, 1.5, 0.42, 0.6, 'lavender']].forEach(([a, h, w, t, c]) => flat(c, X(5.7) + a - w / 2, X(5.7) + a + w / 2, y + h - t / 2, y + h + t / 2, z1 - 0.007, z1));
     flat('white', X(3.4) - 0.45, X(3.4) + 0.45, y + 2.35, y + 2.66, z0, z0 + 0.22);  // 冷氣
     text('10:25', X(0.012), y + 2.55, m, ry, 0.36, 0.2, '#15100f', '#ff4a3c');
-    { // 南端放影印機；沙發茶几只有輔導室、學務處有，教務處與總務處沒有
-      const far = z0 + 3.6, cp = z1 - 2.2;
-      if (sofas) for (const q of [far - 1.25, far + 0.35]) { box('sofa', X(3.2) - 0.95, X(3.2) + 0.95, y, y + 0.42, q, q + 0.72); const back = q < far - 0.5 ? q : q + 0.54; box('sofa', X(3.2) - 0.95, X(3.2) + 0.95, y + 0.42, y + 0.82, back, back + 0.18); }
-      if (sofas) box('greyWood', X(3.2) - 0.55, X(3.2) + 0.55, y + 0.36, y + 0.42, far - 0.4, far + 0.22); if (sofas) for (const p of [-0.5, 0.45]) flat('dark', X(3.2) + p, X(3.2) + p + 0.05, y, y + 0.36, far - 0.35, far + 0.17);
-      R('white', 5.6, 6.3, 0, 1.05, cp - 0.6, cp + 0.1, true); R('dark', 5.62, 6.28, 1.05, 1.15, cp - 0.58, cp + 0.08); R('screen', 5.7, 5.95, 1.15, 1.17, cp - 0.5, cp - 0.2);
-      fileCabinet(...(s > 0 ? [X(0.02), X(0.45)] : [X(0.45), X(0.02)]), z1 - 3.6, z1 - 1.2, y, face);
-    }
   };
   for (const [i, o] of [
-    { x0: -12.3, x1: -4.7, z0: 13.4, z1: 25.1, s: -1, doors: [14.85, 24.2], inner: 14.7 }, { x0: -12.3, x1: -4.7, z0: 25.3, z1: 37, s: -1, doors: [26.75, 31], inner: 26.35 },
-    { x0: 5.8, x1: 13.1, z0: 13.4, z1: 25.1, s: 1, doors: [14.85, 24.2], inner: 14.7 }, { x0: 5.8, x1: 13.1, z0: 25.3, z1: 37, s: 1, doors: [26.75, 31.9], inner: 26.35 },
+    { x0: -12.3, x1: -4.7, z0: 13.4, z1: 21.35, s: -1, doors: [14.85, 20.55], inner: 14.7 }, { x0: -12.3, x1: -4.7, z0: 21.55, z1: 29.5, s: -1, doors: [23, 28.3], inner: 22.85 },
+    { x0: 5.8, x1: 13.1, z0: 13.4, z1: 21.35, s: 1, doors: [14.85, 20.55], inner: 14.7 }, { x0: 5.8, x1: 13.1, z0: 21.55, z1: 29.5, s: 1, doors: [23, 28.3], inner: 22.85 },
   ].entries()) bureau({ ...o, tops: [['mint', 'paleBlue', 'white'], ['paleBlue', 'white', 'mint'], ['mint', 'white', 'paleBlue'], ['white', 'mint', 'mint']][i] });
   { // 教務處照片裡的東西：綠色補磚、柱子與喇叭、影印紙、立扇
     const y = y1;
