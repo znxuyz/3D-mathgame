@@ -82,7 +82,7 @@ export function createLook(world, renderer) {
   // 室內：天光減弱，改由天花板的燈照亮（朝上的面亮、朝下的面靠地板反光）
   const LIGHT = `
     { vec3 gn = normalize(vNor) * (gl_FrontFacing ? 1.0 : -1.0); float sk = smoothstep(0.0, 0.95, skyAt(gn));
-      vec3 room = vec3(1.0, 0.975, 0.93) * (0.95 + 0.06 * gn.y + 0.05 * gn.x);
+      vec3 room = vec3(1.0, 0.975, 0.935) * (1.3 + 0.04 * gn.y + 0.07 * gn.x);
       irradiance = baseLight * mix(room, vec3(1.0), sk);
       #ifdef RE_IndirectSpecular
         radiance *= mix(vec3(0.3, 0.29, 0.27), vec3(0.8), sk);

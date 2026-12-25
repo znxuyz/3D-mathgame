@@ -30,8 +30,8 @@ const fog = scene.fog = new THREE.Fog(0xc2e0f2, 120, 330);
 const camera = new THREE.PerspectiveCamera(72, 1, 0.14, 700);
 camera.rotation.order = 'YXZ';
 
-scene.add(new THREE.HemisphereLight(0xf2f6ff, 0xd3cfcb, 2.7));
-const sun = new THREE.DirectionalLight(0xfff1d6, 2.1);
+scene.add(new THREE.HemisphereLight(0xe6efff, 0xe2dfda, 2.05));
+const sun = new THREE.DirectionalLight(0xffecc8, 3.5);
 sun.position.set(-65, 130, 125);
 sun.target.position.set(5, 0, 50);
 sun.castShadow = true;
@@ -76,7 +76,7 @@ const PATTERNS = {
   asphalt: [0.05, 0.05, 0, 0, 0.16], garden: [0.03, 0.03, 0, 0, 0.3], lawn: [0.02, 0.035, 1, 0, 0.34], grass: [0.02, 0.035, 1, 0, 0.34], concrete: [0.04, 0.04, 0, 0, 0.08],
   tile: [0.13, 0.13, 0, 0.15, 0.03], pink: [0.2, 0.06, 1, 0.14, 0.07], brick: [0.24, 0.08, 1, 0.35, 0.2],
   step: [0.3, 0.15, 1, 0.3, 0.15], plaza: [0.4, 0.2, 1, 0.3, 0.28], paving: [0.6, 0.6, 0, 0.18, 0.08],
-  pinkTile: [0.115, 0.1, 0, 0.5, 0.08], whiteTile: [0.115, 0.1, 0, 0.56, 0.03], lilac: [0.115, 0.1, 0, 0.2, 0.03], floorTile: [0.11, 0.11, 0, 0.35, 0.1],
+  pinkTile: [0.115, 0.1, 0, 0.3, 0.12], whiteTile: [0.115, 0.1, 0, 0.34, 0.06], lilac: [0.115, 0.1, 0, 0.2, 0.03], floorTile: [0.11, 0.11, 0, 0.35, 0.1],
   glassBlock: [0.19, 0.19, 0, -0.9, 0.5], granite: [0.02, 0.02, 0, 0, 0.4], terrazzo: [0.02, 0.02, 0, 0, 0.35],
   pebble: [0.03, 0.03, 0, 0, 0.25], vinylWood: [1.2, 1.2, 0, 0.16, 0.08], floorWhite: [1, 1, 0, 0.12, 0.02], greyWood: [1e4, 0.03, 0, 0.12, 0.06], terrTile: [0.4, 0.4, 0, 0.3, 0.1], desk: [1e4, 0.03, 0, 0.12, 0.08], tableTop: [1e4, 0.04, 0, 0.1, 0.08], curtain: [0.09, 0.09, 0, 0.35, 0.15], ceiling: [0.6, 0.6, 0, 0.22, 0.03], roofUnder: [0.28, 1e4, 0, 0.35, 0], washed: [0.025, 0.025, 0, 0, 0.3], blockWhite: [0.4, 0.2, 1, 0.12, 0.05], vinyl: [0.6, 1.2, 0, 0.3, 0.05], rubber: [0.5, 0.5, 0, 0.15, 0.06], stage: [2.4, 0.15, 1, 0.15, 0.15],
   paver: [0.22, 0.11, 1, 0.4, 0.4], pebbleWhite: [0.11, 0.09, 1, 0.6, 0.15], pebbleDark: [0.1, 0.08, 1, 0.6, 0.4], darkWood: [0.09, 1e4, 0, 0.15, 0.1], deck: [1e4, 0.15, 0, 0.45, 0.06], moon: [0.05, 0.05, 0, 0.2, 0.02], rock: [0.07, 0.03, 1, 0, 0.45], blueMetal: [1e4, 0.22, 0, 0.45, 0.04], grassBlock: [0.24, 0.12, 1, 0.5, 0.3],
