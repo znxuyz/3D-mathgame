@@ -165,6 +165,13 @@ export function buildOutdoor(kit) {
   for (const [x, solid, open] of [[-26, 107.8, 100.6], [-2.6, 101.2, 108.4]]) { rod('white', [x, 0, solid], [x, 0.105, solid], 1.05); seg(x, solid, 1.05, 0, N * 2, 24, 6.2); seg(x, open, 1.05, 0, N * 2, 24, 6.2); }
   for (let i = 0; i < 5; i++) for (const [x, c] of [[-30 + i * 1.2, 'amber'], [-6 + i * 1.6, 'white']]) paint(c, x, x + 0.07, 82.8 + (i % 2) * 0.97, 83.5 + (i % 2) * 0.97, 4.5);
 
+  { // 西彎道上的起跑線與搶道虛線（依網路上的操場照片；位置是估計）。q 從正北往西數
+    const at = (r, q) => [-48 - r * Math.sin(q), 104 - r * Math.cos(q)], R0 = 16.5, W = 5.9 / 6;
+    const mark = (c, p, q, w, y) => beam(c, [(p[0] + q[0]) / 2, y, (p[1] + q[1]) / 2], [Math.hypot(q[0] - p[0], q[1] - p[1]), 0.01, w], [0, -Math.atan2(q[1] - p[1], q[0] - p[0]), 0]);
+    for (let i = 0; i < 6; i++) for (const [q0, step] of [[0.3, 0.17], [1.75, 0.09]]) { const q = q0 + i * step; mark('line', at(R0 + i * W + 0.05, q), at(R0 + (i + 1) * W - 0.05, q), 0.06, 0.086); }
+    for (const [c, q0, span] of [['line', 0.12, 0.75], ['line', 0.2, 0.75], ['amber', 0.02, 0.8]]) for (let i = 0; i < 34; i++) { const t = i / 34, u = t + 0.014, r = v => R0 + 0.1 + 5.7 * v ** 1.6; mark(c, at(r(t), q0 + span * t), at(r(u), q0 + span * u), 0.06, c === 'line' ? 0.08 : 0.074); }
+  }
+
   // ---- 籃球場東南角的旗桿台：黃磚台座、混凝土壓頂與兩端台階，中間一根高旗桿，兩旁剩短樁 ----
   {
     const X = -36, Z = 78.7;

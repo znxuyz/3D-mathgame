@@ -26,6 +26,18 @@ export function detail(lod, dist, force = false) {
   lod.on = on; for (const m of lod.near) m.visible = !on; for (const m of lod.far) m.visible = on; return on;
 }
 
+// 一組零件由大到小排好，遠了就只送前面夠大的：sizes 由大到小，回傳要送幾個。0.0045 約是 1080p 畫面上的三、四個像素
+export const TINY = 0.0045;
+export function enough(sizes, dist) {
+  const least = dist * TINY; let a = 0, b = sizes.length;
+  while (a < b) { const m = (a + b) >> 1; sizes[m] >= least ? a = m + 1 : b = m; }
+  return a;
+}
+function trim(z, dist) { // 走了超過 1.5 公尺才重算
+  if (Math.abs(dist - z.cut) < 1.5) return;
+  z.cut = dist; for (const m of z.sorted) m.count = enough(m.userData.sizes, Math.max(0, dist - 1.5));
+}
+
 export function createCuller(THREE, renderer, scene, camera) {
   const gl = renderer.getContext(), zones = [], frustum = new THREE.Frustum(), view = new THREE.Matrix4(), aabb = new THREE.Box3();
   const mat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, transparent: true, forceSinglePass: true }), unit = new THREE.BoxGeometry(1, 1, 1);
@@ -42,7 +54,7 @@ export function createCuller(THREE, renderer, scene, camera) {
       probe.onBeforeRender = () => { if (!z.want) return; z.want = false; open = true; z.pending = gl.createQuery(); gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, z.pending); };
       probe.onAfterRender = () => { if (open) { gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); open = false; } };
       if (lod) for (const m of lod.far) { m.visible = false; group.add(m); }
-      Object.assign(z, { group, probe, indoor, far, lod, safe }); zones.push(z); scene.add(group, probe);
+      Object.assign(z, { group, probe, indoor, far, lod, safe, cut: 0, sorted: meshes.filter(m => m.userData.sizes) }); zones.push(z); scene.add(group, probe);
     },
     reset() { for (const z of zones) { drop(z); Object.assign(z, { show: true, miss: 0, age: 0, want: false }); z.group.visible = true; } }, // 瞬間移動、切換俯瞰
     update(bird) { // 俯瞰時離校舍一百多公尺，室內陳設不畫
@@ -51,13 +63,13 @@ export function createCuller(THREE, renderer, scene, camera) {
         let seen = null;
         if (z.pending && gl.getQueryParameter(z.pending, gl.QUERY_RESULT_AVAILABLE)) { seen = !!gl.getQueryParameter(z.pending, gl.QUERY_RESULT); drop(z); }
         const [x0, x1, y0, y1, z0, z1] = z.box; aabb.min.set(x0, y0, z0); aabb.max.set(x1, y1, z1);
-        const dist = gap(z.box, camera.position); if (z.lod) detail(z.lod, dist);
+        const dist = gap(z.box, camera.position); if (z.lod) detail(z.lod, dist); if (z.sorted.length) trim(z, dist);
         decide(z, { seen, inView: frustum.intersectsBox(aabb), dist, tick: tick + i });
         if (!z.want && z.age === 0) drop(z);
         if (bird) { z.want = false; z.show = !z.indoor && dist <= z.far; } else if (dist > z.far) z.want = z.show = false; // 俯瞰時幾乎沒有東西被擋住，不必問
         z.group.visible = z.show; z.probe.visible = z.want;
       });
     },
-    all(run) { for (const z of zones) { z.group.visible = true; if (z.lod) detail(z.lod, 0, true); } run(); for (const z of zones) z.group.visible = z.show; }, // 重算陰影的那一格要全部都在
+    all(run) { for (const z of zones) { z.group.visible = true; if (z.lod) detail(z.lod, 0, true); z.cut = 0; for (const m of z.sorted) m.count = m.userData.sizes.length; } run(); for (const z of zones) z.group.visible = z.show; }, // 重算陰影的那一格要全部都在
   };
 }

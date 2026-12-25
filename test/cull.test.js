@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EVERY, MISSES, NEAR, decide, gap, roomOf, zone } from '../src/cull.js';
+import { EVERY, MISSES, NEAR, decide, gap, roomOf, zone, enough, TINY } from '../src/cull.js';
 import { buildWorld } from '../src/world.js';
 
 const far = { inView: true, dist: NEAR + 10, tick: 1 };
@@ -34,4 +34,11 @@ test('立體草只長在草地上，不會長進校舍、跑道與鋪面', async
   const { TURF, turfMap } = await import('../src/turf.js'), map = turfMap(buildWorld()), at = (x, z) => map[Math.floor((z - TURF.z0) / TURF.cell) * TURF.nx + Math.floor((x - TURF.x0) / TURF.cell)];
   for (const [x, z] of [[-10, 70], [40, 60]]) assert.ok(at(x, z) > 0, `${x},${z}`);
   for (const [x, z] of [[-40, 0], [0, 20], [40, 30], [-25, 85], [-20, 104], [0, -20], [2.2, 104 - 22.4 + 3]]) assert.equal(at(x, z), 0, `${x},${z}`);
+});
+
+test('遠處只略過小到看不清楚的零件，走近就全部補齊', () => {
+  const sizes = Float32Array.from([2, 1, 0.5, 0.2, 0.1, 0.05, 0.02]);
+  assert.equal(enough(sizes, 0), 7); assert.equal(enough(sizes, 4), 7);
+  for (const d of [8, 15, 30, 55]) { const n = enough(sizes, d); assert.ok(sizes.slice(0, n).every(v => v >= d * TINY) && sizes.slice(n).every(v => v < d * TINY)); }
+  assert.equal(enough(new Float32Array(), 10), 0);
 });

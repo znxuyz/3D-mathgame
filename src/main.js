@@ -135,6 +135,10 @@ for (const { color, at, size, rot } of world.beams) {
     new THREE.Quaternion().setFromEuler(new THREE.Euler(rot[0], rot[1], rot[2], 'YXZ')), new THREE.Vector3(...size)));
 }
 const cellsOf = new Map(), WIDE = 20, side3 = new THREE.Vector3();
+function ranked(items) { // 由大到小排：遠處只送前面看得清楚的（見 cull.js 的 enough）
+  const list = items.map(it => { side3.setFromMatrixScale(it[0]); const [, mid, long] = side3.toArray().sort((p, q) => p - q); return [Math.sqrt(mid * long), it]; }).sort((a, b) => b[0] - a[0]);
+  const mesh = bulk(unit, list.map(v => v[1])); mesh.userData.sizes = Float32Array.from(list, v => v[0]); return mesh;
+}
 for (const [color, list] of shell) { // 外殼：透明的照顏色分；其餘按 24 公尺方格分區，看不到的區不送；細小的零件另外成組，遠了就不畫
   if (CLEAR.test(color)) {
     const mesh = new THREE.InstancedMesh(unit, surface(color), list.length); list.forEach((m, i) => mesh.setMatrixAt(i, m)); mesh.receiveShadow = true;
@@ -146,8 +150,8 @@ for (const [color, list] of shell) { // 外殼：透明的照顏色分；其餘�
     cellsOf.has(key) ? cellsOf.get(key).push([m, color]) : cellsOf.set(key, [[m, color]]);
   }
 }
-for (const [key, items] of cellsOf) { const mesh = bulk(unit, items); if (key.includes('fine')) culler.add([mesh], 0.1, false, { far: 42 }); else if (key === 'wide') scene.add(mesh); else culler.add([mesh], 1.5, false, { safe: 30 }); }
-for (const g of furniture) if (g.size) culler.add([bulk(unit, [...g].flatMap(([c, list]) => list.map(m => [m, c])))], 0.1, true, { far: 55 });
+for (const [key, items] of cellsOf) { const mesh = key === 'wide' ? bulk(unit, items) : ranked(items); if (key.includes('fine')) culler.add([mesh], 0.1, false, { far: 42 }); else if (key === 'wide') scene.add(mesh); else culler.add([mesh], 1.5, false, { safe: 30 }); }
+for (const g of furniture) if (g.size) culler.add([ranked([...g].flatMap(([c, list]) => list.map(m => [m, c])))], 0.1, true, { far: 55 });
 // 門：同色零件合併成一次繪製，開關時只更新那扇門的位置
 const doorParts = new Map(), moving = new Set(), hinge = new THREE.Matrix4();
 {
@@ -267,7 +271,7 @@ for (const { color, x, z, width, depth, y0, y1, rx, ry } of world.arches) {
   const plainLump = new THREE.IcosahedronGeometry(1, 0), stick = new THREE.CylinderGeometry(0.7, 1, 1, 5, 1, true);
   for (const cell of cells.values()) for (const [ball, pole, bin, cast] of [[lump, limb, cell.near, true], [plainLump, stick, cell.far, false]]) { // 遠處用面數少的形狀
     instanced(ball, lumpMat, cell.plants.flatMap(({ cores, coreColor, fill }) => cores.map(({ p, r }, i) =>
-      [new THREE.Matrix4().compose(new THREE.Vector3(...p), q.setFromAxisAngle(up, i * 2 + p[0]), new THREE.Vector3(...r).multiplyScalar(fill)), coreColor, 0.6 + (i % 3) * 0.06])), cast, bin);
+      [new THREE.Matrix4().compose(new THREE.Vector3(...p), q.setFromAxisAngle(up, i * 2 + p[0]), new THREE.Vector3(...r).multiplyScalar(fill)), coreColor, 0.92 + (i % 3) * 0.07])), cast, bin);
     instanced(pole, limbMat, cell.plants.flatMap(({ limbs }) => limbs.map(({ a, b, r, color: hex }) => {
       const from = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(from), L = d.length();
       return [new THREE.Matrix4().compose(from.addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(up, d.divideScalar(L)), new THREE.Vector3(r, L, r)), hex, 1];
@@ -288,7 +292,7 @@ for (const { color, x, z, width, depth, y0, y1, rx, ry } of world.arches) {
   for (const [key, list] of Object.entries(groups)) {
     const [shape, id, leafy] = key.split('|'), cell = cells.get(id);
     if (leafy) { const few = sparse(list, 0.36, 1.6); instanced(...foliage(shape, list.flatMap(v => v[3])), list, true, cell.near, true); if (few.length) instanced(...foliage(shape, few.flatMap(v => v[3])), few, false, cell.far, true); }
-    else { const small = /^(ball|flower|burst|pod|raceme)$/.test(shape), few = small ? sparse(list, 0.4, 1.45) : list; instanced(shapes[shape], mat, list, false, small ? cell.near : cell.meshes); if (small && few.length) instanced(shapes[shape], mat, few, false, cell.far); }
+    else { const small = /^(ball|flower|burst|froth|pod|raceme)$/.test(shape), few = small ? sparse(list, 0.4, 1.45) : list; instanced(shapes[shape], mat, list, false, small ? cell.near : cell.meshes); if (small && few.length) instanced(shapes[shape], mat, few, false, cell.far); }
   }
   for (const { meshes, near, far } of cells.values()) culler.add([...meshes, ...near], 1, false, { lod: { near, far, at: 32 } });
 }

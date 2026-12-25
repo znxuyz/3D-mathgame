@@ -28,7 +28,7 @@ export const SPECIES = {
   19: S('阿勃勒', 'round', 6.4, 2.5, ['pinnate', 0.6, 0x6a9c42], ['raceme', 0.85, 0xfdd21c, 65], ['pod', 0.7, 0x35261c, 14]),
   20: S('苦楝', 'umbrella', 6.8, 3, ['pinnate', 0.62, 0x4b8d3b], ['ball', 0.16, 0xb79ad0, 60], ['ball', 0.07, 0xd9a34a, 50]),
   21: S('雞冠刺桐', 'round', 5.2, 2.4, ['oval', 0.46, 0x4a8c3d], ['raceme', 0.42, 0xd9281f, 48], ['pod', 0.25, 0x7b5a45, 10], 0x8b7c69),
-  22: S('流蘇', 'round', 4.6, 2, ['oval', 0.32, 0x4f8f3a], ['burst', 0.26, 0xfbfbf2, 170], ['ball', 0.05, 0x3d5488, 18]),
+  22: S('流蘇', 'round', 4.6, 2, ['oval', 0.32, 0x4f8f3a], ['froth', 0.24, 0xfbfbf2, 280], ['ball', 0.05, 0x3d5488, 18]),
   23: S('無患子', 'round', 7, 2.6, ['pinnate', 0.72, 0x82a43c], ['ball', 0.08, 0xe6eaac, 24], ['ball', 0.1, 0xb98a3c, 55]),
   24: S('羅漢松', 'cloud', 2.3, 1, ['needle', 0.26, 0x5e9a3c], ['pod', 0.1, 0xd9c98a, 14], ['ball', 0.045, 0x4a5a7a, 14]),
   25: S('柚子', 'round', 4.2, 1.8, ['oval', 0.38, 0x2f7d36], ['flower', 0.13, 0xfdfbf0, 26], ['ball', 0.17, 0xb6c94e, 18]),
@@ -181,6 +181,7 @@ export const SHAPES = {
   fan: ring(17, a => { const r = 1 - 0.12 * Math.abs(a) ** 2 / 4, d = 0.085; return [[0, 0, 0], [Math.cos(a - d) * 0.62 * r, 0.03, Math.sin(a - d) * 0.62 * r], [Math.cos(a) * r, -0.06, Math.sin(a) * r], [0, 0, 0], [Math.cos(a) * r, -0.06, Math.sin(a) * r], [Math.cos(a + d) * 0.62 * r, 0.03, Math.sin(a + d) * 0.62 * r]]; }, -1.75, 3.7),
   flower: ring(5, a => oval(a, 0.3, 0, 0.25).map(p => p.map(v => v * 0.6))),
   burst: ring(14, (a, i) => { const e = 0.25 + (i % 3) * 0.4, c = Math.cos(a), s = Math.sin(a); return [[-s * 0.05, 0, c * 0.05], [s * 0.05, 0, -c * 0.05], [c * Math.cos(e) * 0.7, Math.sin(e) * 0.7, s * Math.cos(e) * 0.7]]; }),
+  froth: ring(4, (b, k) => { const x = Math.cos(b) * 0.45, z = Math.sin(b) * 0.45, y = (k % 2) * 0.25; return ring(4, a => { const c = Math.cos(a + k), s = Math.sin(a + k); return [[x - s * 0.07, y, z + c * 0.07], [x + s * 0.07, y, z - c * 0.07], [x + c * 0.42, y + 0.14, z + s * 0.42]]; }); }), // 流蘇：一小簇一小簇的細白花
   ball: (() => { const v = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], out = []; const mid = (a, b) => { const m = a.map((k, i) => k + b[i]), L = Math.hypot(...m); return m.map(k => k / L); };
     for (const x of [0, 1]) for (const y of [2, 3]) for (const z of [4, 5]) { const [a, b, c] = (x + y + z) % 2 ? [v[x], v[y], v[z]] : [v[x], v[z], v[y]], ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); out.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca); } return out; })(),
   pod: gem(1, 0.07),
