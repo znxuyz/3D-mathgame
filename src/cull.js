@@ -54,7 +54,7 @@ export function createCuller(THREE, renderer, scene, camera) {
         const dist = gap(z.box, camera.position); if (z.lod) detail(z.lod, dist);
         decide(z, { seen, inView: frustum.intersectsBox(aabb), dist, tick: tick + i });
         if (!z.want && z.age === 0) drop(z);
-        if ((bird && z.indoor) || dist > z.far) z.want = z.show = false;
+        if (bird) { z.want = false; z.show = !z.indoor && dist <= z.far; } else if (dist > z.far) z.want = z.show = false; // 俯瞰時幾乎沒有東西被擋住，不必問
         z.group.visible = z.show; z.probe.visible = z.want;
       });
     },

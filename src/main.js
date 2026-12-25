@@ -8,6 +8,7 @@ import { createLook, createPost, finishOf } from './look.js';
 import { createFoliage, createGrass } from './foliage.js';
 import { TURFS } from './turf.js';
 import { createCuller, roomOf } from './cull.js';
+import { createPace, pace } from './pace.js';
 import { createPhysics, createPlayer, EYE } from './physics.js';
 
 const $ = id => document.getElementById(id);
@@ -108,7 +109,9 @@ ground.position.set(0, -0.03, 50);
 
 // 不透明的東西全部共用一支材質：顏色與質感逐件給，一個區域只送一次
 const CLEAR = /^(glass|net|chain)$/, GLOW = color => /^(lamp|troffer)$/.test(color) ? 0.6 : /^glass(Cream|Lime|Teal|BlueB|Lilac|Purple)$/.test(color) ? 0.55 : 0, tone = new THREE.Color();
-const uber = [THREE.FrontSide, THREE.DoubleSide].reduce((o, side) => ({ ...o, [side]: look3d.uber(side) }), {}), rowOf = color => look3d.finish(color, PATTERNS[color], GLOW(color));
+const uber = [THREE.FrontSide, THREE.DoubleSide].reduce((o, side) => ({ ...o, [side]: look3d.uber(side) }), {}), cheap = new Map(), swaps = [], // 流暢畫質改用不算反光的材質
+  plainOf = m => { if (!cheap.has(m)) { const q = look3d.uber(m.side, true); q.vertexColors = m.vertexColors; cheap.set(m, q); } return cheap.get(m); },
+  rowOf = color => look3d.finish(color, PATTERNS[color], GLOW(color));
 function bulk(geometry, items, side = THREE.FrontSide) { // items：[矩陣, 顏色]
   const g = new THREE.BufferGeometry(); g.index = geometry.index; for (const k of ['position', 'normal']) g.setAttribute(k, geometry.attributes[k]);
   const fin = new Float32Array(items.length), mesh = new THREE.InstancedMesh(g, uber[side], items.length);
@@ -143,7 +146,7 @@ for (const [color, list] of shell) { // 外殼：透明的照顏色分；其餘�
     cellsOf.has(key) ? cellsOf.get(key).push([m, color]) : cellsOf.set(key, [[m, color]]);
   }
 }
-for (const [key, items] of cellsOf) { const mesh = bulk(unit, items); if (key.includes('fine')) culler.add([mesh], 0.1, false, { far: 42 }); else if (key === 'wide') scene.add(mesh); else culler.add([mesh], 0.6, false, { safe: 18 }); }
+for (const [key, items] of cellsOf) { const mesh = bulk(unit, items); if (key.includes('fine')) culler.add([mesh], 0.1, false, { far: 42 }); else if (key === 'wide') scene.add(mesh); else culler.add([mesh], 1.5, false, { safe: 30 }); }
 for (const g of furniture) if (g.size) culler.add([bulk(unit, [...g].flatMap(([c, list]) => list.map(m => [m, c])))], 0.1, true, { far: 55 });
 // 門：同色零件合併成一次繪製，開關時只更新那扇門的位置
 const doorParts = new Map(), moving = new Set(), hinge = new THREE.Matrix4();
@@ -168,7 +171,7 @@ function swingDoors(dt) {
     const goal = d.open ? 1 : 0; d.t += Math.sign(goal - d.t) * Math.min(Math.abs(goal - d.t), dt / 0.7);
     d.show = d.t * d.t * (3 - 2 * d.t); hang(d); if (d.t === goal) moving.delete(d);
   }
-  if (!moving.size) renderer.shadowMap.needsUpdate = true; // 停下來才重算陰影
+  // 門開關後不重算整個校園的陰影：那一下會頓，而門的影子幾乎看不出來
 }
 // 電梯的樓層顯示：門外、車廂裡共用同一張畫面
 const lift = world.lift, liftDots = document.createElement('canvas').getContext('2d'); let liftShown = '';
@@ -240,7 +243,7 @@ for (const { color, side, list } of lots.values()) {
     const tint = new Float32Array(n * 3), fin = new Float32Array(n); let at = 0; for (const [q, c] of list) { tone.set(COLORS[c] ?? c); const row = rowOf(c); for (let i = 0; i < q.attributes.position.count; i++, at++) { tone.toArray(tint, at * 3); fin[at] = row; } }
     g.setAttribute('color', new THREE.BufferAttribute(tint, 3)); g.setAttribute('aFin', new THREE.BufferAttribute(fin, 1));
   }
-  const mesh = add(g, many ? merged[side] : surface(color, side)); if (many) culler.add([mesh], 0.6, false, { safe: 18 });
+  const mesh = add(g, many ? merged[side] : surface(color, side)); if (many) culler.add([mesh], 1.5, false, { safe: 30 });
 }
 for (const { color, x, z, width, depth, y0, y1, rx, ry } of world.arches) {
   const w = width / 2, shape = new THREE.Shape();
@@ -752,36 +755,35 @@ function drawMap() {
 const post = createPost(renderer, camera);
 let fine = true, chosen = false;
 function setFine(on) { // 精細：木紋、倒角、牆角暗影；流暢：只留基本材質與光線
-  fine = on; look3d.setFine(on); $('fine').textContent = `畫質：${on ? '精細' : '流暢'}`; resize();
+  fine = on; look3d.setFine(on); for (const [mesh, rich, plain] of swaps) mesh.material = on ? rich : plain; $('fine').textContent = `畫質：${on ? '精細' : '流暢'}`; resized = true;
 }
 $('rights').onclick = () => $('notice').showModal(); $('close').onclick = () => $('notice').close();
 $('fine').onclick = () => { chosen = true; setFine(!fine); canvas.focus(); };
-// 依實際出圖速度調整解析度：跟不上就降一點，有餘裕再慢慢升回來；降到底還是慢，才改成流暢畫質
-let scale = 1, roof = 1, count = 0, since = 0, slow = 0, calm = 0;
+// 依實際出圖速度調整解析度（規則見 pace.js）
+let speed = createPace(), resized = false, count = 0, since = 0;
 const auto = !new URLSearchParams(location.search).has('q'); // 測試用的 ?q= 固定不變
 function watchSpeed(now) {
-  if (!auto || !playing || document.hidden) { count = 0; since = now; return; }
+  if (!auto || !playing || document.hidden || now - since > 1e4) { count = 0; since = now; return; }
   if (!count++) { since = now; return; }
-  if (now - since < 800) return;
-  const fps = (count - 1) * 1000 / (now - since); count = 0;
-  if (fps < 45) {
-    calm = 0; if (scale > 0.56) { if (scale > roof - 0.01) roof = Math.max(0.55, scale * 0.95); scale = Math.max(0.55, scale * (fps < 28 ? 0.75 : 0.87)); resize(); }
-    else if (fine && !chosen && fps < 30 && ++slow > 2) { scale = 0.8; roof = 1; setFine(false); }
-  } else { slow = 0; if (fps > 55 && scale < roof && ++calm > 4) { calm = 0; scale = Math.min(roof, scale * 1.1); resize(); } }
+  if (now - since < 1000) return;
+  const fps = (count - 1) * 1000 / (now - since), act_ = pace(speed, fps, fine && !chosen); count = 0;
+  if (act_ === 'size') resized = true; // 改尺寸會清空畫布，所以只記下來，等下一格開始畫之前才改
+  if (act_ === 'plain') { speed = createPace(); setFine(false); }
 }
 function draw() {
+  if (resized) { resized = false; resize(); } // 改完尺寸馬上在同一格畫滿，不會露出底色
   renderer.info.reset(); sortTick++;
   const run = () => { if (fine) post.draw(scene); else renderer.render(scene, camera); };
   renderer.shadowMap.needsUpdate ? culler.all(run) : run();
 }
 function resize() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, fine ? 1.5 : 1.25) * scale);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, fine ? 1.5 : 1.25) * speed.scale);
   renderer.setSize(innerWidth, innerHeight, false);
   post.size(canvas.width, canvas.height);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 }
-addEventListener('resize', resize);
+addEventListener('resize', () => { resized = true; });
 
 const down = (...codes) => codes.some(c => keys.has(c)) ? 1 : 0;
 function update(dt) {
@@ -794,8 +796,10 @@ function update(dt) {
   jump = false;
 }
 
-let last = performance.now(), wasBird = null, told = 0, toldOver = null;
+let shown = 0, last = performance.now(), wasBird = null, told = 0, toldOver = null;
 function frame(now) {
+  if (!playing && now - shown < 48) { requestAnimationFrame(frame); return; } // 還沒開始走動時，每秒畫二十格就夠
+  shown = now;
   const real = Math.min(0.5, (now - last) / 1000), dt = Math.min(0.05, real); // 電梯照真實時間走，裝置慢也不會等更久
   last = now;
   if (playing && !bird) update(dt);
@@ -822,6 +826,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+scene.traverse(o => { if (o.material?.userData.uber) swaps.push([o, o.material, plainOf(o.material)]); });
 scene.updateMatrixWorld(true); scene.traverse(o => { if (o !== sky && o !== scene) o.matrixAutoUpdate = false; }); // 靜止的東西不必每格重算位置
 goTo(PLACES[0]);
 const culling = new URLSearchParams(location.search).get('cull') !== '0'; // ?cull=0：關掉遮擋剔除，對照用

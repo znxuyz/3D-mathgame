@@ -149,10 +149,10 @@ export function createLook(world, renderer) {
     table.image.data.set([...(pattern ? pattern.slice(0, 4) : [1e4, 1e4, 0, 0]), mottle, grain, speck, bump, pattern?.[4] ?? 0, rough, metal, glow + (pattern ? 0 : 10)], i * 12); table.needsUpdate = true;
     return i;
   }
-  const uber = side => surface('white', 0xffffff, undefined, { side }, true);
-  function surface(color, hex, pattern, extra, many = false) {
+  const uber = (side, plain) => { const m = surface('white', 0xffffff, undefined, { side }, true, plain); m.userData.uber = true; return m; };
+  function surface(color, hex, pattern, extra, many = false, plain = false) {
     const [rough, metal, mottle, grain, speck, bump] = finishOf(color), [w, h, bond, depth, vary] = pattern ?? [1e4, 1e4, 0, 0, 0];
-    const mat = new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: metal, ...extra });
+    const mat = plain ? new THREE.MeshLambertMaterial({ color: hex, ...extra }) : new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: metal, ...extra });
     mat.onBeforeCompile = s => {
       Object.assign(s.uniforms, shared, many ? { tFin: { value: table } } : { uTile: { value: new THREE.Vector4(w, h, bond, depth) }, uMix: { value: new THREE.Vector4(mottle, grain, speck, bump) }, uVary: { value: new THREE.Vector2(vary, pattern ? 0 : 1) } });
       s.vertexShader = chunk(chunk(s.vertexShader, 'common', `${VERT} varying vec3 vLoc; flat varying vec3 vSize; flat varying mat3 vRot; ${many ? 'attribute float aFin; flat varying float vFin;' : ''}`), 'begin_vertex', `${VERT_AT} ${many ? 'vFin = aFin;' : ''}
@@ -231,7 +231,7 @@ export function createLook(world, renderer) {
         }`);
       s.fragmentShader = relight(f);
     };
-    mat.customProgramCacheKey = () => many ? 'uber' : 'surface';
+    mat.customProgramCacheKey = () => plain ? 'plain' : many ? 'uber' : 'surface';
     return mat;
   }
   return { lit, leaf, turf, surface, uber, finish, tick: t => { shared.uTime.value = t; }, setFine: on => { shared.uFine.value = on ? 1 : 0; } };
