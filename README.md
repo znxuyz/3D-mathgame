@@ -22,6 +22,7 @@
 - `src/kinder.js`、`src/auditorium.js`、`src/library.js`：幼兒教室、三樓視聽教室、三樓圖書館
 - `src/outdoor.js`：紅磚步道、中棟南側弧牆、後棟台階與坡道、遊戲場、籃球場、操場、司令台、幼兒園遊戲區
 - `src/courtyard.js`：中庭、西側兩層連廊與月洞圓環、停車場
+- `src/classroom.js`：一般教室的陳設（課桌椅、布告欄、矮櫃、窗簾、海報），依兩張實拍
 - `src/plants.js`：38 種校園植物的樹形、花、葉、果與種植位置（依校園植物尋寶圖換算，位置為概略）
 - `src/skin.js`：把疊在同一平面的面錯開，避免畫面閃爍
 - `src/physics.js`：走路、上下樓梯、碰撞

@@ -9,6 +9,11 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
 const FINISHES = [
   [/^(screen|glass2|window|solar|marble|glassBlock|frosted|aiSky)$/, [0.18, 0, 0, 0, 0, 0]],
   [/^glass/, [0.12, 0, 0, 0, 0, 0]],
+  [/^glossBlack$/, [0.08, 0, 0, 0, 0, 0]],
+  [/^(chips|classGreen)$/, [0.3, 0, 0.12, 0, 0, 0.03]],
+  [/^(acoustic|troffer)$/, [0.95, 0, 0.05, 0, 0, 0]],
+  [/^board$/, [0.75, 0, 0.45, 0, 0, 0]],
+  [/^maple$/, [0.42, 0, 0.05, 0.2, 0, 0.12]],
   [/^(floorWhite|floorTile|vinylTile|tile(Blue|Cream|Teal)|epoxy|vinyl|classFloor|terrTile)$/, [0.36, 0, 0.1, 0, 0.05, 0.1]],
   [/^(terrazzo|granite|stageFloor)$/, [0.38, 0, 0.12, 0, 0.3, 0.05]],
   [/^(tile|pinkTile|whiteTile|lilac|pink|block(White)?|moon)$/, [0.3, 0, 0.1, 0, 0, 0.12]],
@@ -18,7 +23,7 @@ const FINISHES = [
   [/^(asphalt|concrete|paving|paver|plaza|washed|gravel|pebble\w*|brick\w*|orangeBrick|step\w*|rock|grassBlock|diamond|slab|roof|house\d|bld\w+)$/, [0.88, 0, 0.28, 0, 0.16, 0.5]],
   [/^avLilac$/, [0.95, 0, 0.04, 0, 0.1, 0.2]],
   [/^(curtain|sofa\w*|libGrey\d?|plaid|cork|blind\w*|playMat|rubber)$/, [0.97, 0, 0.12, 0, 0.14, 0.3]],
-  [/^(seat\w+|chair|slideBlue|swingBlue|basketGreen|tote|dark)$/, [0.42, 0, 0.04, 0, 0, 0]],
+  [/^(seat\w+|chair|chairTeal|slideBlue|swingBlue|basketGreen|tote|dark)$/, [0.42, 0, 0.04, 0, 0, 0]],
   [/^(lamp|flag\w+|line)$/, [0.9, 0, 0, 0, 0, 0]],
 ];
 export const finishOf = color => FINISHES.find(([re]) => re.test(color))?.[1] ?? [0.72, 0, 0.05, 0, 0, 0.06];
@@ -149,17 +154,17 @@ export function createLook(world, renderer) {
         #endif`);
       let f = chunk(s.fragmentShader, 'common', `${FRAG} varying vec3 vLoc; flat varying vec3 vSize; flat varying mat3 vRot;
         uniform sampler2D tGrain; uniform vec4 uTile, uMix; uniform vec2 uVary; uniform float uFine;
-        vec3 gBump = vec3(0.0); float gGrout = 0.0, gWear = 0.0;`);
+        vec3 gBump = vec3(0.0); float gGrout = 0.0, gWear = 0.0, gGlow = 1.0;`);
       f = chunk(f, 'color_fragment', `
         vec3 an = abs(normalize(vNor)); bool flatY = an.y > 0.6, sideX = !flatY && an.x > an.z;
         vec2 m = flatY ? vPos.xz : sideX ? vPos.zy : vPos.xy, uvw = m / uTile.xy, fw = max(fwidth(uvw), 1e-5);
-        uvw.x += 0.5 * mod(floor(uvw.y), 2.0) * uTile.z;
+        uvw.x += 0.5 * mod(floor(uvw.y), 2.0) * (uTile.z < 2.5 ? uTile.z : 0.0);
         vec2 cell = fract(uvw) - 0.5, edge = 0.5 - abs(cell), ln = 1.0 - smoothstep(vec2(0.03), vec2(0.03) + fw * 1.2, edge);
         float fade = 1.0 - smoothstep(0.15, 0.6, max(fw.x, fw.y)), rnd = fract(sin(dot(floor(uvw), vec2(12.99, 78.23))) * 43758.5) - 0.5;
         gGrout = max(ln.x, ln.y) * fade * step(0.05, abs(uTile.w));
         diffuseColor.rgb *= (1.0 - gGrout * uTile.w) * (1.0 + rnd * uVary.x * fade);
         vec2 nudge = vec2(0.0);
-        if (uTile.z > 1.5) { // 樹籬與灌木：一片片大小、方向、深淺不一的葉子，葉間留暗縫
+        if (uTile.z > 1.5 && uTile.z < 2.5) { // 樹籬與灌木：一片片大小、方向、深淺不一的葉子，葉間留暗縫
           float best = 9.0; vec2 pick = vec2(0.0), base = floor(uvw);
           for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
             vec2 g = base + vec2(i, j), r = fract(sin(vec2(dot(g, vec2(12.99, 78.23)), dot(g, vec2(39.35, 11.14)))) * 43758.5), o = g + r - uvw; float a = r.x * 6.2832, c = cos(a), s_ = sin(a);
@@ -167,6 +172,23 @@ export function createLook(world, renderer) {
           }
           float near_ = 1.0 - smoothstep(0.3, 1.1, max(fw.x, fw.y));
           diffuseColor.rgb *= mix(0.86, (0.72 + 0.62 * pick.y) * (1.0 - 0.6 * smoothstep(0.3, 0.95, sqrt(best))), near_); nudge = (pick.yx - 0.5) * 0.9 * near_;
+        }
+        if (uTile.z > 2.5) {
+          float mm = max(fwidth(m.x), fwidth(m.y)), clear = 1.0 - smoothstep(0.004, 0.016, mm); vec2 thin = 1.0 - smoothstep(vec2(0.007 / uTile.xy), vec2(0.007 / uTile.xy) + fw, edge); float seam = max(thin.x, thin.y);
+          if (uTile.z < 3.5) { // 格柵燈：三排燈管，前面是一格一格的反光片
+            bool lay = vSize.x >= vSize.z; vec2 g = (lay ? vLoc.xz + vSize.xz * 0.5 : vLoc.zx + vSize.zx * 0.5), n = g / vec2(0.1, 0.2), f = abs(fract(n) - 0.5), w2 = max(fwidth(n), 1e-5);
+            float fin = max(smoothstep(0.42 - w2.x, 0.42 + w2.x, f.x), smoothstep(0.45 - w2.y, 0.45 + w2.y, f.y)) * (1.0 - smoothstep(0.3, 0.9, max(w2.x, w2.y))), tube = 1.0 - smoothstep(0.06, 0.24, f.y);
+            gGlow = mix(0.62, 1.5, tube) * (1.0 - 0.5 * fin); diffuseColor.rgb *= mix(0.8, 1.0, tube) * (1.0 - 0.35 * fin);
+          } else if (uTile.z < 4.5) { // 格紋窗簾：直橫交織的深淺條，加上布的皺褶
+            vec2 b = fract(uvw), dark = smoothstep(0.0, 0.03, b) * (1.0 - smoothstep(0.34, 0.37, b)), pale = smoothstep(0.62, 0.65, b) * (1.0 - smoothstep(0.7, 0.73, b));
+            diffuseColor.rgb *= mix(vec3(0.95), (1.0 - 0.3 * dark.x) * (1.0 - 0.26 * dark.y) * (1.0 + 0.4 * pale.x) * (1.0 + 0.4 * pale.y) * vec3(1.12, 1.08, 1.06), fade);
+            diffuseColor.rgb *= 0.84 + 0.16 * sin(m.x * 88.0 + sin(m.y * 2.0));
+          } else if (uTile.z < 5.5) { // 磨石子：深淺石粒
+            float a = texture2D(tGrain, m * 0.62).a, b = texture2D(tGrain, m.yx * 0.47 + 0.4).a;
+            diffuseColor.rgb *= mix(1.0, (1.0 + 0.42 * smoothstep(0.6, 0.78, a)) * (1.0 - 0.45 * smoothstep(0.58, 0.74, b)), clear) * (1.0 - 0.35 * seam * fade) * (1.0 + rnd * 0.06);
+          } else { // 礦纖天花板：細小的蟲蛀紋、輕鋼架細線
+            diffuseColor.rgb *= 1.0 - 0.17 * clear * smoothstep(0.66, 0.8, texture2D(tGrain, m * vec2(0.4, 0.75)).a); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62), 0.75 * seam * fade);
+          }
         }
         if (uFine > 0.5) {
           vec2 q = m * 0.9; bool turn = false;
@@ -183,6 +205,7 @@ export function createLook(world, renderer) {
           vec2 lip = smoothstep(vec2(0.09), vec2(0.02), edge) * sign(cell) * fade * step(0.05, uTile.w) * step(uTile.xy, vec2(50.0)); nudge += lip * 0.32; // 磚縫旁的倒角
         }
         gBump = flatY ? vec3(nudge.x, 0.0, nudge.y) : sideX ? vec3(0.0, nudge.y, nudge.x) : vec3(nudge, 0.0);`);
+      f = chunk(f, 'emissivemap_fragment', 'totalEmissiveRadiance *= gGlow;');
       f = chunk(f, 'roughnessmap_fragment', 'roughnessFactor = clamp(roughnessFactor + gWear + gGrout * 0.5, 0.05, 1.0);');
       f = chunk(f, 'normal_fragment_maps', `
         if (uFine > 0.5) {

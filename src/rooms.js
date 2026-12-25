@@ -296,7 +296,7 @@ export function buildRooms({ door, beams, rods, lumps, FLOOR0, FLOOR_H, SLAB, RA
   // ---- 二樓積木教室：黑板在西側，東牆是「機冠王巢」彩繪 ----
   {
     const y = y2, [a0, a1] = BACK.rooms.at(-1), x0 = a0 + 0.1, x1 = a1 - 0.22, z0 = BACK.edge + 3.2, z1 = BACK.south - 0.2, cz = (z0 + z1) / 2, C = y + 2.95;
-    flat('terrTile', x0, x1, y, y + 0.012, z0, z1); flat('ceilPanel', x0, x1, C, C + 0.05, z0, z1);
+    flat('chips', x0, x1, y, y + 0.012, z0, z1); flat('acoustic', x0, x1, C, C + 0.05, z0, z1);
     // 黑板、白板、桌子、布條、喇叭、投影機
     const F = (c, a, b, h0, h1, p, q) => flat(c, x0 + a, x0 + b, y + h0, y + h1, cz + p, cz + q);
     F('white', 0.02, 0.06, 0.82, 2.13, -2.45, 2.45); F('board', 0.06, 0.08, 0.88, 2.07, -2.4, 2.4); F('white', 0.08, 0.09, 0.88, 2.07, -0.8, 0.8); F('white', 0.06, 0.16, 0.8, 0.84, -2.45, 2.45);

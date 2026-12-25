@@ -78,7 +78,7 @@ const PATTERNS = {
   step: [0.3, 0.15, 1, 0.3, 0.15], plaza: [0.4, 0.2, 1, 0.3, 0.28], paving: [0.6, 0.6, 0, 0.18, 0.08],
   pinkTile: [0.115, 0.1, 0, 0.3, 0.12], whiteTile: [0.115, 0.1, 0, 0.34, 0.06], lilac: [0.115, 0.1, 0, 0.2, 0.03], floorTile: [0.11, 0.11, 0, 0.35, 0.1],
   glassBlock: [0.19, 0.19, 0, -0.9, 0.5], granite: [0.02, 0.02, 0, 0, 0.4], terrazzo: [0.02, 0.02, 0, 0, 0.35],
-  pebble: [0.03, 0.03, 0, 0, 0.25], vinylWood: [1.2, 1.2, 0, 0.16, 0.08], floorWhite: [1, 1, 0, 0.12, 0.02], greyWood: [1e4, 0.03, 0, 0.12, 0.06], terrTile: [0.4, 0.4, 0, 0.3, 0.1], desk: [1e4, 0.03, 0, 0.12, 0.08], tableTop: [1e4, 0.04, 0, 0.1, 0.08], curtain: [0.09, 0.09, 0, 0.35, 0.15], ceiling: [0.6, 0.6, 0, 0.22, 0.03], roofUnder: [0.28, 1e4, 0, 0.35, 0], washed: [0.025, 0.025, 0, 0, 0.3], blockWhite: [0.4, 0.2, 1, 0.12, 0.05], vinyl: [0.6, 1.2, 0, 0.3, 0.05], rubber: [0.5, 0.5, 0, 0.15, 0.06], stage: [2.4, 0.15, 1, 0.15, 0.15],
+  pebble: [0.03, 0.03, 0, 0, 0.25], vinylWood: [1.2, 1.2, 0, 0.16, 0.08], floorWhite: [1, 1, 0, 0.12, 0.02], greyWood: [1e4, 0.03, 0, 0.12, 0.06], terrTile: [0.4, 0.4, 0, 0.3, 0.1], desk: [1e4, 0.03, 0, 0.12, 0.08], tableTop: [1e4, 0.04, 0, 0.1, 0.08], curtain: [0.1, 0.1, 4, 0, 0], troffer: [0.1, 0.2, 3, 0, 0], chips: [0.45, 0.45, 5, 0, 0], acoustic: [0.6, 0.6, 6, 0, 0], maple: [1e4, 0.05, 0, 0.05, 0.05], ceiling: [0.6, 0.6, 0, 0.22, 0.03], roofUnder: [0.28, 1e4, 0, 0.35, 0], washed: [0.025, 0.025, 0, 0, 0.3], blockWhite: [0.4, 0.2, 1, 0.12, 0.05], vinyl: [0.6, 1.2, 0, 0.3, 0.05], rubber: [0.5, 0.5, 0, 0.15, 0.06], stage: [2.4, 0.15, 1, 0.15, 0.15],
   paver: [0.22, 0.11, 1, 0.4, 0.4], pebbleWhite: [0.11, 0.09, 1, 0.6, 0.15], pebbleDark: [0.1, 0.08, 1, 0.6, 0.4], darkWood: [0.09, 1e4, 0, 0.15, 0.1], deck: [1e4, 0.15, 0, 0.45, 0.06], moon: [0.05, 0.05, 0, 0.2, 0.02], rock: [0.07, 0.03, 1, 0, 0.45], blueMetal: [1e4, 0.22, 0, 0.45, 0.04], grassBlock: [0.24, 0.12, 1, 0.5, 0.3],
   zebra: [1e4, 0.16, 0, 0.5, 0.12], brickPath: [0.22, 0.11, 1, 0.38, 0.3], brickGrey: [0.22, 0.11, 1, 0.38, 0.16], brickGreen: [0.22, 0.11, 1, 0.38, 0.12], playMat: [0.5, 0.5, 0, 0.25, 0.1], orangeBrick: [0.24, 0.07, 1, 0.35, 0.18], stageFloor: [0.02, 0.02, 0, 0, 0.3], gravel: [0.05, 0.05, 0, 0, 0.45], diamond: [0.3, 0.3, 0, 0.3, 0.3], track: [0.03, 0.03, 0, 0, 0.18], courtGreen: [3, 3, 0, 0, 0.05], fieldGreen: [3, 3, 0, 0, 0.06], hedge: [0.055, 0.055, 2, 0, 0], leafy: [0.055, 0.055, 2, 0, 0], hedgeDark: [0.06, 0.06, 2, 0, 0], bush: [0.055, 0.055, 2, 0, 0], hedgeTop: [0.05, 0.05, 2, 0, 0], chain: [0.08, 0.08, 0, 0.5, 0.05],
   avFloor: [1.2, 0.16, 1, 0.12, 0.2], libWood: [1.2, 0.12, 1, 0.16, 0.18], oakFloor: [1.2, 0.15, 1, 0.14, 0.14], vinylTile: [0.45, 0.45, 0, 0.18, 0.08], tileBlue: [0.45, 0.45, 0, 0.18, 0.08], tileCream: [0.45, 0.45, 0, 0.18, 0.08], tileTeal: [0.45, 0.45, 0, 0.18, 0.08], marble: [0.03, 0.03, 0, 0, 0.5], glassLight: [0.19, 0.19, 0, 0.3, 0.12], ceilPanel: [0.6, 0.6, 0, 0.25, 0.03], plaid: [0.09, 0.09, 0, 0.3, 0.25],
@@ -88,7 +88,7 @@ const surfaces = new Map();
 function surface(color, side = THREE.FrontSide) {
   const key = color + side;
   if (!surfaces.has(key)) {
-    surfaces.set(key, look3d.surface(color, COLORS[color] ?? color, PATTERNS[color], { side, ...(color === 'lamp' ? { emissive: 0xffffff, emissiveIntensity: 0.6 } : /^glass(Cream|Lime|Teal|BlueB|Lilac|Purple)$/.test(color) ? { emissive: COLORS[color], emissiveIntensity: 0.55 } : {}), ...(color === 'glass' || color === 'net' || color === 'chain' ? { transparent: true, depthWrite: false, opacity: color === 'glass' ? 0.38 : color === 'net' ? 0.22 : 0.3 } : {}) }));
+    surfaces.set(key, look3d.surface(color, COLORS[color] ?? color, PATTERNS[color], { side, ...(color === 'lamp' || color === 'troffer' ? { emissive: 0xffffff, emissiveIntensity: 0.6 } : /^glass(Cream|Lime|Teal|BlueB|Lilac|Purple)$/.test(color) ? { emissive: COLORS[color], emissiveIntensity: 0.55 } : {}), ...(color === 'glass' || color === 'net' || color === 'chain' ? { transparent: true, depthWrite: false, opacity: color === 'glass' ? 0.38 : color === 'net' ? 0.22 : 0.3 } : {}) }));
   }
   return surfaces.get(key);
 }
@@ -116,7 +116,7 @@ for (const { color, at, size, rot } of world.beams) {
     new THREE.Quaternion().setFromEuler(new THREE.Euler(rot[0], rot[1], rot[2], 'YXZ')), new THREE.Vector3(...size)));
 }
 const plains = new Map(), tone = new THREE.Color(); // 沒有花紋、質感相同的顏色共用一次繪製，顏色改成逐件給
-const plain = color => PATTERNS[color] || /^(lamp|glass.*|net|chain)$/.test(color) ? null : String(finishOf(color));
+const plain = color => PATTERNS[color] || /^(lamp|troffer|glass.*|net|chain)$/.test(color) ? null : String(finishOf(color));
 const blocks = groups => {
   const sets = new Map();
   for (const [color, list] of groups) { const key = plain(color) ?? color; if (!sets.has(key)) sets.set(key, { color, tinted: plain(color) !== null, items: [] }); for (const m of list) sets.get(key).items.push([m, color]); }
@@ -497,7 +497,7 @@ function paintMural(g, w, h, kind) {
   }
 }
 
-const labels = []; // 小牌子離遠了、或人在牌子背面時就不畫
+const painted = new Map(), labels = []; // 小牌子離遠了、或人在牌子背面時就不畫
 for (const s of world.signs) {
   if (s.image) {
     const map = new THREE.TextureLoader().load(s.image);
@@ -506,31 +506,35 @@ for (const s of world.signs) {
     mesh.position.set(s.x, s.y, s.z); mesh.rotation.y = s.ry; scene.add(mesh);
     continue;
   }
-  const c = document.createElement('canvas');
-  const tall = s.h > s.w;
-  const long = s.w < 3 && !tall ? (s.fine ? 768 : 256) : 1024; // 門牌用小貼圖，省記憶體
-  c.width = tall ? Math.round(1024 * s.w / s.h) : long; c.height = tall ? 1024 : Math.round(long * s.h / s.w);
-  const g = c.getContext('2d');
-  if (s.bg) { g.fillStyle = s.bg; g.fillRect(0, 0, c.width, c.height); }
-  if (s.mural) paintMural(g, c.width, c.height, s.mural);
-  else if (s.emblem) { // 校徽示意：綠色 H、紅太陽、水波
-    const u = c.width / 100;
-    g.fillStyle = '#2b6652'; g.fillRect(8 * u, 4 * u, 14 * u, 62 * u); g.fillRect(78 * u, 4 * u, 14 * u, 62 * u);
-    g.fillStyle = '#d2402f'; g.beginPath(); g.arc(50 * u, 20 * u, 10 * u, 0, 7); g.fill();
-    g.strokeStyle = '#2b6652'; g.lineWidth = 8 * u; g.beginPath(); g.moveTo(8 * u, 50 * u); g.bezierCurveTo(35 * u, 28 * u, 62 * u, 62 * u, 92 * u, 42 * u); g.stroke();
-  } else {
-    const lines = s.vertical ? [...s.text] : s.text.split('\n');
-    g.fillStyle = s.fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-    let size = c.height / lines.length * 0.76;
-    const font = () => { g.font = `700 ${size}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`; };
-    font(); size *= Math.min(1, c.width * 0.92 / Math.max(...lines.map(l => g.measureText(l).width))); font();
-    lines.forEach((l, i) => g.fillText(l, c.width / 2, c.height * (i + 0.53) / lines.length));
+  const same = s.text && !s.mural && !s.emblem ? [s.text, s.w, s.h, s.bg, s.fg, s.fine, s.vertical].join('|') : null; let mat = same && painted.get(same);
+  if (!mat) {
+    const c = document.createElement('canvas');
+    const tall = s.h > s.w;
+    const long = s.w < 3 && !tall ? (s.fine ? 768 : 256) : 1024; // 門牌用小貼圖，省記憶體
+    c.width = tall ? Math.round(1024 * s.w / s.h) : long; c.height = tall ? 1024 : Math.round(long * s.h / s.w);
+    const g = c.getContext('2d');
+    if (s.bg) { g.fillStyle = s.bg; g.fillRect(0, 0, c.width, c.height); }
+    if (s.mural) paintMural(g, c.width, c.height, s.mural);
+    else if (s.emblem) { // 校徽示意：綠色 H、紅太陽、水波
+      const u = c.width / 100;
+      g.fillStyle = '#2b6652'; g.fillRect(8 * u, 4 * u, 14 * u, 62 * u); g.fillRect(78 * u, 4 * u, 14 * u, 62 * u);
+      g.fillStyle = '#d2402f'; g.beginPath(); g.arc(50 * u, 20 * u, 10 * u, 0, 7); g.fill();
+      g.strokeStyle = '#2b6652'; g.lineWidth = 8 * u; g.beginPath(); g.moveTo(8 * u, 50 * u); g.bezierCurveTo(35 * u, 28 * u, 62 * u, 62 * u, 92 * u, 42 * u); g.stroke();
+    } else {
+      const lines = s.vertical ? [...s.text] : s.text.split('\n');
+      g.fillStyle = s.fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+      let size = c.height / lines.length * 0.76;
+      const font = () => { g.font = `700 ${size}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`; };
+      font(); size *= Math.min(1, c.width * 0.92 / Math.max(...lines.map(l => g.measureText(l).width))); font();
+      lines.forEach((l, i) => g.fillText(l, c.width / 2, c.height * (i + 0.53) / lines.length));
+    }
+    const map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+    mat = look3d.lit(new THREE.MeshLambertMaterial({ map, transparent: !s.bg && !s.mural })); if (same) painted.set(same, mat);
   }
-  const map = new THREE.CanvasTexture(c);
-  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), look3d.lit(new THREE.MeshLambertMaterial({ map, transparent: !s.bg && !s.mural })));
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), mat);
   mesh.position.set(s.x, s.y, s.z); mesh.rotation.set(s.rx ?? 0, s.ry, 0);
-  scene.add(mesh); if (!s.rx) labels.push({ mesh, reach: s.w * s.h < 0.4 ? 28 : s.w * s.h < 1.5 ? 60 : 1e4, nx: Math.sin(s.ry), nz: Math.cos(s.ry) });
+  scene.add(mesh); if (!s.rx) labels.push({ mesh, reach: s.reach ?? (s.w * s.h < 0.4 ? 28 : s.w * s.h < 1.5 ? 60 : 1e4), nx: Math.sin(s.ry), nz: Math.cos(s.ry) });
 }
 
 // ---- 玩家與操作 ----
