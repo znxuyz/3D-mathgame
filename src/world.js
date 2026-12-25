@@ -13,7 +13,7 @@ const CORRIDOR = 3;
 const RAIL = 1.1;
 
 import { drape, furnishClass } from './classroom.js';
-import { buildBasement, PITS, groundHole } from './basement.js';
+import { buildBasement, inHall, PITS, groundHole } from './basement.js';
 import { buildLift } from './lift.js';
 import { addDoor } from './doors.js';
 import { buildAiCenter } from './ai-center.js';
@@ -708,7 +708,7 @@ export function buildWorld() {
   // 中棟南端：兩側圓弧角、中央弧面
   const y1f = FLOOR0 + FLOOR_H;
   for (const [a, b] of [[-12.7, -10], [10.7, 13.5]]) box('whiteTile', a, b, 0, y1f - 0.3, 37.15, 40.2);
-  buildBasement({ box, arcs, top: y1f - 0.3, rod, door });
+  buildBasement({ polys, box, arcs, top: y1f - 0.3, rod, door });
   for (const [a, b] of [[-12.7, -10], [10.7, 13.5]]) box('slab', a, b, y1f - 0.3, y1f, 37, 37.15); // 補上地下室挑高處天花板的縫
   box('slab', -10, 10.7, y1f - 0.3, y1f, 37, 40.2); box('whiteTile', -12.7, -10, y1f - 0.3, r2 - 0.3, 37.15, 40.2); box('whiteTile', 10.7, 13.5, y1f - 0.3, r2 - 0.3, 37.15, 40.2);
   // 南端（視聽教室與圖書室上方）比北邊的屋頂高出將近一層，四周白牆、灰綠壓頂（依空拍照；高度由照片比例估計）
@@ -1104,7 +1104,7 @@ export function placeAt(x, y, z, rooms = []) {
   const p = PLACES.find(({ area: [x0, x1, z0, z1] }) => x >= x0 && x <= x1 && z >= z0 && z <= z1);
   if (!p) return '和仁國小校園';
   if (!p.floors) return p.name;
-  if (y < -0.3) return `${p.name} 地下室`;
+  if (y < -0.3 || (y < 0.5 && inHall(x, z))) return `${p.name} 地下室`;
   const r = rooms.find(q => x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1 && y > q.y - 0.3 && y < q.y + 3);
   if (/棟/.test(p.name) && y > FLOOR0 + (p.name.startsWith('後') ? 2 : 3) * FLOOR_H - 0.3) return `${p.name} 屋頂`;
   return `${p.name} ${Math.max(1, Math.floor((y - FLOOR0 + 0.4) / FLOOR_H) + 1)} 樓${r ? '｜' + r.name : ''}`;

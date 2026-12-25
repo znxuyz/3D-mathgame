@@ -325,12 +325,12 @@ test('四個處室都沒有沙發', () => {
 
 test('地下室：從川堂兩側的樓梯走下去，南端挑高到一樓天花板', () => {
   for (const [x, inner] of [[-14, -9], [14.8, 9.7]]) {
-    const p = walk(createPlayer(x, 10, level(1) + 0.05), [[inner, 10], [inner, 7.8], [x, 7.8], [x, 14], [0.5, 14], [0.5, 27], [0.5, 41.4]]);
+    const p = walk(createPlayer(x, 10, level(1) + 0.05), [[inner, 10], [inner, 7.8], [x, 7.8], [x, 14], [0.5, 14], [0.5, 27], [0.5, 35]]);
     near(p.y, level(0)); assert.equal(placeAt(p.x, p.y, p.z, world.rooms), '中棟大樓 地下室');
     near(walk(p, [[0.5, 27], [0.5, 14], [x, 14], [x, 7.8], [inner, 7.8], [inner, 10], [x, 10]]).y, level(1));
   }
   assert.ok(!world.boxes.some(b => b.color && b.x0 < 3 && b.x1 > 3 && b.z0 < 34 && b.z1 > 34 && b.y0 < 4 && b.y1 > -2.6));
-  blocked(createPlayer(0.5, 38, level(0) + 0.05), [[0.5, 44]]); near(walk(createPlayer(0.5, 44, 0.1), [[-6, 44]]).y, 0, 0.1);
+  blocked(createPlayer(0.5, 40.8, 0.05), [[0.5, 44]]); near(walk(createPlayer(0.5, 44, 0.1), [[-6, 44]]).y, 0, 0.1);
 });
 
 test('地下室：桌球桌之間走得過去', () => {
@@ -369,13 +369,20 @@ test('教室的踢腳板不會穿出前棟正面的牆', () => {
   assert.deepEqual(out, []);
 });
 
-test('地下室南端兩側的台階通到戶外的黑門，開門才能進出', () => {
+test('地下室南端的環形階梯每個方向都走得上去，兩端的黑門開門才能進出', () => {
   const w = buildWorld(), ph = createPhysics(w.boxes, w.pits);
   const go = (p, path) => { for (const [x, z] of path) for (let i = 0; i < 900 && Math.hypot(x - p.x, z - p.z) > 0.1; i++) { const d = Math.hypot(x - p.x, z - p.z); ph.step(p, (x - p.x) / d * 3, (z - p.z) / d * 3, false, 1 / 60); } return p; };
+  for (const q of [-1, -0.6, -0.2, 0.2, 0.6, 1]) { // 從木地板往外走，一路升到最上面一圈，再走回來
+    const at = r => [0.4 + r * Math.sin(q), 25.2 + r * Math.cos(q)], end = Math.abs(q) > 0.9 ? 13 : 16, p = createPlayer(...at(9.5), level(0) + 0.05);
+    go(p, [at(end)]); near(p.y, end === 16 ? 0 : -2.7 + 0.3 * 4, 0.31); go(p, [at(9.5)]); near(p.y, level(0), 0.05);
+  }
+  const ring = go(createPlayer(-8.7, 38.5, 0.05), [[0.4, 41.3]]); near(ring.y, 0, 0.05); assert.equal(placeAt(ring.x, ring.y, ring.z, w.rooms), '中棟大樓 地下室'); near(go(ring, [[9.4, 38.5]]).y, 0, 0.05);
+  const lid = (x, z) => Math.max(...w.polys.filter(q => q.color === 'stepGrey' && q.points.length > 2 && q.points.every(([a, b], i) => { const [c, d] = q.points[(i + 1) % q.points.length], k = (c - a) * (z - b) - (d - b) * (x - a), g = q.points.reduce((t, [e, f], n) => { const [u, v] = q.points[(n + 1) % q.points.length]; return t + e * v - u * f; }, 0); return k * g >= -1e-9; })).map(q => q.y1)); // 看得到的階梯面要和踩得到的一樣高，也不能有洞
+  for (let x = -7; x <= 7.8; x += 0.37) for (const r of [11.1, 12.9, 14.7, 15.3, 16.3]) { const dx = x - 0.4, z = 25.2 + Math.sqrt(r * r - dx * dx); if (z < 30.2) continue; near(lid(x, z), -2.7 + 0.3 * Math.min(9, Math.floor((r - 10.8) / 0.6) + 1), 0.01); }
   for (const m of [-8.7, 9.4]) {
-    const p = createPlayer(m, 33, level(0) + 0.05), door = w.doors.find(d => d.pair === `basement${m}`);
+    const p = createPlayer(m < 0 ? -6 : 6.8, 33, level(0) + 0.05), door = w.doors.find(d => d.pair === `basement${m}`);
     go(p, [[m, 43]]); assert.ok(p.z < 40.2, '門關著要擋住'); near(p.y, 0, 0.05);
     toggle(w.doors, door, createPlayer(0, 0)); go(p, [[m, 43]]); near(p.z, 43, 0.15); near(p.y, 0, 0.1);
-    go(p, [[m, 33]]); near(p.y, level(0), 0.05); near(p.z, 33, 0.15);
+    go(p, [[m, 38.5], [m < 0 ? -6 : 6.8, 33]]); near(p.y, level(0), 0.05); near(p.z, 33, 0.15);
   }
 });

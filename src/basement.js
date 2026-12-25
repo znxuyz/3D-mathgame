@@ -9,24 +9,52 @@ const slices = Array.from({ length: Math.round((S1 - S0) / STEP) + 1 }, (_, i) =
 // 玩家可以走到地面以下的範圍 [x0, x1, z0, z1]，以及草地要挖掉的外框
 export const PITS = [[X0, X1, N0, VOID], [X0, V0, VOID, 32.6], [-16.5, -12.5, 32.6, 36.4], [V0, V1, VOID, 37.15], [S0, S1, 37.15, 40], [V1, X1, VOID, 34.6], ...slices.slice(1).map((b, i) => [slices[i], b, 40, Math.min(arcZ(slices[i], 16.9), arcZ(b, 16.9))])];
 export const groundHole = arcPoints => [[X0, N0], [X1, N0], [X1, 34.7], [V1, 34.7], [V1, 37.15], [S1, 37.15], [S1, 40.1], ...arcPoints(CX, CZ, 16.95, -Q, Q).sort((a, b) => b[0] - a[0]), [S0, 40.1], [S0, 37.15], [V0, 37.15], [V0, 36.4], [-16.5, 36.4], [-16.5, 32.6], [X0, 32.6]];
+export const inHall = (x, z) => x > V0 && x < V1 && z > VOID && (z < 37.15 || (x > S0 && x < S1 && z < arcZ(x) - 0.1)); // 挑高的階梯廳
 export const gardenEdge = put => { put(-16.7, V0 - 0.2, 36.6); put(V0 - 0.2, S0, 37.35); put(S1, V1 + 0.2, 37.35); put(V1 + 0.2, 16.3, 36); slices.slice(1).forEach((b, i) => put(slices[i], b, Math.max(arcZ(slices[i]), arcZ(b)) + 0.12)); };
 
-// 南端兩側各有一道台階往上，通到戶外弧牆兩旁的黑色鐵門。m 是門的中線，a..b 是台階的左右
-export const EXITS = [{ m: -8.7, a: -9.93, b: -7.5 }, { m: 9.4, a: 8.2, b: 10.63 }];
-const RISE = -Y / 16, RUN = 0.28, LAND = 38.8, HALFDOOR = 0.7, DOOR = 2.1;
+// 南端沿弧牆是一整圈環形階梯（像演藝廳，但沒有椅子），一階一階往中間的木地板降；最上面一圈與戶外地面同高，兩端各有一扇黑色鐵門。m 是門的中線
+export const EXITS = [{ m: -8.7 }, { m: 9.4 }];
+const HALFDOOR = 0.7, DOOR = 2.1;
+export const TIERS = { n: 9, rise: -Y / 9, run: 0.6, inner: 10.8, z0: 30 }; // 階數、深度與兩端收在哪裡沒有照片，是推測
 
-function exitStairs({ box, flat, rod, door }) {
-  for (const { m, a, b } of EXITS) {
-    box('concrete', a, b, Y, 0, LAND, 40.2); flat('steel', a, b, 0, 0.012, LAND, LAND + 0.05);
-    for (let i = 1; i < 16; i++) { const z = LAND - (16 - i) * RUN, h = Y + i * RISE; box('stepGrey', a, b, Y, h, z, z + RUN); flat('steel', a, b, h, h + 0.012, z, z + 0.04); }
-    const z0 = LAND - 15 * RUN, hall = m < 0 ? b : a, wall = m < 0 ? a : b;
-    for (const [x, end] of [[hall, 39.95], [wall, LAND]]) { // 兩側不鏽鋼扶手；靠大廳那側沿平台圍到牆邊
-      const q = x + (x === a ? 0.05 : -0.05), path = [[q, Y + RISE + 0.88, z0], [q, 0.88, LAND], ...(end > LAND ? [[q, 0.88, end]] : [])];
-      for (const d of [0, -0.42]) path.slice(1).forEach((p, i) => rod('stainless', [path[i][0], path[i][1] + d, path[i][2]], [p[0], p[1] + d, p[2]], 0.024));
-      for (let i = 1; i <= 16; i += 3) { const z = z0 + (i - 0.5) * RUN; rod('stainless', [q, Y + i * RISE, z], [q, Y + (i + 0.5) * RISE + 0.88, z], 0.018); }
-      for (let i = 1; i < 16; i++) box(null, q - 0.03, q + 0.03, Y, Y + i * RISE + 0.9, z0 + (i - 1) * RUN, z0 + i * RUN);
-      if (end > LAND) { box(null, q - 0.03, q + 0.03, Y, 0.9, LAND, end); rod('stainless', [q, 0, end - 0.05], [q, 0.88, end - 0.05], 0.018); }
-    }
+// 凸多邊形裁到 [x0, x1] × [z0, z1]
+const clip = (points, x0, x1, z0, z1) => {
+  for (const [k, v, s] of [[0, x0, 1], [0, x1, -1], [1, z0, 1], [1, z1, -1]]) {
+    const inside = p => (p[k] - v) * s >= 0;
+    points = points.flatMap((p, i) => { const q = points[(i + 1) % points.length], t = (v - p[k]) / (q[k] - p[k]), cut = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; return inside(p) ? (inside(q) ? [p] : [p, cut]) : inside(q) ? [cut] : []; });
+  }
+  return points;
+};
+
+function rings({ box, polys, rod }) {
+  const { n, rise, run, inner, z0 } = TIERS, P = (r, q) => [CX + r * Math.sin(q), CZ + r * Math.cos(q)], N = 56, W = 1.2;
+  const rooms = [[V0, V1, z0, 37.14], [S0 + 0.07, S1 - 0.07, 37.14, 40], [-7.3, 8.1, 40, 43]];
+  const add = (color, r0, r1, a, b, y0, y1) => { for (const room of rooms) { const e = room[2] === 40 ? Math.min(r1, 16.92) : r1, points = clip([P(r0, a), P(r0, b), P(e, b), P(e, a)], ...room); // 最後一塊是弧牆裡面
+      if (points.length > 2) polys.push({ color, points, y0, y1 }); } };
+  for (let k = 0; k < n; k++) {
+    const r0 = inner + k * run, r1 = k === n - 1 ? 21 : r0 + run, h = Y + (k + 1) * rise;
+    for (let i = 0; i < N; i++) { const a = -W + 2 * W * i / N, b = -W + 2 * W * (i + 1) / N; add('stepGrey', r0, r1, a, b, Y, h); add('concrete', r0, r0 + 0.05, a, b, h, h + 0.008); }
+  }
+  for (const { m } of EXITS) box('stepGrey', m - HALFDOOR, m + HALFDOOR, Y, 0, 40, 40.2);
+  // 碰撞：每 0.2 公尺一條，高度照那一條中線落在第幾圈
+  for (let x = V0; x < V1 - 0.01; x += 0.2) {
+    const b = Math.min(V1, x + 0.2), dx = Math.abs((x + b) / 2 - CX), back = x < S0 || b > S1 ? 37.15 : Math.min(arcZ(x, 16.95), arcZ(b, 16.95));
+    for (let k = 0; k < n; k++) { const r = inner + k * run, z = Math.max(z0, dx < r ? CZ + Math.sqrt(r * r - dx * dx) : z0); if (z < back) box(null, x, b, Y, Y + (k + 1) * rise, z, back); }
+  }
+  // 兩端收邊的不鏽鋼扶手，順著階梯往上
+  for (const s of [-1, 1]) {
+    const wall = s < 0 ? V0 : V1, xs = [];
+    for (let k = 0; k < n; k++) { const r = inner + k * run, x = CX + s * Math.sqrt(r * r - (z0 - CZ) ** 2); if ((wall - x) * s > 0.1) xs.push([x, Y + (k + 1) * rise]); }
+    const [p, q] = [xs[0], xs.at(-1)], z = z0 + 0.06;
+    for (const d of [0.45, 0.88]) rod('stainless', [p[0], p[1] + d, z], [q[0], q[1] + d, z], 0.024);
+    for (const [x, h] of xs) rod('stainless', [x + s * 0.03, h, z], [x + s * 0.03, h + 0.88, z], 0.018);
+    xs.forEach(([x, h], k) => { const e = xs[k + 1]?.[0] ?? wall; box(null, Math.min(x, e), Math.max(x, e), Y, h + 0.88, z - 0.03, z + 0.03); });
+  }
+  polys.push({ color: 'oakFloor', points: clip(Array.from({ length: 41 }, (_, i) => P(inner - 0.02, -W + 2 * W * i / 40)), V0, V1, z0, 43), y0: Y, y1: Y + 0.015 });
+}
+
+function exits({ box, flat, door }) {
+  for (const { m } of EXITS) {
     // 門洞四周的牆、門框、對開的黑色鐵門
     const [w0, w1] = m < 0 ? [S0, -7.3] : [8.1, S1];
     for (const [c, z, q, lo] of [['wall', 40, 40.15, Y], ['whiteTile', 40.15, 40.2, 0]]) { box(c, w0, m - HALFDOOR, lo, 3.9, z, q); box(c, m + HALFDOOR, w1, lo, 3.9, z, q); box(c, m - HALFDOOR, m + HALFDOOR, DOOR, 3.9, z, q); }
@@ -36,7 +64,7 @@ function exitStairs({ box, flat, rod, door }) {
   }
 }
 
-export function buildBasement({ box, arcs, top, rod, door }) {
+export function buildBasement({ box, arcs, polys, top, rod, door }) {
   const flat = (c, ...v) => box(c, ...v, false), wall = (a, b, c, d, h = 0) => box('wall', a, b, Y, h, c, d);
   // ---- 地板 ----
   for (const [a, b, c, d] of [[X0 - 0.2, X1 + 0.2, N0 - 0.2, VOID], [V0 - 0.2, V1 + 0.2, VOID, 37.15], [-16.6, V0 - 0.2, VOID, 36.6], [S0, S1, 37.15, 40]]) box('concrete', a, b, Y - 0.3, Y, c, d);
@@ -51,7 +79,6 @@ export function buildBasement({ box, arcs, top, rod, door }) {
   for (const x of [-12.4, -4.6, 5.7, 13.2]) flat('white', x - 0.15, x + 0.15, -0.36, -0.03, HALL, VOID);
   for (const x of [-10.4, -6.6, -1.4, 2.5, 7.6, 11.3]) for (const z of [14, 20.1, 26.3]) { flat('steel', x - 0.62, x + 0.62, -0.1, -0.03, z - 0.15, z + 0.15); for (const q of [-0.07, 0.07]) flat('lamp', x - 0.6, x + 0.6, -0.125, -0.1, z + q - 0.02, z + q + 0.02); }
   for (const [a, b, c, d] of [[X0, X0 + 0.02, N0, 32.4], [X1 - 0.02, X1, N0, VOID], [-11.9, 12.7, HALL, HALL + 0.02], [V1 + 0.2, V1 + 0.22, VOID, 32.7], [X1 - 0.02, X1, VOID, 32.7], [V0, V0 + 0.03, VOID, 37.13], [V1 - 0.03, V1, VOID, 37.13], [V0, S0, 37.11, 37.13], [S1, V1, 37.11, 37.13], [S0 + 0.07, S0 + 0.09, 37.13, 40], [S1 - 0.09, S1 - 0.07, 37.13, 40]]) flat('dark', a, b, Y, Y + 0.1, c, d); // 踢腳
-  arcs.push({ color: 'dark', x: CX, z: CZ, r: 16.88, from: -Q, to: Q, y0: Y, y1: Y + 0.1 });
   for (const [x, z] of [[-13.8, 9], [-13.8, 15], [14.6, 9], [14.6, 15], [-13.9, 31.2]]) flat('lamp', x - 0.12, x + 0.12, -0.08, -0.03, z - 0.6, z + 0.6);
   // ---- 挑高的南端：兩側牆、北側上半（一樓的牆與大辦公室的窗）----
   wall(V0 - 0.2, V0, VOID + 0.2, 37.35); wall(V1, V1 + 0.2, VOID + 0.2, 37.35); flat('wall', V0, V0 + 0.02, Y, top, VOID, 37.15); flat('wall', V1 - 0.02, V1, Y, top, VOID, 37.15);
@@ -67,8 +94,7 @@ export function buildBasement({ box, arcs, top, rod, door }) {
     for (const q of [-0.7, 0.7]) for (const r of [-0.6, 0.6]) flat('dark', x + q - 0.35, x + q + 0.35, Y + 0.2, Y + 0.23, z + r - 0.015, z + r + 0.015);
     box(null, x - L, x + L, Y, h - 0.03, z - W, z + W);
   }
-  flat('oakFloor', -7.2, 7.9, Y, Y + 0.015, 30.6, 39.2);
-  exitStairs({ box, flat, rod, door });
+  rings({ box, polys, rod }); exits({ box, flat, door });
   // ---- 弧牆：外牆在 outdoor.js，這裡是室內那一面 ----
   for (const [a, b] of [[V0, S0], [S1, V1]]) { wall(a, b, 37.15, 37.35); flat('wall', a, b, 0, top, 37.13, 37.15); }
   for (const s of [-1, 1]) { const x = s < 0 ? S0 : S1; box('wall', Math.min(x, x + s * 0.2), Math.max(x, x + s * 0.2), Y, 0, 37.35, 40.2); flat('wall', Math.min(x, x - s * 0.07), Math.max(x, x - s * 0.07), Y, top, 37.13, 40); const e = s < 0 ? -7.36 : 8.06; box('wall', e, e + 0.1, Y, top, 40, 40.3); }
