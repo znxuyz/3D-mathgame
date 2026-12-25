@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { buildWorld, COLORS, PLACES, placeAt } from './world.js';
 import { separate, seatSigns } from './skin.js';
 import { SPECIES, SHAPES, grow, plantView } from './plants.js';
-import { createLook, createPost } from './look.js';
+import { createLook, createPost, finishOf } from './look.js';
+import { createCuller, roomOf } from './cull.js';
 import { createPhysics, createPlayer, EYE } from './physics.js';
 
 const $ = id => document.getElementById(id);
@@ -99,8 +100,12 @@ ground.position.set(0, -0.03, 50);
 
 // 同色方塊合併成一次繪製
 const unit = new THREE.BoxGeometry(1, 1, 1), matrix = new THREE.Matrix4();
-const groups = new Map();
-const put = (color, m) => { groups.has(color) ? groups.get(color).push(m) : groups.set(color, [m]); };
+const shell = new Map(), furniture = world.rooms.map(() => new Map()), unitBox = new THREE.Box3(new THREE.Vector3(-0.5, -0.5, -0.5), new THREE.Vector3(0.5, 0.5, 0.5)), reachBox = new THREE.Box3();
+const culler = createCuller(THREE, renderer, scene, camera);
+const put = (color, m) => { // 房間裡的陳設各自成組，其餘（含透明的）歸外殼
+  const { min, max } = reachBox.copy(unitBox).applyMatrix4(m), k = ['glass', 'net', 'chain'].includes(color) ? -1 : roomOf(world.rooms, [min.x, max.x, min.y, max.y, min.z, max.z]);
+  const groups = k < 0 ? shell : furniture[k]; groups.has(color) ? groups.get(color).push(m) : groups.set(color, [m]);
+};
 for (const b of skin) {
   put(b.color, new THREE.Matrix4().makeScale(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0)
     .setPosition((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2));
@@ -109,13 +114,21 @@ for (const { color, at, size, rot } of world.beams) {
   put(color, new THREE.Matrix4().compose(new THREE.Vector3(...at),
     new THREE.Quaternion().setFromEuler(new THREE.Euler(rot[0], rot[1], rot[2], 'YXZ')), new THREE.Vector3(...size)));
 }
-for (const [color, list] of groups) {
-  const mesh = new THREE.InstancedMesh(unit, surface(color), list.length);
-  list.forEach((m, i) => mesh.setMatrixAt(i, m));
-  mesh.castShadow = color !== 'glass' && color !== 'net' && color !== 'chain'; mesh.receiveShadow = true;
-  if (color === 'net' || color === 'chain') mesh.renderOrder = 1; else if (color === 'glass') mesh.renderOrder = 2; // 固定透明物件的先後，才不會隨視角跳動
-  scene.add(mesh);
-}
+const plains = new Map(), tone = new THREE.Color(); // 沒有花紋、質感相同的顏色共用一次繪製，顏色改成逐件給
+const plain = color => PATTERNS[color] || /^(lamp|glass.*|net|chain)$/.test(color) ? null : String(finishOf(color));
+const blocks = groups => {
+  const sets = new Map();
+  for (const [color, list] of groups) { const key = plain(color) ?? color; if (!sets.has(key)) sets.set(key, { color, tinted: plain(color) !== null, items: [] }); for (const m of list) sets.get(key).items.push([m, color]); }
+  return [...sets].map(([key, { color, tinted, items }]) => {
+    if (tinted && !plains.has(key)) plains.set(key, look3d.surface(color, 0xffffff, undefined, { side: THREE.FrontSide }));
+    const mesh = new THREE.InstancedMesh(unit, tinted ? plains.get(key) : surface(color), items.length);
+    items.forEach(([m, c], i) => { mesh.setMatrixAt(i, m); if (tinted) mesh.setColorAt(i, tone.set(COLORS[c] ?? c)); });
+    mesh.castShadow = color !== 'glass' && color !== 'net' && color !== 'chain'; mesh.receiveShadow = true;
+    if (color === 'net' || color === 'chain') mesh.renderOrder = 1; else if (color === 'glass') mesh.renderOrder = 2; // 固定透明物件的先後，才不會隨視角跳動
+    return mesh;
+  });
+};
+scene.add(...blocks(shell)); for (const g of furniture) if (g.size) culler.add(blocks(g));
 // 門：同色零件合併成一次繪製，開關時只更新那扇門的位置
 const doorParts = new Map(), moving = new Set();
 {
@@ -218,32 +231,37 @@ for (const { color, x, z, width, depth, y0, y1, rx, ry } of world.arches) {
 
 // 植物：深色葉團墊底，表面撒上每種植物自己的葉、花、果
 {
-  const plants = world.trees.map(grow), color = new THREE.Color(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), basis = new THREE.Matrix4();
-  const instanced = (geometry, mat, list, cast) => {
+  const plants = world.trees.map(grow), cells = new Map(), color = new THREE.Color(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), basis = new THREE.Matrix4();
+  plants.forEach((p, i) => { const [x, z, , y = 0] = world.trees[i]; p.cell = [Math.floor(x / 30), Math.floor(z / 30), y > 0.5 ? Math.round(y / 3.6) + 1 : 0].join(); if (!cells.has(p.cell)) cells.set(p.cell, { plants: [], meshes: [] }); cells.get(p.cell).plants.push(p); }); // 30 公尺一區，走廊上的盆栽另外按樓層分
+  const instanced = (geometry, mat, list, cast, cell) => {
+    if (!list.length) return;
     const mesh = new THREE.InstancedMesh(geometry, mat, list.length);
     list.forEach(([m, hex, shade], i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, color.setHex(hex).multiplyScalar(shade)); });
-    mesh.castShadow = cast; mesh.receiveShadow = true; scene.add(mesh);
+    mesh.castShadow = cast; mesh.receiveShadow = true; cell.meshes.push(mesh);
   };
   const lump = new THREE.IcosahedronGeometry(1, 1); // 稍微凹凸，不要像顆球
   { const at = lump.attributes.position; for (let i = 0; i < at.count; i++) { const [a, b, c] = [at.getX(i), at.getY(i), at.getZ(i)], k = 0.93 + 0.09 * Math.sin(a * 7 + b * 5) * Math.cos(c * 6 - b * 3); at.setXYZ(i, a * k, b * k, c * k); } lump.computeVertexNormals(); }
-  instanced(lump, material(0xffffff, { flatShading: true }), plants.flatMap(({ cores, coreColor }) => cores.map(({ p, r }, i) =>
-    [new THREE.Matrix4().compose(new THREE.Vector3(...p), q.setFromAxisAngle(up, i * 2 + p[0]), new THREE.Vector3(...r).multiplyScalar(0.94)), coreColor, 0.55 + (i % 3) * 0.05])), true);
-  instanced(new THREE.CylinderGeometry(0.7, 1, 1, 7), material(0xffffff), plants.flatMap(({ limbs }) => limbs.map(({ a, b, r, color: hex }) => {
-    const from = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(from), L = d.length();
-    return [new THREE.Matrix4().compose(from.addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(up, d.divideScalar(L)), new THREE.Vector3(r, L, r)), hex, 1];
-  })), true);
+  const lumpMat = material(0xffffff, { flatShading: true }), limb = new THREE.CylinderGeometry(0.7, 1, 1, 7), limbMat = material(0xffffff);
+  for (const cell of cells.values()) {
+    instanced(lump, lumpMat, cell.plants.flatMap(({ cores, coreColor }) => cores.map(({ p, r }, i) =>
+      [new THREE.Matrix4().compose(new THREE.Vector3(...p), q.setFromAxisAngle(up, i * 2 + p[0]), new THREE.Vector3(...r).multiplyScalar(0.94)), coreColor, 0.55 + (i % 3) * 0.05])), true, cell);
+    instanced(limb, limbMat, cell.plants.flatMap(({ limbs }) => limbs.map(({ a, b, r, color: hex }) => {
+      const from = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(from), L = d.length();
+      return [new THREE.Matrix4().compose(from.addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(up, d.divideScalar(L)), new THREE.Vector3(r, L, r)), hex, 1];
+    })), true, cell);
+  }
   const groups = {}, X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
-  // 依 50 公尺方格分組，畫面外的整格不畫
-  for (const { bits } of plants) for (const { shape, p, dir, up: u, size, color: hex, shade } of bits) {
+  for (const { bits, cell } of plants) for (const { shape, p, dir, up: u, size, color: hex, shade } of bits) {
     X.set(...dir).normalize(); Z.crossVectors(X, Y.set(...u)).normalize(); Y.crossVectors(Z, X);
-    (groups[`${shape},${Math.floor(p[0] / 50)},${Math.floor(p[2] / 50)}`] ??= []).push([new THREE.Matrix4().multiplyMatrices(basis.makeTranslation(...p), new THREE.Matrix4().makeBasis(X, Y, Z)).scale(new THREE.Vector3(size, size, size)), hex, shade]);
+    (groups[`${shape}|${cell}`] ??= []).push([new THREE.Matrix4().multiplyMatrices(basis.makeTranslation(...p), new THREE.Matrix4().makeBasis(X, Y, Z)).scale(new THREE.Vector3(size, size, size)), hex, shade]);
   }
   const mat = material(0xffffff, { side: THREE.DoubleSide });
   const shapes = Object.fromEntries(Object.entries(SHAPES).map(([k, list]) => {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(list.flat(), 3)); g.computeVertexNormals();
     return [k, g];
   }));
-  for (const [key, list] of Object.entries(groups)) instanced(shapes[key.split(',')[0]], mat, list, false);
+  for (const [key, list] of Object.entries(groups)) { const [shape, cell] = key.split('|'); instanced(shapes[shape], mat, list, false, cells.get(cell)); }
+  for (const { meshes } of cells.values()) culler.add(meshes, 1);
 }
 
 const oval = (Path, { cx, cz, half }, r) => new Path()
@@ -518,7 +536,7 @@ function goTo(place) {
   Object.assign(player, createPlayer(x, z, y));
   eyeY = y;
   yaw = dir; pitch = 0;
-  setBird(false);
+  setBird(false); culler.reset();
 }
 function setBird(on) {
   bird = on;
@@ -714,7 +732,8 @@ function watchSpeed(now) { // 裝置跑不動時自動改成流暢；自己選�
 }
 function draw() {
   renderer.info.reset();
-  if (fine) post.draw(scene); else renderer.render(scene, camera);
+  const run = () => { if (fine) post.draw(scene); else renderer.render(scene, camera); };
+  renderer.shadowMap.needsUpdate ? culler.all(run) : run();
 }
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, fine ? 1.75 : 1.25));
@@ -743,7 +762,7 @@ function frame(now) {
   if (playing && !bird) update(dt);
   eyeY += tick(lift, player, real); showLift(); for (const d of world.doors) if ('lift' in d && d.t !== (d.open ? 1 : 0)) moving.add(d);
   const over = bird || !playing;
-  if (over !== wasBird) { camera.near = over ? 20 : 0.14; camera.updateProjectionMatrix(); eyeY = player.y; fog.near = over ? 400 : 120; fog.far = over ? 900 : 330; wasBird = over; }
+  if (over !== wasBird) { camera.near = over ? 20 : 0.14; camera.updateProjectionMatrix(); eyeY = player.y; fog.near = over ? 400 : 120; fog.far = over ? 900 : 330; wasBird = over; culler.reset(); }
   if (over) { // 俯瞰：從操場上空往北看全校；直式畫面拉遠一點
     const far = Math.max(1, 1.25 / camera.aspect);
     camera.position.set(6, 112 * far, 56 + 92 * far);
@@ -758,11 +777,13 @@ function frame(now) {
   for (const { mesh, reach, nx, nz } of labels) { const dx = camera.position.x - mesh.position.x, dz = camera.position.z - mesh.position.z; mesh.visible = dx * nx + dz * nz > 0 && Math.hypot(dx, dz) < (over ? 1e4 : reach); }
   sky.position.copy(camera.position);
   drawMap(); swingDoors(dt); lookForDoor(now);
+  if (culling) culler.update();
   draw(); watchSpeed(now);
   requestAnimationFrame(frame);
 }
 
 goTo(PLACES[0]);
+const culling = new URLSearchParams(location.search).get('cull') !== '0'; // ?cull=0：關掉遮擋剔除，對照用
 { const q = new URLSearchParams(location.search).get('q'); chosen = !!q; setFine(q !== 'low'); }
-window.campus = { lift, doors: world.doors, useDoor, player, goTo, look: (y, p) => { yaw = y; pitch = p; eyeY = player.y; }, PLACES, renderer, camera, draw }; // 測試與除錯用
+window.campus = { culler, lift, doors: world.doors, useDoor, player, goTo, look: (y, p) => { yaw = y; pitch = p; eyeY = player.y; }, PLACES, renderer, camera, draw }; // 測試與除錯用
 requestAnimationFrame(frame);

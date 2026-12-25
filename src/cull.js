@@ -1,0 +1,53 @@
+// 遮擋剔除：把室內陳設按房間、植物按區塊分組，被牆擋住的整組不畫。
+// 每組有一個看不見的外框，畫完不透明的東西後問顯示卡「外框有沒有任何一點露出來」。
+// 答案會晚一兩格才回來，所以一律偏向「先畫」：剛進畫面、很靠近、剛換位置的組都先顯示，連續幾次確定被擋住才關掉。
+export const NEAR = 4, MISSES = 4, EVERY = 10, SLACK = 0.05;
+
+// 房間分組：整個落在某個房間裡才算那一間的陳設；牆、門窗、走廊等留在外殼，永遠會畫
+export function roomOf(rooms, [x0, x1, y0, y1, z0, z1]) {
+  return rooms.findIndex(r => x0 > r.x0 - SLACK && x1 < r.x1 + SLACK && z0 > r.z0 - SLACK && z1 < r.z1 + SLACK && y0 > r.y - SLACK && y1 < r.y + 3.35);
+}
+export const zone = box => ({ box, show: true, miss: 0, age: 0, want: false, pending: null });
+export const gap = ([x0, x1, y0, y1, z0, z1], p) => Math.hypot(Math.max(x0 - p.x, 0, p.x - x1), Math.max(y0 - p.y, 0, p.y - y1), Math.max(z0 - p.z, 0, p.z - z1));
+
+// 一格的判斷。seen：這一格拿到的答案（true 露出來、false 被擋住、null 還沒有答案）；inView：外框在畫面範圍內
+export function decide(z, { seen, inView, dist, tick }) {
+  if (!inView || dist < NEAR) { z.show = true; z.miss = 0; z.age = 0; z.want = false; return z; }
+  z.age++;
+  if (seen === true) { z.show = true; z.miss = 0; }
+  else if (seen === false && ++z.miss >= MISSES) z.show = false;
+  z.want = !z.pending && (!z.show || z.miss > 0 || z.age <= MISSES || tick % EVERY === 0); // 看得到的組隔幾格才問一次
+  return z;
+}
+
+export function createCuller(THREE, renderer, scene, camera) {
+  const gl = renderer.getContext(), zones = [], frustum = new THREE.Frustum(), view = new THREE.Matrix4(), aabb = new THREE.Box3();
+  const mat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, transparent: true, forceSinglePass: true }), unit = new THREE.BoxGeometry(1, 1, 1);
+  let tick = 0;
+  const drop = z => { if (z.pending) { gl.deleteQuery(z.pending); z.pending = null; } };
+  return {
+    zones,
+    add(meshes, pad = 0.1) { // 外框取這一組所有東西的實際範圍，再放大一點：轉角快要看到時就先打開
+      const b = new THREE.Box3(), group = new THREE.Group(); for (const m of meshes) { m.computeBoundingBox(); b.union(m.boundingBox); group.add(m); }
+      const z = zone([b.min.x - pad, b.max.x + pad, b.min.y, b.max.y, b.min.z - pad, b.max.z + pad]), [x0, x1, y0, y1, z0, z1] = z.box, probe = new THREE.Mesh(unit, mat);
+      probe.scale.set(x1 - x0, y1 - y0, z1 - z0); probe.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); probe.renderOrder = -1; // 透明物件裡最先畫：不透明的都畫完了
+      probe.visible = false; let open = false;
+      probe.onBeforeRender = () => { if (!z.want) return; z.want = false; open = true; z.pending = gl.createQuery(); gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, z.pending); };
+      probe.onAfterRender = () => { if (open) { gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); open = false; } };
+      Object.assign(z, { group, probe }); zones.push(z); scene.add(group, probe);
+    },
+    reset() { for (const z of zones) { drop(z); Object.assign(z, { show: true, miss: 0, age: 0, want: false }); z.group.visible = true; } }, // 瞬間移動、切換俯瞰
+    update() {
+      camera.updateMatrixWorld(); frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); tick++;
+      zones.forEach((z, i) => {
+        let seen = null;
+        if (z.pending && gl.getQueryParameter(z.pending, gl.QUERY_RESULT_AVAILABLE)) { seen = !!gl.getQueryParameter(z.pending, gl.QUERY_RESULT); drop(z); }
+        const [x0, x1, y0, y1, z0, z1] = z.box; aabb.min.set(x0, y0, z0); aabb.max.set(x1, y1, z1);
+        decide(z, { seen, inView: frustum.intersectsBox(aabb), dist: gap(z.box, camera.position), tick: tick + i });
+        if (!z.want && z.age === 0) drop(z);
+        z.group.visible = z.show; z.probe.visible = z.want;
+      });
+    },
+    all(run) { for (const z of zones) z.group.visible = true; run(); for (const z of zones) z.group.visible = z.show; }, // 重算陰影的那一格要全部都在
+  };
+}

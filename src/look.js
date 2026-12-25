@@ -21,7 +21,7 @@ const FINISHES = [
   [/^(seat\w+|chair|slideBlue|swingBlue|basketGreen|tote|dark)$/, [0.42, 0, 0.04, 0, 0, 0]],
   [/^(lamp|flag\w+|line)$/, [0.9, 0, 0, 0, 0, 0]],
 ];
-const finishOf = color => FINISHES.find(([re]) => re.test(color))?.[1] ?? [0.72, 0, 0.05, 0, 0, 0.06];
+export const finishOf = color => FINISHES.find(([re]) => re.test(color))?.[1] ?? [0.72, 0, 0.05, 0, 0, 0.06];
 
 // 可無縫重複的雜訊：RG = 高低起伏的斜率、B = 起伏、A = 顆粒
 function grainTexture(N = 256) {
