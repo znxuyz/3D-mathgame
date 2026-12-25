@@ -177,7 +177,7 @@ test('二樓南側走廊：從中棟西端的樓梯口走到自然教室，也�
 });
 
 test('教務處穿過教師辦公室可以走到總務處', () => {
-  const p = walk(createPlayer(12.5, 14.85, 1), [[11.6, 13.95], [7.2, 13.95], [6.6, 14.7], [3, 14.7], [-2.9, 14.8], [-5.4, 14.7]]);
+  const p = walk(createPlayer(12.5, 14.85, 1), [[6.6, 14.7], [3, 14.7], [-2.9, 14.8], [-5.4, 14.7]]);
   assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith('總務處'));
 });
 
@@ -207,8 +207,8 @@ test('大辦公室：大門進來能走兩條通道出拱形門，也能走到�
   walk(createPlayer(-0.62, 5.5, y), [...enter, [-9, 12], [-14, 11.75]]);
   walk(createPlayer(-0.62, 5.5, y), [[-0.62, 8.4], [2.2, 8.4], [2.2, 11.9], [6, 12.2], [9.5, 12.2], [12.4, 11.75], [14.5, 11.75]]);
   const inside = (p, name) => assert.ok(placeAt(p.x, p.y, p.z, world.rooms).endsWith(name), name);
-  inside(walk(createPlayer(4.4, 14.7, y), [[4.55, 16], [4.55, 24], [6.6, 24]]), '學務處');
-  inside(walk(createPlayer(-3.1, 14.7, y), [[-3.6, 25.2], [-5.6, 25.2]]), '輔導室');
+  inside(walk(createPlayer(4.4, 14.7, y), [[4.55, 16], [4.55, 26.35], [6.6, 26.35]]), '學務處');
+  inside(walk(createPlayer(-3.1, 14.7, y), [[-3.6, 26.35], [-5.6, 26.35]]), '輔導室');
   inside(walk(createPlayer(4.4, 14.7, y), [[4.55, 16], [4.55, 33.7], [-3.45, 33.7], [-3.45, 15]]), '教師辦公室');
 });
 
@@ -254,6 +254,11 @@ test('視聽教室：11 排，中間 8 人、兩側各 4 人；第一排最低�
 test('天光分布：操場全亮、教室深處暗、走廊介於中間', () => {
   const data = skyVolume(world), at = (x, y, z) => data[Math.floor((y - SKY.y0) / SKY.up) * SKY.nx * SKY.nz + Math.floor((z - SKY.z0) / SKY.cell) * SKY.nx + Math.floor((x - SKY.x0) / SKY.cell)] / 255;
   assert.ok(at(0, 1.5, 75) > 0.95); assert.ok(at(0.6, 9.5, 15) < 0.05); const c = at(15.8, 9.5, 20); assert.ok(c > 0.1 && c < 0.9, `走廊 ${c}`);
+});
+
+test('四個處室一樣大，前後兩間合起來等於大辦公室的長度', () => {
+  const [a, b, c, d] = OFFICES.map(n => world.rooms.find(r => r.name === n)); for (const r of [b, c, d]) near(r.z1 - r.z0, a.z1 - a.z0, 0.01);
+  near(b.z1 - a.z0, 37 - 13.4, 0.01);
 });
 
 test('四個處室：靠走廊的牆左右兩端都有門，都走得進去；三張一排的兩排桌與大桌合成 I 字', () => {
