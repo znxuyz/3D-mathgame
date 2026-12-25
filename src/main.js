@@ -253,7 +253,7 @@ for (const t of world.tracks) {
     const mesh = add(new THREE.ShapeGeometry(shape, 40), material(color), false);
     mesh.rotation.x = -Math.PI / 2; mesh.position.y = y;
   };
-  ring(t.outer, t.inner, 'track', 0.05);
+  ring(t.outer, t.inner, 'track', 0.05); ring(t.inner, t.inner - 0.75, 'fieldGreen', 0.045); // 內圈一道綠色邊帶
   const lanes = 6, w = (t.outer - t.inner) / lanes;
   for (let i = 0; i <= lanes; i++) ring(t.inner + i * w + 0.06, t.inner + i * w - 0.06, 'line', 0.09);
 }
@@ -314,18 +314,34 @@ function paintRobot(g, w, h) {
   for (const x of [22, 67]) R('#3f9ad0', x, y + 38, 11, 24, 5); for (const x of [34, 54]) { R('#eef2f5', x, y + 68, 12, 18, 4); R('#e0605a', x - 2, y + 84, 16, 9, 4); }
   g.fillStyle = '#8fe0ff'; for (const x of [43, 57]) { g.beginPath(); g.arc(x * s, (y + 16) * s, 3 * s, 0, 7); g.fill(); }
 }
-// 資科布幕與積木教室的「機關王國」：依照片的版面與配色重新畫
+// 資科布幕與積木教室的「機冠王巢」：依照片的版面與配色重新畫
 function paintLab(g, w, h, kind) {
   const s = h / 100, W = w / s, sea = kind === 'steam', font = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
   const bg = g.createLinearGradient(0, 0, 0, h); (sea ? [[0, '#1f5fa8'], [0.45, '#3f9ad0'], [0.7, '#5fb4d8'], [0.72, '#e2a64a'], [1, '#d08a34']] : [[0, '#3a93c8'], [0.5, '#2a78b4'], [1, '#1b4f8c']]).forEach(([p, c]) => bg.addColorStop(p, c));
   g.fillStyle = bg; g.fillRect(0, 0, w, h);
   const text = (t, x, y, size, color, stroke) => { g.font = `900 ${size * s}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; if (stroke) { g.strokeStyle = stroke; g.lineWidth = size * s * 0.18; g.lineJoin = 'round'; g.strokeText(t, x * s, y * s); } g.fillStyle = color; g.fillText(t, x * s, y * s); };
   const disc = (x, y, r, c) => { g.beginPath(); g.arc(x * s, y * s, r * s, 0, 7); g.fillStyle = c; g.fill(); };
+  if (kind === 'pegs') { // 黑色洞洞板上的滾珠軌道、摩天輪、齒輪
+    g.fillStyle = '#14181b'; g.fillRect(0, 0, w, h); for (let x = 2; x < W; x += 3) for (let y = 2; y < 100; y += 3) disc(x, y, 0.5, '#2a3136');
+    const line = (c, k, ...p) => { g.strokeStyle = c; g.lineWidth = k * s; g.lineCap = 'round'; g.beginPath(); p.forEach(([x, y]) => g.lineTo(x * s, y * s)); g.stroke(); }, wheel = (x, y, r, c) => { g.strokeStyle = c; g.lineWidth = 2.4 * s; g.beginPath(); g.arc(x * s, y * s, r * s, 0, 7); g.stroke(); for (let i = 0; i < 4; i++) line(c, 1, [x - r * Math.cos(i * 0.785), y - r * Math.sin(i * 0.785)], [x + r * Math.cos(i * 0.785), y + r * Math.sin(i * 0.785)]); };
+    [...'生日快樂'].forEach((t, i) => text(t, 16, 16 + i * 23, 17, ['#f29aa8', '#3fa06a', '#f0b030', '#3f56a8'][i])); text('和', W - 28, 18, 17, '#ea5a40'); text('仁', W - 28, 42, 17, '#ea5a40'); text('Hres', W - 24, 82, 14, '#f0c040'); line('#eef0ee', 2, [W - 44, 72], [W - 24, 60], [W - 4, 72]);
+    line('#8fd04a', 5, [58, 46], [58, 92]); wheel(58, 42, 19, '#e8ecec'); line('#d9367f', 4, [47, 94], [69, 94]);
+    line('#e8ecec', 2.4, [74, 17], [W - 56, 21]); line('#b8dc4a', 3, [140, 54], [W * 0.62, 46]); line('#b8dc4a', 3, [W * 0.5, 67], [W * 0.62, 72]); line('#b8dc4a', 3, [W * 0.49, 86], [W * 0.68, 76]); line('#8fd04a', 3, [W * 0.74, 80], [W - 48, 64]); line('#8fd04a', 3, [70, 97], [94, 88]);
+    line('#3f9ad0', 4, [W * 0.49, 58], [W * 0.5, 82]); line('#3fa06a', 4, [W * 0.63, 46], [W * 0.61, 64]); wheel(W * 0.7, 78, 11, '#d9367f'); line('#8fd04a', 4, [W * 0.7, 78], [W * 0.7, 96]);
+    for (const [x, y] of [[136, 40], [134, 62], [128, 76], [118, 90]]) { for (let i = 0; i < 8; i++) disc(x + Math.cos(i * 0.785) * 5, y + Math.sin(i * 0.785) * 5, 1.4, '#f0962e'); disc(x, y, 4.8, '#f0962e'); disc(x, y, 1.8, '#3f6fb0'); }
+    line('#d8433c', 3, [100, 44], [122, 44]); line('#d8433c', 2, [102, 44], [102, 54]); line('#d8433c', 2, [120, 44], [120, 60]); ['#f6e04a', '#f29a3c', '#ea5a40', '#f29aa8'].forEach((c, i) => line(c, 5, [W - 70 - i * 3, 48 + i * 5], [W - 62 + i * 3, 48 + i * 5]));
+    for (const [x, c] of [[112, '#3f9ad0'], [122, '#f0c040'], [132, '#ea5a40'], [W - 92, '#f4f4f0'], [W - 82, '#f4f4f0']]) { line('#7ac050', 3, [x - 5, 12], [x + 5, 12]); disc(x, 9, 3, c); }
+    return;
+  }
   const gear = (x, y, r, c) => { for (let i = 0; i < 8; i++) disc(x + Math.cos(i * 0.785) * r, y + Math.sin(i * 0.785) * r, r * 0.24, c); disc(x, y, r * 0.95, c); disc(x, y, r * 0.4, '#2a6ea8'); };
   if (sea) {
     for (let i = 0; i < 14; i++) { g.strokeStyle = '#d8f0fa88'; g.lineWidth = 0.6 * s; g.beginPath(); g.arc((i * 37 % W) * s, (8 + i * 13 % 34) * s, (1.5 + i % 4) * s, 0, 7); g.stroke(); }
     g.fillStyle = '#17336e'; g.fillRect((W - 46) * s, 3 * s, 43 * s, 9 * s); text('LEARNING LAB', W - 24.5, 7.8, 5, '#ffffff');
-    [['機', '#7fd8f0'], ['關', '#f6e04a'], ['王', '#f08a2a'], ['國', '#a8e05a']].forEach(([t, c], i) => text(t, W / 2 - 38 + i * 25, 15, 17, c, '#23407a'));
+    [['機', '#5b6fc0'], ['冠', '#2f8f5b'], ['王', '#ee7a4a'], ['巢', '#d9367f']].forEach(([t, c], i) => text(t, W / 2 - 30 + i * 24, 15, 18, c, '#ffffff'));
+    { // 校徽：墨綠色 H、紅太陽、水波
+      const x = W / 2 - 58; for (const [c, k] of [['#ffffff', 1.4], ['#23463a', 0]]) { g.fillStyle = c; for (const dx of [-9, 4]) g.fillRect((x + dx - k) * s, (6 - k) * s, (5 + k * 2) * s, (18 + k * 2) * s); g.strokeStyle = c; g.lineWidth = (3 + k * 2) * s; g.beginPath(); g.moveTo((x - 13) * s, 19 * s); g.quadraticCurveTo((x - 4) * s, 12 * s, x * s, 17 * s); g.quadraticCurveTo((x + 5) * s, 21 * s, (x + 14) * s, 17 * s); g.stroke(); }
+      disc(x, 8.5, 3.2, '#ee5a4a');
+    }
     text('智高樹', W - 30, 27, 6, '#ffffff', '#1f5fa8'); g.strokeStyle = '#d8dde0'; g.lineWidth = 3 * s; g.beginPath(); g.moveTo((W - 38) * s, 72 * s); g.lineTo((W - 38) * s, 36 * s); g.stroke();
     [['#d8433c', -12, 48], ['#3fa85a', -8, 58], ['#f0c030', 8, 44], ['#7a5ab0', 10, 56], ['#e8e8ea', 0, 36]].forEach(([c, dx, y]) => gear(W - 38 + dx, y, 5, c));
     [...'STEAM'].forEach((t, i) => text(t, W / 2 - 24 + i * 12, 82, 12, ['#e0559a', '#f08a2a', '#7a5ab0', '#3f9ad0', '#d8433c'][i], '#ffffff'));
@@ -412,7 +428,7 @@ function paintMural(g, w, h, kind) {
   if (kind === 'itcm') return paintItcm(g, w, h);
   if (kind === 'robot') return paintRobot(g, w, h);
   if (PICTURES[kind]) return PICTURES[kind](g, w, h);
-  if (kind === 'think' || kind === 'maker' || kind === 'steam') return paintLab(g, w, h, kind);
+  if (kind === 'think' || kind === 'maker' || kind === 'steam' || kind === 'pegs') return paintLab(g, w, h, kind);
   let seed = kind === 'sky' ? 7 : kind * 31;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const sky = kind === 'sky', base = sky ? ['#b9b8c4', '#a9a8b6'] : [['#6f86c9', '#c79ad6'], ['#3f5f55', '#d79aa8'], ['#4f9ac0', '#e6c06a'], ['#7a4a35', '#e39a4a']][kind - 1];

@@ -299,7 +299,7 @@ export function buildRooms({ door, beams, rods, lumps, FLOOR0, FLOOR_H, SLAB, RA
     });
   }
 
-  // ---- 二樓積木教室：黑板在西側，東牆是「機關王國」彩繪 ----
+  // ---- 二樓積木教室：黑板在西側，東牆是「機冠王巢」彩繪 ----
   {
     const y = y2, [a0, a1] = BACK.rooms.at(-1), x0 = a0 + 0.1, x1 = a1 - 0.22, z0 = BACK.edge + 3.2, z1 = BACK.south - 0.2, cz = (z0 + z1) / 2, C = y + 2.95;
     flat('terrTile', x0, x1, y, y + 0.012, z0, z1); flat('ceilPanel', x0, x1, C, C + 0.05, z0, z1);
@@ -322,7 +322,7 @@ export function buildRooms({ door, beams, rods, lumps, FLOOR0, FLOOR_H, SLAB, RA
     for (let i = 0; i < 3; i++) for (const p of [-2.2, 0, 2.2]) tube(x0 + 2.5 + i * 2.2, C, cz + p, true, 1.25, 0.4); for (const x of [3.6, 6]) for (const p of [-1.1, 1.1]) fan5(x0 + x, C, cz + p, x + p); for (const p of [-1.6, 1.6]) flat('lamp', x1 - 1.3, x1 - 0.7, C - 0.012, C, cz + p - 0.3, cz + p + 0.3);
     // 東牆彩繪與黑色洞洞板，上面站一排積木機器人
     signs.push({ mural: 'steam', x: x1 - 0.02, y: y + 1.48, z: cz, ry: -E, w: z1 - z0 - 0.1, h: 2.9 });
-    flat('screen', x1 - 0.09, x1 - 0.04, y + 0.95, y + 1.95, cz - 1.5, cz + 1.5); for (let i = 0; i < 12; i++) { const z = cz - 1.38 + i * 0.25; flat(['yellow', 'red', 'sofa', 'green'][i % 4], x1 - 0.14, x1 - 0.05, y + 1.95, y + 2.08, z - 0.05, z + 0.05); flat('yellow', x1 - 0.13, x1 - 0.07, y + 2.08, y + 2.15, z - 0.03, z + 0.03); flat(['green', 'yellow', 'orange'][i % 3], x1 - 0.12, x1 - 0.08, y + 2, y + 2.04, z - 0.1, z + 0.1); }
+    flat('screen', x1 - 0.09, x1 - 0.04, y + 0.95, y + 1.95, cz - 1.85, cz + 1.85); signs.push({ mural: 'pegs', x: x1 - 0.097, y: y + 1.45, z: cz, ry: -E, w: 3.62, h: 0.94 }); for (const [a, b, p, q] of [[0.91, 0.95, -1.89, 1.89], [1.95, 1.99, -1.89, 1.89], [0.95, 1.95, -1.89, -1.85], [0.95, 1.95, 1.85, 1.89]]) flat('carton', x1 - 0.1, x1 - 0.04, y + a, y + b, cz + p, cz + q); for (let i = 0; i < 12; i++) { const z = cz - 1.38 + i * 0.25; flat(['yellow', 'red', 'sofa', 'green'][i % 4], x1 - 0.14, x1 - 0.05, y + 1.95, y + 2.08, z - 0.05, z + 0.05); flat('yellow', x1 - 0.13, x1 - 0.07, y + 2.08, y + 2.15, z - 0.03, z + 0.03); flat(['green', 'yellow', 'orange'][i % 3], x1 - 0.12, x1 - 0.08, y + 2, y + 2.04, z - 0.1, z + 0.1); }
     // 兩側窗下：窗台與一排排透明零件盒；格紋窗簾
     for (const [n, a, b] of [[1, x0 + 2.2, x1 - 2.2], [0, x0 + 1.8, x1 - 2]]) {
       const F2 = (c, p, q, h0, h1, d0, d1) => flat(c, p, q, y + h0, y + h1, n ? z0 + d0 : z1 - d1, n ? z0 + d1 : z1 - d0);
