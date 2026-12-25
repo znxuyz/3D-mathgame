@@ -346,14 +346,15 @@ export function buildWorld() {
         }
         if (b.type === 'pass') continue;
         if (b.type === 'stair') {
+          const RAILC = b.rail ?? 'maroon';
           const s0 = b.a0 + 0.1, s1 = b.a1 - 0.1, mid = (s0 + s1) / 2, last = L === floors - 1;
           B(backC, b.a0, b.a1, y, yt, D2, D2 + 0.15);
           // flip：上樓的那一道改在另一側。每半層 12 階
           const lane = (c, first, y0, y1, d0, d1, solid) => first !== !!b.flip ? B(c, s0, mid - 0.1, y0, y1, d0, d1, solid) : B(c, mid + 0.1, s1, y0, y1, d0, d1, solid);
           const N = 12, up = FLOOR_H / 2 / N, run = (D1 - D0) / (N - 1);
           if (last) {
-            B('maroon', mid - 0.1, mid + 0.1, y, y + RAIL, D0, D1);
-            lane('maroon', true, y, y + RAIL, D0, D0 + 0.12); // 頂樓：擋住沒有往上樓梯的那一側
+            B(RAILC, mid - 0.1, mid + 0.1, y, y + RAIL, D0, D1);
+            lane(RAILC, true, y, y + RAIL, D0, D0 + 0.12); // 頂樓：擋住沒有往上樓梯的那一側
           } else {
             for (let i = 1; i < N; i++) {
               const u = D0 + (i - 1) * run, v = D1 - i * run;
@@ -361,16 +362,17 @@ export function buildWorld() {
               lane('stepGrey', false, y + (N + i) * up - 0.35, y + (N + i) * up, v, v + run);
               lane('steel', true, y + i * up - 0.025, y + i * up + 0.004, u - 0.015, u + 0.03, false); lane('steel', false, y + (N + i) * up - 0.025, y + (N + i) * up + 0.004, v + run - 0.03, v + run + 0.015, false); // 防滑條
               const [m0, m1] = b.flip ? [mid, mid - 0.1] : [mid - 0.1, mid];
-              B('maroon', m0, m0 + 0.1, y + Math.max(0, i * up - 0.4), y + i * up + 0.85, u, u + run);
-              B('maroon', m1, m1 + 0.1, y + (N + i) * up - 0.4, y + (N + i) * up + 0.85, v, v + run);
+              B(RAILC, m0, m0 + 0.1, y + Math.max(0, i * up - 0.4), y + i * up + 0.85, u, u + run);
+              B(RAILC, m1, m1 + 0.1, y + (N + i) * up - 0.4, y + (N + i) * up + 0.85, v, v + run);
+              if (b.rail) { B('steel', m0 + 0.02, m0 + 0.08, y + i * up + 0.93, y + i * up + 0.98, u, u + run, false); B('steel', m1 + 0.02, m1 + 0.08, y + (N + i) * up + 0.93, y + (N + i) * up + 0.98, v, v + run, false); } // 不鏽鋼扶手
               B('dark', mid - 0.03, mid + 0.03, y + i * up + 0.95, y + i * up + 1.03, u, u + run + 0.03, false); // 扶手
             }
             B('stepGrey', s0, s1, y + N * up - 0.3, y + N * up, D1, D2);
-            B('maroon', mid - 0.12, mid + 0.12, y, y + 1.05, D0 - 0.22, D0); // 起步的短柱
+            B(RAILC, mid - 0.12, mid + 0.12, y, y + 1.05, D0 - 0.22, D0); // 起步的短柱
             if (b.down && L === 0) { // 往地下室：走幾階就是關著的門
               for (let i = 1; i < 6; i++) lane('stepGrey', false, 0, FLOOR0 - i * 0.15, D0 + (i - 1) * run, D0 + i * run);
               lane('stepGrey', false, 0, 0.03, D0 + 5 * run, D1); lane('shutter', false, 0, y + 1.6, D1 - 0.1, D1);
-              B('maroon', b.flip ? mid - 0.1 : mid, b.flip ? mid : mid + 0.1, 0, y, D0, D1);
+              B(RAILC, b.flip ? mid - 0.1 : mid, b.flip ? mid : mid + 0.1, 0, y, D0, D1);
             }
             if (b.phrases && L === 0) b.phrases.forEach((text, i) => { // 樓梯立面的英語會話
               const d = D0 + i * run - 0.02, a = b.flip ? (mid + s1) / 2 : (s0 + mid) / 2, at = side === 'n' || side === 'w' ? edge + d : edge - d;
@@ -432,7 +434,7 @@ export function buildWorld() {
   wing({
     side: 'w', a0: 6.5, a1: 37, edge: -15.5, depth: 15.9, floors: 3, upperC: 'epoxy', tray: true, endRails: [false, true], skin: true, bulge: [[12.9, 17.1]],
     bays: [6.5, 16.67, 26.83].map((a, i) => ({ type: 'open', a0: a, a1: a + 10.17, hole: [[6.7, 11.1, 3.6, 7.3], undefined, [32.6, 36.3, 0, CORRIDOR]][i], pit: i ? undefined : [9, 11.1, 3.6, 5.7] })),
-    gaps: [{ levels: [0], a0: BACK.edge, a1: BACK.edge + 3 }, { levels: [0], a0: 26.8, a1: 29 }, { levels: [1], a0: BACK.edge, a1: 31.5 }, { levels: [0, 1, 2], a0: 31.5, a1: 37 }],
+    gaps: [{ levels: [0], a0: BACK.edge, a1: BACK.edge + 3 }, { levels: [0], a0: BACK.edge + 3, a1: 31.5 }, { levels: [1], a0: BACK.edge, a1: 31.5 }, { levels: [0, 1, 2], a0: 31.5, a1: 37 }],
   });
   wing({
     side: 'e', a0: 6.5, a1: 37, edge: 16.3, depth: 15.9, floors: 3, upperC: 'epoxy', endRails: [false, true], exits: [[23.5, 26.5]],
@@ -481,7 +483,7 @@ export function buildWorld() {
       { text: '遊戲諮商室', x: 13.33, y: y + 2.75, z: 17.2, ry: Math.PI / 2, w: 0.9, h: 0.26, bg: '#f0e6b8', fg: '#2b5a3a' });
   }
   // 中棟西走廊盡頭的樓梯：通三層，也是往後棟、操場最近的樓梯
-  wing({ side: 'n', a0: -16.5, a1: -12.5, edge: 29, depth: 7.5, floors: 3, bare: true, backC: 'lime', bays: [{ type: 'stair', a0: -16.5, a1: -12.5, flip: true }] });
+  wing({ side: 'n', a0: -16.5, a1: -12.5, edge: 29, depth: 7.5, floors: 3, bare: true, backC: 'lime', bays: [{ type: 'stair', a0: -16.5, a1: -12.5, flip: true, rail: 'lime' }] });
   for (let L = 0; L < 4; L++) {
     const y = FLOOR0 + L * FLOOR_H;
     box('slab', -16.5, -15.5, L ? y - SLAB : 0, y, 31.5, L < 3 && L ? 32.6 : 36.5);
@@ -502,6 +504,17 @@ export function buildWorld() {
   box('lilac', -0.15, 0.15, FLOOR0 + 6.4, FLOOR0 + 6.88, -6.5, 3.5, false);
   box('paleBlue', -7.4, 7.4, FLOOR0 + 2.75, FLOOR0 + 3.3, 3.2, 3.5, false);
   for (const [x, z] of [[-5.6, -4.3], [5.6, -4.3], [-0.2, 0.5], [0.2, 0.5]]) beam('dark', [x, FLOOR0 + 6.05, z], [0.12, 0.5, 0.3], [0.5, x > 0 ? -0.5 : 0.5, 0]); // 投射燈
+  { // 西走廊南段（輔導室外）：對面是 104 教室的粉紅磚牆，盡頭是鐵捲門與綠色樓梯
+    const y = FLOOR0, X = -15.5, top = y + FLOOR_H - SLAB, z0 = BACK.edge + 3, z1 = BACK.south;
+    box('pinkTile', X - 0.02, X + 0.1, y, top, z0, z1); for (const [a, b] of [[z0 - 0.02, z0 + 0.4], [25.3, 25.8], [z1 - 0.45, z1 + 0.02]]) { box('pinkTile', X, X + 0.32, y, top, a, b); box('postGrey', X + 0.32, X + 0.36, y + 0.1, y + 1.35, b - 0.08, b, false); }
+    box('steelCream', X + 0.1, X + 0.28, y + 1.75, y + 2.5, 23.1, 23.55, false); box('gold', X + 0.28, X + 0.285, y + 1.75, y + 1.82, 23.1, 23.55, false); // 電箱
+    for (const z of [23, 24.4]) box('dark', X + 0.1, X + 0.14, y + 2.5, top, z + 0.2, z + 0.24, false);
+    for (const z of [22]) { box('sofa', X + 0.12, X + 0.82, y, y + 0.42, z, z + 0.72); box('sofa', X + 0.12, X + 0.32, y + 0.42, y + 0.85, z, z + 0.72); }
+    lumps.push({ color: 'dark', at: [X + 0.35, y + 0.4, 26.3], size: [0.22, 0.42, 0.26], rot: 1 }); // 黑色回收袋
+    box('steel', X, -12.6, y + 2.45, top, z1 - 0.28, z1); for (const [a, b] of [[X, X + 0.1], [-12.7, -12.6]]) box('steel', a, b, y, y + 2.45, z1 - 0.2, z1 - 0.08); // 鐵捲門箱與兩側滑軌
+    box('red', X + 0.1, X + 0.5, top - 0.22, top - 0.14, z1 - 0.36, z1 - 0.28, false); box('red', X + 0.1, X + 0.18, y + 2.3, top - 0.14, z1 - 0.36, z1 - 0.28, false); box('red', -12.72, -12.66, y, y + 2.6, z1 - 0.36, z1 - 0.3, false);
+    box('frosted', -14.35, -13.75, y + 0.35, y + 2, 36.4, 36.45, false); box('white', -14.35, -13.75, y + 1.3, y + 1.34, 36.38, 36.4, false); // 樓梯下透光的窗
+  }
   { // 西走廊：矮牆上的盆栽、餐車、黃色告示牌；轉角的凸面鏡
     const y = FLOOR0;
     for (let i = 0; i < 5; i++) { const z = 8 + i * 0.7; box(i % 2 ? 'step' : 'white', -15.5, -15.25, y + 0.96, y + 1.14, z, z + 0.3, false); trees.push([-15.37, z + 0.15, 0.085, y + 1.05]); }
@@ -614,7 +627,7 @@ export function buildWorld() {
   const west = [wc(-62.5, -58.5), { type: 'stair', a0: -58.5, a1: -54.1 }];
   wing({
     side: 'n', a0: -62.5, a1: -15.5, edge: BACK.edge, depth: BACK.south - BACK.edge, floors: 2, backDoor: true, endRails: [true, false],
-    bays: [...west, ...classrooms(-54.1, -19.1, [['幼兒教室'], ['幼兒休息室'], ['105'], ['104']]), { type: 'pass', a0: -19.1, a1: -15.5 }],
+    bays: [...west, ...classrooms(-54.1, -36.6, [['幼兒教室'], ['幼兒休息室']]), ...classrooms(-36.6, -15.5, [['105'], ['104']])], // 104 的東牆就是輔導室對面那道牆
     upper: [...west, ...classrooms(-54.1, -15.5, ['自然教室(1)', '自然教室(2)', '自然教室(3)', '積木教室'].map(n => [, n]))],
     floorC: 'terrazzo', exits: [[-45.2, -36.75]], gaps: [{ levels: [0, 1], a0: -62.5, a1: -58 }], skin: true, tray: true,
     cols: [-54.1, -49.7, -45.4, -36.6, -32.2, -27.85, -23.5, -19.1],

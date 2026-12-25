@@ -70,7 +70,6 @@ export function buildCourtyard({ FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, b
       if (i % 3 === 1) { rod('brickRed', [a, y1 + 0.96, b], [a, y1 + 1.08, b], 0.05, 0.08); lumps.push({ color: 'garden', at: [a, y1 + 1.17, b], size: [0.13, 0.12, 0.13], rot: i }); }
     }
     for (const q of [12.75, 17]) box('whiteTile', -15.5, -15.1, y1, y1 + H, q, q + 0.35);
-    flat('shutter', -15.4, -12.6, y1 + 2.75, y1 + H, 31.1, 31.38); // 走廊底的鐵捲門箱
   }
 
   // ---- 西側連廊（兩層）與月洞圓環 ----

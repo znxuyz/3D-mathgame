@@ -285,6 +285,7 @@ export function buildRooms({ door, beams, rods, lumps, FLOOR0, FLOOR_H, SLAB, RA
   {
     const Z0 = BACK.south, Z1 = BACK.outer, A = -62.5, B = -16.6;
     box('slab', A, B, 0, FLOOR0, Z0, Z1); flat('terrazzo', A, B, FLOOR0, FLOOR0 + 0.012, Z0, Z1);
+    box('slab', B, -15.5, 0, FLOOR0, Z0, 31.4); flat('terrazzo', B, -15.5, FLOOR0, FLOOR0 + 0.012, Z0, 31.4);
     for (const [a, b, z] of [[A, B, Z1], [B, -15.5, 31.4]]) { box('slab', a, b, y2 - SLAB, y2, Z0, z); flat('terrazzo', a, b, y2, y2 + 0.012, Z0, z); box('slab', a, b, y2 + H, y2 + FLOOR_H, Z0, z); }
     box('pinkTile', A, B, y2 - 0.45, y2 + RAIL - 0.1, Z1 - 0.2, Z1); box('concrete', A, B, y2 + RAIL - 0.1, y2 + RAIL, Z1 - 0.24, Z1 + 0.04); flat('sill', A, B, y2 + 0.012, y2 + 0.14, Z1 - 0.215, Z1 - 0.2); box('whiteTile', A, B, y2 - 0.46, y2 + RAIL - 0.1, Z1 - 0.02, Z1 + 0.03);
     box('whiteTile', A, -19.1, 0, FLOOR0 + 0.9, Z1 - 0.1, Z1 + 0.03); box('pinkTile', A, -19.1, FLOOR0, FLOOR0 + 0.9, Z1 - 0.2, Z1 - 0.1); flat('concrete', A, -19.1, FLOOR0 + 0.9, FLOOR0 + 0.97, Z1 - 0.24, Z1 + 0.06); // 一樓南側走廊的矮牆
