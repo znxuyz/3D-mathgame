@@ -711,13 +711,22 @@ export function buildWorld() {
   buildBasement({ box, arcs, top: y1f - 0.3, rod, door });
   for (const [a, b] of [[-12.7, -10], [10.7, 13.5]]) box('slab', a, b, y1f - 0.3, y1f, 37, 37.15); // 補上地下室挑高處天花板的縫
   box('slab', -10, 10.7, y1f - 0.3, y1f, 37, 40.2); box('whiteTile', -12.7, -10, y1f - 0.3, r2 - 0.3, 37.15, 40.2); box('whiteTile', 10.7, 13.5, y1f - 0.3, r2 - 0.3, 37.15, 40.2);
+  // 南端（視聽教室與圖書室上方）比北邊的屋頂高出將近一層，四周白牆、灰綠壓頂（依空拍照；高度由照片比例估計）
+  const HIGH = r3 + 3.5, HZ = 30.4;
+  for (const [a, b, c, d] of [[-15.44, -15.19, HZ, 39.9], [15.99, 16.24, HZ, 39.9], [-15.19, 15.99, HZ, HZ + 0.25], [-12.7, 13.5, 39.95, 40.22]]) { box('whiteTile', a, b, r3, HIGH, c, d); box('capGreen', a - 0.04, b + 0.04, HIGH, HIGH + 0.08, c - 0.04, d + 0.04, false); }
+  box('whiteTile', 15.99, 16.24, 0, r3, 37.2, 39.9); box('window', 16.24, 16.26, r3 + 1.6, r3 + 2.3, 32.2, 33, false); box('white', 16.235, 16.25, r3 + 1.52, r3 + 2.38, 32.12, 33.08, false); // 東側牆由屋頂直落到地面，與圓柱相切
+  box('whiteTile', -15.19, -12.7, r3, r3 + 0.3, 37, 39.9);
+  box('slab', -15.19, 15.99, HIGH - 0.9, HIGH - 0.65, HZ + 0.25, 39.95); box('roofDark', -15.19, 15.99, HIGH - 0.65, HIGH - 0.62, HZ + 0.25, 39.95, false);
+  for (const c of [-9.2, 10]) for (let i = 0; i < 4; i++) { const x = c - 1.05 + i * 0.7; box('window', x - 0.24, x + 0.24, r3 + 1.5, r3 + 2.4, 40.22, 40.24, false); box('white', x - 0.31, x + 0.31, r3 + 1.42, r3 + 2.48, 40.215, 40.23, false); }
+  rod('white', [-12.4, HIGH - 0.62, 37.4], [-12.4, HIGH + 0.5, 37.4], 0.32); rod('white', [-12.4, HIGH + 0.5, 37.4], [-12.4, HIGH + 1.05, 37.4], 0.5, 0.42); // 通風球
   for (const x of [-12.7, 13.5]) {
-    rod('whiteTile', [x, 0, 39.9], [x, r3 + 0.9, 39.9], 2.7); rod('roofDark', [x, r3 + 0.9, 39.9], [x, r3 + 0.92, 39.9], 2.45);
+    rod('whiteTile', [x, 0, 39.9], [x, HIGH, 39.9], 2.7); rod('capGreen', [x, HIGH, 39.9], [x, HIGH + 0.08, 39.9], 2.74); rod('roofDark', [x, HIGH + 0.08, 39.9], [x, HIGH + 0.1, 39.9], 2.5);
+    for (const h of [r3 + 1.3, r3 + 2.3]) { const q = x < 0 ? -0.5 : 0.5; beam('window', [x + 2.7 * Math.sin(q), h, 39.9 + 2.7 * Math.cos(q)], [0.6, 0.85, 0.06], [0, q, 0]); beam('white', [x + 2.69 * Math.sin(q), h, 39.9 + 2.69 * Math.cos(q)], [0.74, 1, 0.05], [0, q, 0]); } // 圓柱上的直窗
     blocker(x - 2.3, x + 2.3, 37.6, 42.2);
   }
   polys.push({ color: 'whiteTile', points: arcPoints(0.4, 25.2, 17.02, -0.475, 0.475), y0: y2 + 3.2, y1: y2 + FLOOR_H - 0.31 });
   for (const y of [y2 + FLOOR_H + 1.6]) for (const x of [-8.5, 9.3]) box('teal', x - 0.8, x + 0.8, y, y + 0.9, 40.2, 40.24, false);
-  signs.push({ text: '和仁國小', x: 0.4, y: r3 - 0.5, z: 40.27, ry: 0, w: 7, h: 1.2, fg: '#8a6a2a' });
+  [...'和仁國小'].forEach((text, i) => signs.push({ text, x: -3 + i * 2.1, y: r3 + 1.95, z: 40.25, ry: 0, w: 1.25, h: 1.25, fg: '#b98a2c' }));
   // 前棟與中棟交接處的半圓陽台
   for (const [x, a] of [[-15.5, -Math.PI], [16.3, 0]]) for (let L = 1; L <= 3; L++) {
     const y = FLOOR0 + L * FLOOR_H;
@@ -731,9 +740,9 @@ export function buildWorld() {
   buildCourtyard({ FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, bar, rod, boxes, signs, polys, arcs, lumps, trees, paint, blocker, arcPoints, solidPoly });
 
   // 屋頂：深灰色防水層、架高的太陽能板、樓梯間、水塔
-  for (const [x0, x1, y, z0, z1] of [[-63, 61.8, r3, -7.9, 6.2], [-15.2, 16, r3, 6.5, 39.6], [-62.2, -16.2, r2, 18.7, 31.2]]) box('roofDark', x0, x1, y, y + 0.025, z0, z1, false);
+  for (const [x0, x1, y, z0, z1] of [[-63, 61.8, r3, -7.9, 6.2], [-15.2, 16, r3, 6.5, 30.4], [-62.2, -16.2, r2, 18.7, 31.2]]) box('roofDark', x0, x1, y, y + 0.025, z0, z1, false);
   for (const [x0, x1, y, z0, z1] of [[-50, -17, r3, -7, 6], [-15, 16, r3, -7, 4.5], [16.6, 48, r3, -7, 6],
-    [-15, -3, r3, 13.2, 28], [-3, 15, r3, 13.2, 20], [-50, -20, r2, 19.4, 31.2]]) {
+    [-15, 0.5, r3, 13.2, 28], [0.5, 13.5, r3, 13.2, 20], [-50, -20, r2, 19.4, 31.2]]) {
     const w = x1 - x0;
     beam('solar', [(x0 + x1) / 2, y + 2.3, (z0 + z1) / 2], [w, 0.1, z1 - z0], [0.05, 0, 0]);
     for (let i = 0; i <= 5; i++) for (const z of [z0 + 1.3, z1 - 1.3]) box('steel', x0 + 0.5 + i * (w - 1) / 5 - 0.06, x0 + 0.5 + i * (w - 1) / 5 + 0.06, y, y + 2.2, z - 0.06, z + 0.06, false);
@@ -741,7 +750,8 @@ export function buildWorld() {
   for (const [x0, x1, y, z0, z1] of [[-58.6, -52.8, r3, -6, 3.2], [51.8, 57, r3, -5.8, 3.2], [-58.5, -54.1, r2, 25, 31],
     [-13, -7, r3, 8, 13], [6.5, 13.1, r3, 7, 12.5]]) { box('tile', x0, x1, y, y + 3, z0, z1); box('dark', x0, x1, y + 3, y + 3.06, z0, z1, false); }
   for (const [a, b] of [[-1.35, -1.35], [1.35, -1.35], [-1.35, 1.35], [1.35, 1.35]]) box('steel', 7.4 + a - 0.06, 7.4 + a + 0.06, r3, r3 + 1.2, 24 + b - 0.06, 24 + b + 0.06, false);
-  box('steel', 5.9, 8.9, r3 + 1.2, r3 + 1.3, 22.5, 25.5, false); rod('white', [7.4, r3 + 1.3, 24], [7.4, r3 + 3, 24], 1.25); rod('white', [7.4, r3 + 3, 24], [7.4, r3 + 3.4, 24], 1.25, 0.3);
+  box('steel', 5.9, 8.9, r3 + 1.2, r3 + 1.3, 22.5, 25.5, false); for (const [a, b, p, q] of [[1.3, 1.9, 0.95, 1.4], [1.9, 2.5, 1.4, 1.4], [2.5, 3.1, 1.4, 1.1]]) rod('white', [7.4, r3 + a, 24], [7.4, r3 + b, 24], p, q); rod('dark', [7.4, r3 + 3.1, 24], [7.4, r3 + 3.12, 24], 0.95); for (let i = 0; i < 4; i++) beam('white', [7.4, r3 + 3.15, 24], [2.1, 0.05, 0.12], [0, i * Math.PI / 4, 0]); // 冷卻水塔：圓鼓形、頂上有風扇
+  for (const [x, z] of [[3.4, 28.4], [12.4, 25.6], [10.8, 28.6], [14.4, 18.4], [-5.4, 29.4], [5.2, 9.2], [15, 8.2]]) { box('white', x - 0.28, x + 0.28, r3, r3 + 0.95, z - 0.28, z + 0.28, false); box('white', x - 0.36, x + 0.36, r3 + 0.95, r3 + 1.02, z - 0.36, z + 0.36, false); } // 屋頂的白色通氣箱
 
   // 地面
   paint('asphalt', -80, 200, -56, -44); paint('asphalt', 90, 104, -44, 95); paint('asphalt', -80, 46, 139, 151);
@@ -1090,5 +1100,6 @@ export function placeAt(x, y, z, rooms = []) {
   if (!p.floors) return p.name;
   if (y < -0.3) return `${p.name} 地下室`;
   const r = rooms.find(q => x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1 && y > q.y - 0.3 && y < q.y + 3);
+  if (/棟/.test(p.name) && y > FLOOR0 + (p.name.startsWith('後') ? 2 : 3) * FLOOR_H - 0.3) return `${p.name} 屋頂`;
   return `${p.name} ${Math.max(1, Math.floor((y - FLOOR0 + 0.4) / FLOOR_H) + 1)} 樓${r ? '｜' + r.name : ''}`;
 }
