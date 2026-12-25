@@ -1,5 +1,6 @@
 // 依照片重建的戶外區：紅磚步道、中棟南側弧牆、後棟南側台階與坡道、遊戲場、籃球場、操場、司令台、幼兒園遊戲區。
 // flags：三角旗 {at, ry, color}；rings：圓環（輪胎、籃框）{at, R, r, axis, color}。
+import { gardenEdge } from './basement.js';
 export const KIDS = { x0: -75.6, x1: -69.4, z0: 42.7, z1: 66 };
 
 export function buildOutdoor(kit) {
@@ -17,14 +18,13 @@ export function buildOutdoor(kit) {
   brick(-69.2, 24, 43.4, 48.9); brick(-69.2, -62.4, 48.9, 50.2); brick(-30.1, -19.6, 48.9, 63.4); brick(-30.1, -25.4, 63.4, 81.6); brick(-19.5, -16.7, 35.4, 43.4);
   for (const [a, b] of [[-69.2, -30.1], [-19.6, 24]]) paint('concrete', a, b, 48.9, 49.02, 4); for (const [a, b] of [[-62, -19.5], [-16.7, 17]]) paint('concrete', a, b, 43.28, 43.4, 4);
   for (const x of [-30.22, -19.6]) paint('concrete', x, x + 0.12, 49, 63.4, 4);
-  paint('garden', -62, -19.5, 32, 43.3, 1.5); paint('garden', -16.7, 16.3, 36, 43.3, 1.5); paint('garden', -19.5, 24, 49, 81.6, 1); paint('garden', -31.5, -25.4, 49, 81.6, 1); paint('garden', -69.4, -31.5, 48.9, 81.6, 1);
+  paint('garden', -62, -19.5, 32, 43.3, 1.5); gardenEdge((a, b, z) => paint('garden', a, b, z, 43.3, 1.5)); paint('garden', -19.5, 24, 49, 81.6, 1); paint('garden', -31.5, -25.4, 49, 81.6, 1); paint('garden', -69.4, -31.5, 48.9, 81.6, 1);
   for (let i = 0; i < 26; i++) { const x = -22 + (i * 37 % 100) / 14, z = 44 + (i * 53 % 100) / 24; paint('worn', x, x + 0.25 + (i % 3) * 0.22, z, z + 0.12, 3.3); } // 磨掉的白漆字
   for (let i = 0; i < 90; i++) { const x = -60 + (i * 61.8 % 82), z = 43.6 + (i * 27.7 % 5); paint(['leafFall', 'yellow', 'carton'][i % 3], x, x + 0.1, z, z + 0.05, 3.5); } // 落葉
 
   // ---- 中棟南側：三層弧牆、一樓與三樓的玻璃磚、連接圓柱的橫帶 ----
   {
     const CX = 0.4, CZ = 25.2, R = 17, Q = 0.475, base = { x: CX, z: CZ };
-    solidPoly([[-7.5, 40.1], ...arcPoints(CX, CZ, R, -Q, Q), [8.3, 40.1]], y2 - 0.3);
     for (const [a, b] of [[0, y2 - 0.3], [y3 - 0.35, y4 + 0.95]]) { arcs.push({ color: 'whiteTile', ...base, r: R + 0.02, from: -Q, to: Q, y0: a, y1: b }); polys.push({ color: 'slab', points: arcPoints(CX, CZ, R, -Q, Q), y0: b - 0.02, y1: b }); }
     arcs.push({ color: 'sill', ...base, r: R + 0.06, from: -Q, to: Q, y0: y4 + 0.9, y1: y4 + 1.02 }, { color: 'sill', ...base, r: R + 0.06, from: -Q, to: Q, y0: y2 + 0.8, y1: y2 + 0.9 });
     for (const [q0, q1] of [[-0.44, -0.27], [0.27, 0.44]]) for (const [a, b] of [[0.75, 3.75], [y3 + 0.5, y3 + 3]]) { arcs.push({ color: 'glassBlock', ...base, r: R + 0.035, from: q0, to: q1, y0: a, y1: b }); arcs.push({ color: 'tile', ...base, r: R + 0.05, from: q0, to: q1, y0: a - 0.08, y1: a }); }

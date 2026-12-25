@@ -9,7 +9,7 @@ import { addDoor, doorAhead, toggle } from '../src/doors.js';
 import { createPhysics, createPlayer } from '../src/physics.js';
 
 const world = buildWorld();
-const physics = createPhysics(world.boxes);
+const physics = createPhysics(world.boxes, world.pits);
 const near = (a, b, eps = 0.15) => assert.ok(Math.abs(a - b) < eps, `${a} 應接近 ${b}`);
 const level = n => FLOOR0 + (n - 1) * FLOOR_H;
 
@@ -321,4 +321,14 @@ test('電梯：叫車、走進去、選樓層、到了走出來；門關著進�
 
 test('四個處室都沒有沙發', () => {
   for (const name of OFFICES) { const r = world.rooms.find(q => q.name === name); assert.ok(!world.boxes.some(b => b.color === 'sofa' && b.y0 >= r.y - 0.1 && b.y1 < r.y + 2 && b.x0 > r.x0 && b.x1 < r.x1 && b.z0 > r.z0 && b.z1 < r.z1), name); }
+});
+
+test('地下室：從川堂兩側的樓梯走下去，南端挑高到一樓天花板', () => {
+  for (const [x, inner] of [[-14, -9], [14.8, 9.7]]) {
+    const p = walk(createPlayer(x, 10, level(1) + 0.05), [[inner, 10], [inner, 7.8], [x, 7.8], [x, 14], [0.5, 14], [0.5, 27], [0.5, 41.4]]);
+    near(p.y, level(0)); assert.equal(placeAt(p.x, p.y, p.z, world.rooms), '中棟大樓 地下室');
+    near(walk(p, [[0.5, 27], [0.5, 14], [x, 14], [x, 7.8], [inner, 7.8], [inner, 10], [x, 10]]).y, level(1));
+  }
+  assert.ok(!world.boxes.some(b => b.color && b.x0 < 3 && b.x1 > 3 && b.z0 < 34 && b.z1 > 34 && b.y0 < 4 && b.y1 > -2.6));
+  blocked(createPlayer(0.5, 38, level(0) + 0.05), [[0.5, 44]]); near(walk(createPlayer(0.5, 44, 0.1), [[-6, 44]]).y, 0, 0.1);
 });

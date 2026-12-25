@@ -2,7 +2,9 @@
 const RADIUS = 0.28, HEIGHT = 1.65, STEP = 0.35, CELL = 5, EPS = 1e-4;
 export const EYE = 1.5;
 
-export function createPhysics(boxes) {
+// pits：地下室的範圍 [x0, x1, z0, z1]，那裡的地面不是 y = 0
+export function createPhysics(boxes, pits = []) {
+  const low = (x, z) => pits.some(q => x >= q[0] && x <= q[1] && z >= q[2] && z <= q[3]) ? -Infinity : 0;
   const grid = new Map();
   const cell = v => Math.floor(v / CELL);
   for (const b of boxes) {
@@ -45,16 +47,17 @@ export function createPhysics(boxes) {
     const drop = wasGrounded && p.vy <= 0 ? STEP : 0;
     const m = Math.max(1, Math.ceil(Math.abs(p.vy * dt) / 0.2));
     p.grounded = false;
+    const base = low(p.x, p.z);
     for (let i = 0; i < m && !p.grounded; i++) {
       const y = p.y + p.vy * dt / m, h = hits(p.x, y, p.z);
       if (h.length && p.vy > 0) { p.vy = 0; break; }
-      if (h.length || y <= 0) {
-        p.y = Math.max(0, ...h.map(b => b.y1)); p.vy = 0; p.grounded = true;
+      if (h.length || y <= base) {
+        p.y = Math.max(base, ...h.map(b => b.y1)); p.vy = 0; p.grounded = true;
       } else p.y = y;
     }
     if (!p.grounded && drop) {
-      const h = hits(p.x, p.y - drop, p.z), top = Math.max(p.y - drop <= 0 ? 0 : -1, ...h.map(b => b.y1));
-      if (top >= 0 && top <= p.y) { p.y = top; p.vy = 0; p.grounded = true; }
+      const h = hits(p.x, p.y - drop, p.z), top = Math.max(p.y - drop <= base ? base : -Infinity, ...h.map(b => b.y1));
+      if (top > -Infinity && top <= p.y) { p.y = top; p.vy = 0; p.grounded = true; }
     }
     return p;
   }

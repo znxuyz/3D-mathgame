@@ -10,7 +10,7 @@ import { createPhysics, createPlayer, EYE } from './physics.js';
 const $ = id => document.getElementById(id);
 const canvas = $('view');
 const world = buildWorld();
-const physics = createPhysics(world.boxes);
+const physics = createPhysics(world.boxes, world.pits);
 const skin = separate(world.boxes);
 seatSigns(world.signs, skin);
 
@@ -91,7 +91,9 @@ function surface(color, side = THREE.FrontSide) {
   return surfaces.get(key);
 }
 
-const ground = add(new THREE.PlaneGeometry(900, 900), surface('grass'), false);
+const land = new THREE.Shape([[-450, -450], [450, -450], [450, 450], [-450, 450]].map(p => new THREE.Vector2(...p)));
+land.holes.push(new THREE.Path(world.groundHole.map(([x, z]) => new THREE.Vector2(x, 50 - z)))); // 地下室上方不鋪草地
+const ground = add(new THREE.ShapeGeometry(land), surface('grass'), false);
 ground.rotation.x = -Math.PI / 2;
 ground.position.set(0, -0.03, 50);
 
