@@ -318,3 +318,7 @@ test('電梯：叫車、走進去、選樓層、到了走出來；門關著進�
   ride(lift, 2); run(10); assert.equal(lift.floor, 2); near(p.y, level(1), 0.02); // 空車離開，不會把外面的人帶走
   ride(lift, 0); run(10, 15.3, 32.8); ride(lift, 0); run(3, 15.3, 32.8); ride(lift, 1); run(4); assert.ok(lift.doors[0].open); // 站在門口關不起來
 });
+
+test('教務處與總務處沒有沙發', () => {
+  for (const name of ['教務處', '總務處']) { const r = world.rooms.find(q => q.name === name); assert.ok(!world.boxes.some(b => b.color === 'sofa' && b.y0 >= r.y - 0.1 && b.y1 < r.y + 2 && b.x0 > r.x0 && b.x1 < r.x1 && b.z0 > r.z0 && b.z1 < r.z1), name); }
+});
