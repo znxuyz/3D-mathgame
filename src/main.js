@@ -1,11 +1,12 @@
-import { cabin, LIFT, ride, tick } from './lift.js';
+import { cabin, FLOORS, LIFT, ride, tick } from './lift.js';
 import { doorAhead, leaf, pose, toggle } from './doors.js';
 import * as THREE from 'three';
 import { buildWorld, COLORS, PLACES, placeAt } from './world.js';
 import { separate, seatSigns } from './skin.js';
 import { SPECIES, SHAPES, grow, plantView } from './plants.js';
 import { createLook, createPost, finishOf } from './look.js';
-import { TURFS, createFoliage, createGrass } from './foliage.js';
+import { createFoliage, createGrass } from './foliage.js';
+import { TURFS } from './turf.js';
 import { createCuller, roomOf } from './cull.js';
 import { createPhysics, createPlayer, EYE } from './physics.js';
 
@@ -23,6 +24,12 @@ const look3d = createLook(world, renderer);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.autoUpdate = false; // 場景是靜止的，陰影只算一次
 renderer.shadowMap.needsUpdate = true;
+
+// 不透明的東西由近畫到遠，被擋住的像素就不必算；樹葉邊緣要鏤空、最費工，排在牆面之後
+const center = new THREE.Vector3(), nearOf = o => { const s = o.boundingSphere ?? o.geometry.boundingSphere; return s ? center.copy(s.center).applyMatrix4(o.matrixWorld).distanceTo(camera.position) - s.radius : 0; };
+const dist = new Map(); let sortTick = 0;
+const byNear = o => { let d = dist.get(o); if (!d || d.t !== sortTick) dist.set(o, d = { t: sortTick, v: nearOf(o) }); return d.v; };
+renderer.setOpaqueSort((a, b) => a.renderOrder - b.renderOrder || byNear(a.object) - byNear(b.object) || a.id - b.id);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xa9d3ea);
@@ -99,6 +106,15 @@ const ground = add(new THREE.ShapeGeometry(land), surface('grass'), false);
 ground.rotation.x = -Math.PI / 2;
 ground.position.set(0, -0.03, 50);
 
+// 不透明的東西全部共用一支材質：顏色與質感逐件給，一個區域只送一次
+const CLEAR = /^(glass|net|chain)$/, GLOW = color => /^(lamp|troffer)$/.test(color) ? 0.6 : /^glass(Cream|Lime|Teal|BlueB|Lilac|Purple)$/.test(color) ? 0.55 : 0, tone = new THREE.Color();
+const uber = [THREE.FrontSide, THREE.DoubleSide].reduce((o, side) => ({ ...o, [side]: look3d.uber(side) }), {}), rowOf = color => look3d.finish(color, PATTERNS[color], GLOW(color));
+function bulk(geometry, items, side = THREE.FrontSide) { // items：[矩陣, 顏色]
+  const g = new THREE.BufferGeometry(); g.index = geometry.index; for (const k of ['position', 'normal']) g.setAttribute(k, geometry.attributes[k]);
+  const fin = new Float32Array(items.length), mesh = new THREE.InstancedMesh(g, uber[side], items.length);
+  items.forEach(([m, c], i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, tone.set(COLORS[c] ?? c)); fin[i] = rowOf(c); });
+  g.setAttribute('aFin', new THREE.InstancedBufferAttribute(fin, 1)); mesh.castShadow = mesh.receiveShadow = true; mesh.computeBoundingSphere(); return mesh;
+}
 // 同色方塊合併成一次繪製
 const unit = new THREE.BoxGeometry(1, 1, 1), matrix = new THREE.Matrix4();
 const shell = new Map(), furniture = world.rooms.map(() => new Map()), unitBox = new THREE.Box3(new THREE.Vector3(-0.5, -0.5, -0.5), new THREE.Vector3(0.5, 0.5, 0.5)), reachBox = new THREE.Box3();
@@ -115,33 +131,30 @@ for (const { color, at, size, rot } of world.beams) {
   put(color, new THREE.Matrix4().compose(new THREE.Vector3(...at),
     new THREE.Quaternion().setFromEuler(new THREE.Euler(rot[0], rot[1], rot[2], 'YXZ')), new THREE.Vector3(...size)));
 }
-const plains = new Map(), tone = new THREE.Color(); // 沒有花紋、質感相同的顏色共用一次繪製，顏色改成逐件給
-const plain = color => PATTERNS[color] || /^(lamp|troffer|glass.*|net|chain)$/.test(color) ? null : String(finishOf(color));
-const blocks = groups => {
-  const sets = new Map();
-  for (const [color, list] of groups) { const key = plain(color) ?? color; if (!sets.has(key)) sets.set(key, { color, tinted: plain(color) !== null, items: [] }); for (const m of list) sets.get(key).items.push([m, color]); }
-  return [...sets].map(([key, { color, tinted, items }]) => {
-    if (tinted && !plains.has(key)) plains.set(key, look3d.surface(color, 0xffffff, undefined, { side: THREE.FrontSide }));
-    const mesh = new THREE.InstancedMesh(unit, tinted ? plains.get(key) : surface(color), items.length);
-    items.forEach(([m, c], i) => { mesh.setMatrixAt(i, m); if (tinted) mesh.setColorAt(i, tone.set(COLORS[c] ?? c)); });
-    mesh.castShadow = color !== 'glass' && color !== 'net' && color !== 'chain'; mesh.receiveShadow = true;
-    if (color === 'net' || color === 'chain') mesh.renderOrder = 1; else if (color === 'glass') mesh.renderOrder = 2; // 固定透明物件的先後，才不會隨視角跳動
-    return mesh;
-  });
-};
-scene.add(...blocks(shell)); for (const g of furniture) if (g.size) culler.add(blocks(g), 0.1, true);
-// 門：同色零件合併成一次繪製，開關時只更新那扇門的位置
-const doorParts = new Map(), moving = new Set();
-{
-  const sets = new Map();
-  for (const d of world.doors) { d.show = d.t; doorParts.set(d, leaf(d).map(([color, ...v]) => { const list = sets.get(color) ?? sets.set(color, []).get(color); list.push(d); return { color, index: list.length - 1, v }; })); }
-  for (const [color, list] of sets) {
-    const mesh = new THREE.InstancedMesh(unit, surface(color), list.length); mesh.castShadow = color !== 'glass'; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    if (color === 'glass') mesh.renderOrder = 2; scene.add(mesh); sets.set(color, mesh);
+const cellsOf = new Map(), WIDE = 20, side3 = new THREE.Vector3();
+for (const [color, list] of shell) { // 外殼：透明的照顏色分；其餘按 24 公尺方格分區，看不到的區不送；細小的零件另外成組，遠了就不畫
+  if (CLEAR.test(color)) {
+    const mesh = new THREE.InstancedMesh(unit, surface(color), list.length); list.forEach((m, i) => mesh.setMatrixAt(i, m)); mesh.receiveShadow = true;
+    mesh.renderOrder = color === 'glass' ? 2 : 1; scene.add(mesh); continue; // 固定透明物件的先後，才不會隨視角跳動
   }
-  for (const parts of doorParts.values()) for (const p of parts) p.mesh = sets.get(p.color);
+  for (const m of list) {
+    side3.setFromMatrixScale(m); const [, mid, long] = side3.toArray().sort((p, q) => p - q), e = m.elements;
+    const key = long > WIDE ? 'wide' : [Math.floor(e[12] / 24), Math.floor(e[14] / 24), mid < 0.07 ? `fine${e[13] < 0.6 ? 0 : Math.round((e[13] - 0.9) / 3.6 - 0.4) + 1}` : ''].join();
+    cellsOf.has(key) ? cellsOf.get(key).push([m, color]) : cellsOf.set(key, [[m, color]]);
+  }
 }
-const hinge = new THREE.Matrix4(), part = new THREE.Matrix4();
+for (const [key, items] of cellsOf) { const mesh = bulk(unit, items); if (key.includes('fine')) culler.add([mesh], 0.1, false, { far: 42 }); else if (key === 'wide') scene.add(mesh); else culler.add([mesh], 0.6, false, { safe: 18 }); }
+for (const g of furniture) if (g.size) culler.add([bulk(unit, [...g].flatMap(([c, list]) => list.map(m => [m, c])))], 0.1, true, { far: 55 });
+// 門：同色零件合併成一次繪製，開關時只更新那扇門的位置
+const doorParts = new Map(), moving = new Set(), hinge = new THREE.Matrix4();
+{
+  const sets = { glass: [], solid: [] };
+  for (const d of world.doors) { d.show = d.t; doorParts.set(d, leaf(d).map(([color, ...v]) => { const list = sets[color === 'glass' ? 'glass' : 'solid']; list.push([hinge, color]); return { glass: color === 'glass', index: list.length - 1, v }; })); }
+  const solid = bulk(unit, sets.solid), glass = new THREE.InstancedMesh(unit, surface('glass'), sets.glass.length); glass.receiveShadow = true; glass.renderOrder = 2;
+  for (const mesh of [solid, glass]) { mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(mesh); }
+  for (const parts of doorParts.values()) for (const p of parts) p.mesh = p.glass ? glass : solid;
+}
+const part = new THREE.Matrix4();
 function hang(d) {
   const [x, z, r] = pose(d, d.show); hinge.makeRotationY(r).setPosition(x, d.y, z);
   for (const { mesh, index, v: [a0, a1, h0, h1, b0, b1] } of doorParts.get(d)) {
@@ -165,7 +178,7 @@ for (const y of lift.levels) for (const [h, z, ry, k] of [[2.44, 32.665, Math.PI
   const m = new THREE.Mesh(new THREE.PlaneGeometry(k, k / 2), new THREE.MeshBasicMaterial({ map: liftTexture })); m.position.set(15.375, y + h, z); m.rotation.y = ry; scene.add(m);
 }
 function showLift() {
-  const text = `${lift.phase === 'move' ? lift.goal > lift.from ? '▲' : '▼' : ''}${Math.round(lift.at) + 1}`; if (text === liftShown) return; liftShown = text;
+  const text = `${lift.phase === 'move' ? lift.goal > lift.from ? '▲' : '▼' : ''}${FLOORS[Math.round(lift.at)]}`; if (text === liftShown) return; liftShown = text;
   liftDots.fillStyle = '#120d0c'; liftDots.fillRect(0, 0, 128, 64); liftDots.fillStyle = '#ff6a3c'; liftDots.font = 'bold 50px sans-serif'; liftDots.textAlign = 'center'; liftDots.textBaseline = 'middle'; liftDots.fillText(text, 64, 35); liftTexture.needsUpdate = true;
 }
 { // 石頭、小盆栽：大顆的才用細緻的形狀；依 30 公尺方格與樓層分組，看不到就不畫
@@ -176,11 +189,8 @@ function showLift() {
     return g;
   };
   const fineShape = shape(3), coarse = shape(1), cells = new Map(), up = new THREE.Vector3(0, 1, 0);
-  for (const l of world.lumps) { const key = [Math.floor(l.at[0] / 30), Math.floor(l.at[2] / 30), Math.floor(l.at[1] / 3.6)].join(), sets = cells.get(key) ?? cells.set(key, new Map()).get(key), big = Math.max(...l.size) > 0.45, k = l.color + big; (sets.get(k) ?? sets.set(k, { big, color: l.color, list: [] }).get(k)).list.push(l); }
-  for (const sets of cells.values()) culler.add([...sets.values()].map(({ big, color, list }) => {
-    const mesh = new THREE.InstancedMesh(big ? fineShape : coarse, surface(color), list.length); mesh.castShadow = mesh.receiveShadow = true;
-    list.forEach((l, i) => mesh.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(...l.at), new THREE.Quaternion().setFromAxisAngle(up, l.rot), new THREE.Vector3(...l.size)))); return mesh;
-  }));
+  for (const l of world.lumps) { const key = [Math.floor(l.at[0] / 30), Math.floor(l.at[2] / 30), Math.floor(l.at[1] / 3.6)].join(), sets = cells.get(key) ?? cells.set(key, [[], []]).get(key); sets[Math.max(...l.size) > 0.45 ? 0 : 1].push([new THREE.Matrix4().compose(new THREE.Vector3(...l.at), new THREE.Quaternion().setFromAxisAngle(up, l.rot), new THREE.Vector3(...l.size)), l.color]); }
+  for (const [big, small] of cells.values()) { const near = big.length ? [bulk(fineShape, big)] : [], far = big.length ? [bulk(coarse, big)] : []; culler.add([...near, ...(small.length ? [bulk(coarse, small)] : [])], 0.1, false, { far: near.length ? Infinity : 70, lod: near.length ? { near, far, at: 25 } : null }); }
 }
 { // 三角旗：白旗印校名與太陽；圓環：輪胎、籃框。同色合併繪製
   const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-0.19, 0, 0, 0, -0.52, 0, 0.19, 0, 0], 3)); tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 0.5, 0, 1, 1], 2)); tri.computeVertexNormals();
@@ -197,11 +207,11 @@ function showLift() {
   }
 }
 // 圓柱、弧面、多邊形：同色而且在同一塊 45 公尺區域的合併成一次繪製
-const lots = new Map();
+const lots = new Map(), merged = [THREE.FrontSide, THREE.DoubleSide].reduce((o, side) => { const m = look3d.uber(side); m.vertexColors = true; return { ...o, [side]: m }; }, {});
 const piece = (geometry, color, side = THREE.FrontSide) => ({ place(m) {
   const g = geometry.index ? geometry.toNonIndexed() : geometry; if (m) g.applyMatrix4(m);
-  g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()), key = [color, side, Math.round(c.x / 45), Math.round(c.z / 45)].join();
-  if (!lots.has(key)) lots.set(key, { color, side, list: [] }); lots.get(key).list.push(g);
+  g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()), key = [CLEAR.test(color) ? color : '', side, Math.round(c.x / 45), Math.round(c.z / 45)].join();
+  if (!lots.has(key)) lots.set(key, { color, side, list: [] }); lots.get(key).list.push([g, color]);
 } });
 for (const { color, a, b, ra, rb, ball } of world.rods) {
   if (ball) { piece(new THREE.SphereGeometry(ball, 16, 12), color).place(new THREE.Matrix4().setPosition(...a)); continue; }
@@ -224,9 +234,13 @@ for (const { color, points, y0, y1 } of world.polys) { // 凸多邊形：上下�
   piece(g, color, THREE.DoubleSide).place();
 }
 for (const { color, side, list } of lots.values()) {
-  const g = new THREE.BufferGeometry(), n = list.reduce((s, q) => s + q.attributes.position.count, 0) * 3;
-  for (const name of ['position', 'normal']) { const out = new Float32Array(n); let at = 0; for (const q of list) { out.set(q.attributes[name].array, at); at += q.attributes[name].array.length; } g.setAttribute(name, new THREE.BufferAttribute(out, 3)); }
-  add(g, surface(color, side));
+  const g = new THREE.BufferGeometry(), n = list.reduce((t, [q]) => t + q.attributes.position.count, 0), many = !CLEAR.test(color);
+  for (const name of ['position', 'normal']) { const out = new Float32Array(n * 3); let at = 0; for (const [q] of list) { out.set(q.attributes[name].array, at); at += q.attributes[name].array.length; } g.setAttribute(name, new THREE.BufferAttribute(out, 3)); }
+  if (many) {
+    const tint = new Float32Array(n * 3), fin = new Float32Array(n); let at = 0; for (const [q, c] of list) { tone.set(COLORS[c] ?? c); const row = rowOf(c); for (let i = 0; i < q.attributes.position.count; i++, at++) { tone.toArray(tint, at * 3); fin[at] = row; } }
+    g.setAttribute('color', new THREE.BufferAttribute(tint, 3)); g.setAttribute('aFin', new THREE.BufferAttribute(fin, 1));
+  }
+  const mesh = add(g, many ? merged[side] : surface(color, side)); if (many) culler.add([mesh], 0.6, false, { safe: 18 });
 }
 for (const { color, x, z, width, depth, y0, y1, rx, ry } of world.arches) {
   const w = width / 2, shape = new THREE.Shape();
@@ -237,23 +251,24 @@ for (const { color, x, z, width, depth, y0, y1, rx, ry } of world.arches) {
 // 植物：深色葉團墊底，表面撒上每種植物自己的葉、花、果
 {
   const plants = world.trees.map(grow), cells = new Map(), color = new THREE.Color(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), basis = new THREE.Matrix4();
-  plants.forEach((p, i) => { const [x, z, , y = 0] = world.trees[i]; p.cell = [Math.floor(x / 30), Math.floor(z / 30), y > 0.5 ? Math.round(y / 3.6) + 1 : 0].join(); if (!cells.has(p.cell)) cells.set(p.cell, { plants: [], meshes: [] }); cells.get(p.cell).plants.push(p); }); // 30 公尺一區，走廊上的盆栽另外按樓層分
-  const foliage = createFoliage(look3d), instanced = (geometry, mat, list, cast, cell) => {
+  plants.forEach((p, i) => { const [x, z, , y = 0] = world.trees[i]; p.cell = [Math.floor(x / 30), Math.floor(z / 30), y > 0.5 ? Math.round(y / 3.6) + 1 : 0].join(); if (!cells.has(p.cell)) cells.set(p.cell, { plants: [], meshes: [], near: [], far: [] }); cells.get(p.cell).plants.push(p); }); // 30 公尺一區，走廊上的盆栽另外按樓層分
+  const foliage = createFoliage(look3d), instanced = (geometry, mat, list, cast, bin, order) => {
     if (!list.length) return;
     const mesh = new THREE.InstancedMesh(geometry, mat, list.length);
     list.forEach(([m, hex, shade], i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, color.setHex(hex).multiplyScalar(shade)); });
-    mesh.castShadow = cast; mesh.receiveShadow = true; cell.meshes.push(mesh);
+    mesh.castShadow = cast; mesh.receiveShadow = true; if (order) mesh.renderOrder = 0.5; bin.push(mesh);
   };
   const lump = new THREE.IcosahedronGeometry(1, 1); // 稍微凹凸，不要像顆球
   { const at = lump.attributes.position; for (let i = 0; i < at.count; i++) { const [a, b, c] = [at.getX(i), at.getY(i), at.getZ(i)], k = 0.93 + 0.09 * Math.sin(a * 7 + b * 5) * Math.cos(c * 6 - b * 3); at.setXYZ(i, a * k, b * k, c * k); } lump.computeVertexNormals(); }
   const lumpMat = foliage.inner, limb = new THREE.CylinderGeometry(0.7, 1, 1, 9), limbMat = look3d.surface('trunk', 0xffffff);
-  for (const cell of cells.values()) {
-    instanced(lump, lumpMat, cell.plants.flatMap(({ cores, coreColor, fill }) => cores.map(({ p, r }, i) =>
-      [new THREE.Matrix4().compose(new THREE.Vector3(...p), q.setFromAxisAngle(up, i * 2 + p[0]), new THREE.Vector3(...r).multiplyScalar(fill)), coreColor, 0.6 + (i % 3) * 0.06])), true, cell);
-    instanced(limb, limbMat, cell.plants.flatMap(({ limbs }) => limbs.map(({ a, b, r, color: hex }) => {
+  const plainLump = new THREE.IcosahedronGeometry(1, 0), stick = new THREE.CylinderGeometry(0.7, 1, 1, 5, 1, true);
+  for (const cell of cells.values()) for (const [ball, pole, bin, cast] of [[lump, limb, cell.near, true], [plainLump, stick, cell.far, false]]) { // 遠處用面數少的形狀
+    instanced(ball, lumpMat, cell.plants.flatMap(({ cores, coreColor, fill }) => cores.map(({ p, r }, i) =>
+      [new THREE.Matrix4().compose(new THREE.Vector3(...p), q.setFromAxisAngle(up, i * 2 + p[0]), new THREE.Vector3(...r).multiplyScalar(fill)), coreColor, 0.6 + (i % 3) * 0.06])), cast, bin);
+    instanced(pole, limbMat, cell.plants.flatMap(({ limbs }) => limbs.map(({ a, b, r, color: hex }) => {
       const from = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(from), L = d.length();
       return [new THREE.Matrix4().compose(from.addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(up, d.divideScalar(L)), new THREE.Vector3(r, L, r)), hex, 1];
-    })), true, cell);
+    })), cast, bin);
   }
   const groups = {}, X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
   for (const { bits, cell } of plants) for (const { shape, p, dir, up: u, size, color: hex, shade, out } of bits) {
@@ -266,8 +281,13 @@ for (const { color, x, z, width, depth, y0, y1, rx, ry } of world.arches) {
     if (k === 'ball') g.setAttribute('normal', g.attributes.position); // 果實是圓的
     return [k, g];
   }));
-  for (const [key, list] of Object.entries(groups)) { const [shape, cell, leafy] = key.split('|'); if (leafy) instanced(...foliage(shape, list.flatMap(v => v[3])), list, true, cells.get(cell)); else instanced(shapes[shape], mat, list, false, cells.get(cell)); }
-  for (const { meshes } of cells.values()) culler.add(meshes, 1);
+  const sparse = (list, share, grow_) => { let seed = 3; const some = []; for (const v of list) { seed = seed * 16807 % 2147483647; if (seed / 2147483647 < share) some.push([v[0].clone().scale(new THREE.Vector3(grow_, grow_, grow_)), ...v.slice(1)]); } return some; }; // 遠處的樹：葉子少一些、大一些，遠看的疏密不變
+  for (const [key, list] of Object.entries(groups)) {
+    const [shape, id, leafy] = key.split('|'), cell = cells.get(id);
+    if (leafy) { const few = sparse(list, 0.36, 1.6); instanced(...foliage(shape, list.flatMap(v => v[3])), list, true, cell.near, true); if (few.length) instanced(...foliage(shape, few.flatMap(v => v[3])), few, false, cell.far, true); }
+    else { const small = /^(ball|flower|burst|pod|raceme)$/.test(shape), few = small ? sparse(list, 0.4, 1.45) : list; instanced(shapes[shape], mat, list, false, small ? cell.near : cell.meshes); if (small && few.length) instanced(shapes[shape], mat, few, false, cell.far); }
+  }
+  for (const { meshes, near, far } of cells.values()) culler.add([...meshes, ...near], 1, false, { lod: { near, far, at: 32 } });
 }
 
 const grass = createGrass(look3d, world, TURFS.map(k => new THREE.Color(COLORS[k]))); scene.add(grass.mesh);
@@ -621,13 +641,14 @@ function lookForDoor(now) {
   facing = playing && !bird && inside === null ? doorAhead(world.doors, player, yaw) : null;
   if ($('lift').hidden !== (inside === null)) $('lift').hidden = inside === null;
   if (inside !== null) {
-    const say = moved ? `往 ${lift.goal + 1} 樓…` : lift.phase === 'closing' || lift.goal !== null ? '電梯門要關了' : `${lift.floor + 1} 樓到了，要去幾樓？${document.body.classList.contains("touch") ? "" : "（按 1、2、3）"}`; if ($('liftsay').textContent !== say) $('liftsay').textContent = say;
+    const say = moved ? `往 ${storey(lift.goal)}…` : lift.phase === 'closing' || lift.goal !== null ? '電梯門要關了' : `${storey(lift.floor)}到了，要去幾樓？${document.body.classList.contains("touch") ? "" : "（按 0～3，0 是地下一樓）"}`; if ($('liftsay').textContent !== say) $('liftsay').textContent = say;
     floorButtons.forEach((b, i) => { b.disabled = moved; b.setAttribute('aria-current', i === (lift.goal ?? lift.floor)); });
   }
   act.hidden = !facing;
   const text = !facing ? '' : 'lift' in facing ? facing.open ? '電梯到了，請進' : lift.goal === facing.lift || (moved && lift.goal !== null) ? '電梯移動中…' : `叫電梯${document.body.classList.contains('touch') ? '' : '（E）'}` : now < refuse ? '站在門口，關不起來' : `${facing.open ? '關門' : '開門'}${document.body.classList.contains('touch') ? '' : '（E）'}`;
   if (act.textContent !== text) act.textContent = text;
 }
+const storey = L => L ? `${FLOORS[L]} 樓` : '地下一樓';
 const floorButtons = [...$('lift').querySelectorAll('button')];
 floorButtons.forEach((b, i) => { b.onclick = () => { ride(lift, i); canvas.focus(); }; });
 act.onclick = () => { useDoor(); canvas.focus(); };
@@ -638,7 +659,7 @@ addEventListener('keydown', e => {
   if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
   if (e.code === 'KeyB' && !e.repeat) setBird(!bird);
   if (e.code === 'KeyE' && !e.repeat) useDoor();
-  const floor = /^(?:Digit|Numpad)([123])$/.exec(e.code); if (floor && cabin(lift, player) !== null) ride(lift, floor[1] - 1);
+  const floor = /^(?:Digit|Numpad)([0-3])$/.exec(e.code); if (floor && cabin(lift, player) !== null) ride(lift, +floor[1]);
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
@@ -733,22 +754,28 @@ let fine = true, chosen = false;
 function setFine(on) { // 精細：木紋、倒角、牆角暗影；流暢：只留基本材質與光線
   fine = on; look3d.setFine(on); $('fine').textContent = `畫質：${on ? '精細' : '流暢'}`; resize();
 }
+$('rights').onclick = () => $('notice').showModal(); $('close').onclick = () => $('notice').close();
 $('fine').onclick = () => { chosen = true; setFine(!fine); canvas.focus(); };
-let count = 0, since = 0, slow = 0;
-function watchSpeed(now) { // 裝置跑不動時自動改成流暢；自己選過就不再更動
-  if (chosen || !fine || !playing || document.hidden) { count = 0; since = now; return; }
-  if (!count++) since = now;
-  if (now - since < 2000) return;
-  slow = (count - 1) * 1000 / (now - since) < 25 ? slow + 1 : 0; count = 0;
-  if (slow > 1) setFine(false);
+// 依實際出圖速度調整解析度：跟不上就降一點，有餘裕再慢慢升回來；降到底還是慢，才改成流暢畫質
+let scale = 1, roof = 1, count = 0, since = 0, slow = 0, calm = 0;
+const auto = !new URLSearchParams(location.search).has('q'); // 測試用的 ?q= 固定不變
+function watchSpeed(now) {
+  if (!auto || !playing || document.hidden) { count = 0; since = now; return; }
+  if (!count++) { since = now; return; }
+  if (now - since < 800) return;
+  const fps = (count - 1) * 1000 / (now - since); count = 0;
+  if (fps < 45) {
+    calm = 0; if (scale > 0.56) { if (scale > roof - 0.01) roof = Math.max(0.55, scale * 0.95); scale = Math.max(0.55, scale * (fps < 28 ? 0.75 : 0.87)); resize(); }
+    else if (fine && !chosen && fps < 30 && ++slow > 2) { scale = 0.8; roof = 1; setFine(false); }
+  } else { slow = 0; if (fps > 55 && scale < roof && ++calm > 4) { calm = 0; scale = Math.min(roof, scale * 1.1); resize(); } }
 }
 function draw() {
-  renderer.info.reset();
+  renderer.info.reset(); sortTick++;
   const run = () => { if (fine) post.draw(scene); else renderer.render(scene, camera); };
   renderer.shadowMap.needsUpdate ? culler.all(run) : run();
 }
 function resize() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, fine ? 1.75 : 1.25));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, fine ? 1.5 : 1.25) * scale);
   renderer.setSize(innerWidth, innerHeight, false);
   post.size(canvas.width, canvas.height);
   camera.aspect = innerWidth / innerHeight;
@@ -767,7 +794,7 @@ function update(dt) {
   jump = false;
 }
 
-let last = performance.now(), wasBird = null;
+let last = performance.now(), wasBird = null, told = 0, toldOver = null;
 function frame(now) {
   const real = Math.min(0.5, (now - last) / 1000), dt = Math.min(0.05, real); // 電梯照真實時間走，裝置慢也不會等更久
   last = now;
@@ -785,16 +812,17 @@ function frame(now) {
     if (lift.phase === 'move' && cabin(lift, player) !== null) { const t = 1 - lift.clock / lift.time; camera.position.y += 0.03 * Math.sin(t * Math.PI * 2) * Math.sign(lift.from - lift.goal) + 0.0015 * Math.sin(now / 22); } // 起步、停下時的微微晃動
     camera.rotation.set(pitch, yaw, 0);
   }
-  $('place').textContent = over ? '和仁國小校園' : placeAt(player.x, player.y, player.z, world.rooms) + plantNear();
+  if (now - told > 120 || over !== toldOver) { told = now; toldOver = over; const text = over ? '和仁國小校園' : placeAt(player.x, player.y, player.z, world.rooms) + plantNear(); if ($('place').textContent !== text) $('place').textContent = text; drawMap(); } // 文字與小地圖每秒更新八次就夠
   for (const { mesh, reach, nx, nz } of labels) { const dx = camera.position.x - mesh.position.x, dz = camera.position.z - mesh.position.z; mesh.visible = dx * nx + dz * nz > 0 && Math.hypot(dx, dz) < (over ? 1e4 : reach); }
   grass.follow(player.x, player.y, player.z, !over, fine);
   sky.position.copy(camera.position); look3d.tick(now / 1000 % 1000);
-  drawMap(); swingDoors(dt); lookForDoor(now);
+  swingDoors(dt); lookForDoor(now);
   if (culling) culler.update(over);
   draw(); watchSpeed(now);
   requestAnimationFrame(frame);
 }
 
+scene.updateMatrixWorld(true); scene.traverse(o => { if (o !== sky && o !== scene) o.matrixAutoUpdate = false; }); // 靜止的東西不必每格重算位置
 goTo(PLACES[0]);
 const culling = new URLSearchParams(location.search).get('cull') !== '0'; // ?cull=0：關掉遮擋剔除，對照用
 { const q = new URLSearchParams(location.search).get('q'); chosen = !!q; setFine(q !== 'low'); }

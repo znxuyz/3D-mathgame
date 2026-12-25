@@ -1,17 +1,18 @@
-// 中棟東走廊盡頭的電梯。三個樓層各有一個一模一樣的車廂；門關上、到達之後才把乘客換到那一層的車廂，
+// 中棟東走廊盡頭的電梯，地下一樓到三樓共四停。每個樓層都有一個一模一樣的車廂；門關上、到達之後才把乘客換到那一層的車廂，
 // 所以看起來就是同一台電梯在移動，碰撞也不必處理會動的地板。
 import { addDoor, toggle } from './doors.js';
 
 export const LIFT = { x0: 14.35, x1: 15.95, z0: 32.95, z1: 34.6, d0: 14.85, d1: 15.9, doorZ: 32.8, H: 2.4, DOOR_H: 2.15 };
+export const FLOORS = ['B1', '1', '2', '3'];
 const HOLD = 6, SHUT = 0.8;
 
 export function buildLift(world, { box, FLOOR0, FLOOR_H, SLAB, top }) {
-  const { x0, x1, z0, z1, d0, d1, doorZ, H, DOOR_H } = LIFT, signs = world.signs, levels = [0, 1, 2].map(L => FLOOR0 + L * FLOOR_H);
+  const { x0, x1, z0, z1, d0, d1, doorZ, H, DOOR_H } = LIFT, signs = world.signs, levels = FLOORS.map((_, L) => FLOOR0 + (L - 1) * FLOOR_H);
   // 井道外殼：西、南、東三面實心，中間留給車廂
-  box('tile', 13.3, x0 - 0.05, 0, top, 32.9, 37.2); box('tile', x0 - 0.05, 16.4, 0, top, z1 + 0.05, 37.2); box('tile', x1 + 0.05, 16.4, 0, top, 32.9, z1 + 0.05);
+  box('tile', 13.3, x0 - 0.05, levels[0], top, 32.9, 37.2); box('tile', x0 - 0.05, 16.4, levels[0], top, z1 + 0.05, 37.2); box('tile', x1 + 0.05, 16.4, levels[0], top, 32.9, z1 + 0.05);
   levels.forEach((y, L) => {
-    const lid = L === 2 ? top : y + FLOOR_H - SLAB;
-    box('granite', 13.1, d0, y, y + FLOOR_H - SLAB, 32.7, 32.9); box('granite', d1, 16.4, y, y + FLOOR_H - SLAB, 32.7, 32.9); box('granite', d0, d1, y + DOOR_H, y + FLOOR_H - SLAB, 32.7, 32.9);
+    const lid = L === 3 ? top : L ? y + FLOOR_H - SLAB : 0, roof = L ? y + FLOOR_H - SLAB : 0; // 地下室的天花板在 y = 0
+    box('granite', 13.1, d0, y, roof, 32.7, 32.9); box('granite', d1, 16.4, y, roof, 32.7, 32.9); box('granite', d0, d1, y + DOOR_H, roof, 32.7, 32.9);
     box('tile', x0 - 0.05, x1 + 0.05, y + H + 0.04, lid, 32.9, z1 + 0.05);
     // 外框、樓層顯示、叫車按鈕
     box('steel', d0 - 0.1, d0, y, y + 2.25, 32.66, 32.7, false); box('steel', d1, d1 + 0.1, y, y + 2.25, 32.66, 32.7, false); box('steel', d0, d1, y + DOOR_H, y + 2.25, 32.66, 32.7, false);
@@ -25,13 +26,13 @@ export function buildLift(world, { box, FLOOR0, FLOOR_H, SLAB, top }) {
     box('steel', x0 + 0.12, x1 - 0.12, y + 0.86, y + 0.9, z1 - 0.07, z1 - 0.03, false); for (const q of [x0 + 0.3, x1 - 0.34]) box('steel', q, q + 0.04, y + 0.86, y + 0.9, z1 - 0.03, z1, false);
     box('lamp', x0 + 0.35, x1 - 0.35, y + H - 0.02, y + H, z0 + 0.4, z1 - 0.35, false);
     box('dark', 15.13, 15.62, y + 2.17, y + 2.38, z0, z0 + 0.02, false);
-    box('steel', x0, x0 + 0.02, y + 0.95, y + 1.65, 33.3, 33.62, false);
-    for (let i = 0; i < 3; i++) signs.push({ text: String(i + 1), x: x0 + 0.03, y: y + 1.1 + i * 0.19, z: 33.46, ry: Math.PI / 2, w: 0.14, h: 0.14, bg: i === L ? '#ffd76a' : '#f4f2ea', fg: '#26302e' });
+    box('steel', x0, x0 + 0.02, y + 0.95, y + 1.8, 33.3, 33.62, false);
+    for (let i = 0; i < FLOORS.length; i++) signs.push({ text: FLOORS[i], x: x0 + 0.03, y: y + 1.1 + i * 0.19, z: 33.46, ry: Math.PI / 2, w: 0.14, h: 0.14, bg: i === L ? '#ffd76a' : '#f4f2ea', fg: '#26302e' });
     signs.push({ text: '電梯\nLIFT', x: 14.5, y: y + 1.62, z: 32.69, ry: Math.PI, w: 0.3, h: 0.26, bg: '#26302e', fg: '#f3eee2' });
     for (const [x, dx] of [[d0, 1], [d1, -1]]) addDoor(world, { x, z: doorZ, y, w: (d1 - d0) / 2, h: DOOR_H, dir: [dx, 0], slide: -0.48, style: 'lift', pair: `lift${L}`, open: false }).lift = L;
   });
-  // floor：停在哪一層；at：顯示用的高度（0–2）；goal：下一個要去的樓層
-  return { floor: 0, at: 0, goal: null, from: 0, phase: 'shut', clock: 0, levels, doors: levels.map((_, L) => world.doors.find(d => d.lift === L)), all: world.doors };
+  // floor：停在哪一層；at：顯示用的高度（0–3，0 是地下一樓）；goal：下一個要去的樓層
+  return { floor: 1, at: 1, goal: null, from: 1, phase: 'shut', clock: 0, levels, doors: levels.map((_, L) => world.doors.find(d => d.lift === L)), all: world.doors };
 }
 
 // 站在哪一層的車廂裡；不在車廂回傳 null

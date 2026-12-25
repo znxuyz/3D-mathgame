@@ -31,7 +31,7 @@ test('分組：整個在房間裡的才算陳設，跨出牆外的留在外殼',
 });
 
 test('立體草只長在草地上，不會長進校舍、跑道與鋪面', async () => {
-  const { TURF, turfMap } = await import('../src/foliage.js'), map = turfMap(buildWorld()), at = (x, z) => map[Math.floor((z - TURF.z0) / TURF.cell) * TURF.nx + Math.floor((x - TURF.x0) / TURF.cell)];
+  const { TURF, turfMap } = await import('../src/turf.js'), map = turfMap(buildWorld()), at = (x, z) => map[Math.floor((z - TURF.z0) / TURF.cell) * TURF.nx + Math.floor((x - TURF.x0) / TURF.cell)];
   for (const [x, z] of [[-10, 70], [40, 60]]) assert.ok(at(x, z) > 0, `${x},${z}`);
   for (const [x, z] of [[-40, 0], [0, 20], [40, 30], [-25, 85], [-20, 104], [0, -20], [2.2, 104 - 22.4 + 3]]) assert.equal(at(x, z), 0, `${x},${z}`);
 });

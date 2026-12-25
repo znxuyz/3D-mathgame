@@ -33,7 +33,7 @@ button:focus-visible { outline: 3px solid var(--brick); outline-offset: 2px; }
 .touch #hint { display: none; }
 #act { bottom: 62px; left: 50%; transform: translateX(-50%); background: var(--brick); color: #fff; }
 #act[hidden], .over #act { display: none; }
-#lift { bottom: 62px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: repeat(3, 84px); gap: 8px; }
+#lift { bottom: 84px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: repeat(4, 80px); gap: 8px; }
 .touch #lift { bottom: 172px; }
 #lift[hidden], .over #lift { display: none; }
 #lift p { grid-column: 1 / -1; margin: 0; background: var(--ink); color: var(--cream); padding: 4px 12px; border-radius: 6px; text-align: center; font-size: 14px; }
@@ -41,11 +41,17 @@ button:focus-visible { outline: 3px solid var(--brick); outline-offset: 2px; }
 #lift button[aria-current=true] { background: var(--brick); color: #fff; }
 #lift button:disabled { opacity: .55; cursor: default; }
 .over #hint, .over #stick, .over #jump { display: none; }
-#start { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; padding: 24px 20px 9vh; text-align: center; }
+#start { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; padding: 24px 20px max(9vh, 88px); text-align: center; }
 #start[hidden] { display: none; }
 #start h1 { margin: 0; font-size: clamp(32px, 7vw, 52px); line-height: 1.1; color: #fff; text-shadow: 0 2px 0 var(--ink), 0 4px 18px #0009; }
 #start p { margin: 0; background: var(--ink); color: var(--cream); padding: 8px 16px; border-radius: 6px; max-width: 34em; }
 #start button { background: var(--brick); color: #fff; font-size: 20px; min-height: 56px; padding: 0 36px; }
+#credit { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 14px; background: #fff; color: #5b6462; font-size: 14px; }
+#start #credit button { background: none; color: #1f5fae; font: inherit; font-weight: 400; min-height: 0; padding: 6px 2px; text-decoration: underline; }
+#notice { max-width: 34em; border: 0; border-radius: 8px; padding: 20px 24px; color: var(--ink); line-height: 1.7; }
+#notice::backdrop { background: #0008; }
+#notice h2 { margin: 0 0 8px; font-size: 20px; }
+#notice ul { margin: 0 0 16px; padding-left: 1.3em; }
 </style>
 </head>
 <body class="over">
@@ -60,14 +66,25 @@ button:focus-visible { outline: 3px solid var(--brick); outline-offset: 2px; }
 </div>
 <div id="stick" class="hud"><div id="knob"></div></div>
 <button id="jump" class="hud">跳</button>
-<div id="lift" class="hud" hidden role="group" aria-label="電梯樓層"><p id="liftsay" aria-live="polite"></p><button>1 樓</button><button>2 樓</button><button>3 樓</button></div>
+<div id="lift" class="hud" hidden role="group" aria-label="電梯樓層"><p id="liftsay" aria-live="polite"></p><button>地下一樓</button><button>1 樓</button><button>2 樓</button><button>3 樓</button></div>
 <button id="act" class="hud" hidden></button>
 <div id="hint" class="hud">W A S D 移動　滑鼠轉視角　Shift 跑步　空白鍵跳　E 開關門　Esc 放開滑鼠</div>
 <div id="start">
   <h1>和仁校園</h1>
-  <p id="how">在校園裡走一走，看看哪裡跟真的學校不一樣。走到門前可以開門、關門；中棟東側的電梯可以搭到各樓層。</p>
+  <p id="how">在校園裡走一走，看看哪裡跟真的學校不一樣。走到門前可以開門、關門；中棟東側的電梯可以搭到地下一樓和各樓層。</p>
   <button id="play">走進校園</button>
+  <div id="credit">© 2026 和仁校園 3D ・ 歡迎非營利教學使用 ・ <button id="rights" type="button">版權與授權說明</button></div>
 </div>
+<dialog id="notice" aria-labelledby="noticeTitle">
+  <h2 id="noticeTitle">版權與授權說明</h2>
+  <ul>
+    <li>本網頁的 3D 校園模型與程式，歡迎非營利的教學使用，請註明出處。商業使用請先取得作者同意。</li>
+    <li>模型依照片與平面圖製作，部分尺寸、位置與室內陳設是推測的，不代表學校的正式圖面。</li>
+    <li>校名、校徽、彩繪與海報圖樣的權利屬於學校或原作者。</li>
+    <li>3D 顯示使用開放原始碼的 three.js（MIT 授權）。</li>
+  </ul>
+  <button id="close" type="button">關閉</button>
+</dialog>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 <script type="module" src="./src/main.js"></script>
 </body>

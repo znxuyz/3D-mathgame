@@ -141,21 +141,31 @@ export function createLook(world, renderer) {
     return mat;
   }
   // 完整表面：磁磚縫、木紋、斑駁、圓角。所有顏色共用同一支著色器，差別只在參數，載入時不必重複編譯
-  function surface(color, hex, pattern, extra) {
+  // 所有不透明顏色的參數排成一張小表（每色三格），同一支材質就能畫全部的方塊，不必一種顏色送一次
+  const rows = [], rowOf = new Map(), table = new THREE.DataTexture(new Float32Array(512 * 3 * 4), 3, 512, THREE.RGBAFormat, THREE.FloatType);
+  function finish(color, pattern, glow = 0) { // 回傳這個顏色在表裡的第幾列
+    if (rowOf.has(color)) return rowOf.get(color);
+    const [rough, metal, mottle, grain, speck, bump] = finishOf(color), i = rows.push(color) - 1; rowOf.set(color, i); if (i >= 512) throw new Error('顏色太多');
+    table.image.data.set([...(pattern ? pattern.slice(0, 4) : [1e4, 1e4, 0, 0]), mottle, grain, speck, bump, pattern?.[4] ?? 0, rough, metal, glow + (pattern ? 0 : 10)], i * 12); table.needsUpdate = true;
+    return i;
+  }
+  const uber = side => surface('white', 0xffffff, undefined, { side }, true);
+  function surface(color, hex, pattern, extra, many = false) {
     const [rough, metal, mottle, grain, speck, bump] = finishOf(color), [w, h, bond, depth, vary] = pattern ?? [1e4, 1e4, 0, 0, 0];
     const mat = new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: metal, ...extra });
     mat.onBeforeCompile = s => {
-      Object.assign(s.uniforms, shared, { uTile: { value: new THREE.Vector4(w, h, bond, depth) }, uMix: { value: new THREE.Vector4(mottle, grain, speck, bump) }, uVary: { value: new THREE.Vector2(vary, pattern ? 0 : 1) } });
-      s.vertexShader = chunk(chunk(s.vertexShader, 'common', `${VERT} varying vec3 vLoc; flat varying vec3 vSize; flat varying mat3 vRot;`), 'begin_vertex', `${VERT_AT}
+      Object.assign(s.uniforms, shared, many ? { tFin: { value: table } } : { uTile: { value: new THREE.Vector4(w, h, bond, depth) }, uMix: { value: new THREE.Vector4(mottle, grain, speck, bump) }, uVary: { value: new THREE.Vector2(vary, pattern ? 0 : 1) } });
+      s.vertexShader = chunk(chunk(s.vertexShader, 'common', `${VERT} varying vec3 vLoc; flat varying vec3 vSize; flat varying mat3 vRot; ${many ? 'attribute float aFin; flat varying float vFin;' : ''}`), 'begin_vertex', `${VERT_AT} ${many ? 'vFin = aFin;' : ''}
         vSize = vec3(0.0); vLoc = vec3(0.0); vRot = mat3(1.0);
         #ifdef USE_INSTANCING
           vSize = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vLoc = transformed * vSize;
           vRot = mat3(instanceMatrix[0].xyz / vSize.x, instanceMatrix[1].xyz / vSize.y, instanceMatrix[2].xyz / vSize.z);
         #endif`);
       let f = chunk(s.fragmentShader, 'common', `${FRAG} varying vec3 vLoc; flat varying vec3 vSize; flat varying mat3 vRot;
-        uniform sampler2D tGrain; uniform vec4 uTile, uMix; uniform vec2 uVary; uniform float uFine;
+        uniform sampler2D tGrain; uniform float uFine; ${many ? 'uniform highp sampler2D tFin; flat varying float vFin; vec4 uTile, uMix; vec2 uVary; vec4 gFin; vec3 gBase;' : 'uniform vec4 uTile, uMix; uniform vec2 uVary;'}
         vec3 gBump = vec3(0.0); float gGrout = 0.0, gWear = 0.0, gGlow = 1.0;`);
-      f = chunk(f, 'color_fragment', `
+      f = chunk(f, 'color_fragment', `${many ? `
+        { int row = int(vFin + 0.5); uTile = texelFetch(tFin, ivec2(0, row), 0); uMix = texelFetch(tFin, ivec2(1, row), 0); gFin = texelFetch(tFin, ivec2(2, row), 0); uVary = vec2(gFin.x, step(5.0, gFin.w)); gBase = diffuseColor.rgb; }` : ''}
         vec3 an = abs(normalize(vNor)); bool flatY = an.y > 0.6, sideX = !flatY && an.x > an.z;
         vec2 m = flatY ? vPos.xz : sideX ? vPos.zy : vPos.xy, uvw = m / uTile.xy, fw = max(fwidth(uvw), 1e-5);
         uvw.x += 0.5 * mod(floor(uvw.y), 2.0) * (uTile.z < 2.5 ? uTile.z : 0.0);
@@ -205,8 +215,9 @@ export function createLook(world, renderer) {
           vec2 lip = smoothstep(vec2(0.09), vec2(0.02), edge) * sign(cell) * fade * step(0.05, uTile.w) * step(uTile.xy, vec2(50.0)); nudge += lip * 0.32; // 磚縫旁的倒角
         }
         gBump = flatY ? vec3(nudge.x, 0.0, nudge.y) : sideX ? vec3(0.0, nudge.y, nudge.x) : vec3(nudge, 0.0);`);
-      f = chunk(f, 'emissivemap_fragment', 'totalEmissiveRadiance *= gGlow;');
-      f = chunk(f, 'roughnessmap_fragment', 'roughnessFactor = clamp(roughnessFactor + gWear + gGrout * 0.5, 0.05, 1.0);');
+      f = chunk(f, 'emissivemap_fragment', many ? 'totalEmissiveRadiance = gBase * (gFin.w - 10.0 * uVary.y) * gGlow;' : 'totalEmissiveRadiance *= gGlow;');
+      if (many) f = chunk(f, 'metalnessmap_fragment', 'metalnessFactor = gFin.z;');
+      f = chunk(f, 'roughnessmap_fragment', `${many ? 'roughnessFactor = gFin.y;' : ''} roughnessFactor = clamp(roughnessFactor + gWear + gGrout * 0.5, 0.05, 1.0);`);
       f = chunk(f, 'normal_fragment_maps', `
         if (uFine > 0.5) {
           vec3 add = gBump;
@@ -220,10 +231,10 @@ export function createLook(world, renderer) {
         }`);
       s.fragmentShader = relight(f);
     };
-    mat.customProgramCacheKey = () => 'surface';
+    mat.customProgramCacheKey = () => many ? 'uber' : 'surface';
     return mat;
   }
-  return { lit, leaf, turf, surface, tick: t => { shared.uTime.value = t; }, setFine: on => { shared.uFine.value = on ? 1 : 0; } };
+  return { lit, leaf, turf, surface, uber, finish, tick: t => { shared.uTime.value = t; }, setFine: on => { shared.uFine.value = on ? 1 : 0; } };
 }
 
 // ---- 後製：牆角與家具底下的暗影，再做色調壓縮 ----
@@ -233,8 +244,8 @@ export function createPost(renderer, camera) {
   const depth = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType), target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthTexture: depth });
   const shade = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
   const vertexShader = 'varying vec2 uvS; void main() { uvS = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-  const uniforms = { tDepth: { value: depth }, tColor: { value: target.texture }, tAO: { value: shade.texture }, inv: { value: camera.projectionMatrixInverse }, px: { value: new THREE.Vector2() }, proj: { value: 1 } };
-  const VIEW = 'varying vec2 uvS; uniform highp sampler2D tDepth; uniform mat4 inv; uniform vec2 px; vec3 at(vec2 p) { p = (floor(p / px) + 0.5) * px; vec4 q = inv * vec4(vec3(p, texture2D(tDepth, p).r) * 2.0 - 1.0, 1.0); return q.xyz / q.w; }';
+  const soft = shade.clone(), uniforms = { tSoft: { value: soft.texture }, lens: { value: new THREE.Vector2() }, tDepth: { value: depth }, tColor: { value: target.texture }, tAO: { value: shade.texture }, inv: { value: camera.projectionMatrixInverse }, px: { value: new THREE.Vector2() }, proj: { value: 1 } };
+  const VIEW = 'varying vec2 uvS; uniform highp sampler2D tDepth; uniform mat4 inv; uniform vec2 px; vec3 at(vec2 p) { p = (floor(p / px) + 0.5) * px; vec4 q = inv * vec4(vec3(p, texture2D(tDepth, p).r) * 2.0 - 1.0, 1.0); return q.xyz / q.w; }', DEEP = 'uniform vec2 lens; float deep(vec2 p) { return lens.y / (texture2D(tDepth, (floor(p / px) + 0.5) * px).r * 2.0 - 1.0 + lens.x); }'; // deep：直接由深度換算距離，不必整個矩陣乘一次
   const ao = new THREE.ShaderMaterial({ uniforms, vertexShader, depthTest: false, depthWrite: false, fragmentShader: `${VIEW} uniform float proj;
     void main() {
       vec2 o0 = uvS + px * 0.25; vec3 p = at(o0); if (-p.z > 120.0) { gl_FragColor = vec4(1.0); return; }
@@ -249,21 +260,32 @@ export function createPost(renderer, camera) {
       }
       gl_FragColor = vec4(vec3(clamp(1.0 - sum / 12.0 * 2.5, 0.0, 1.0)), 1.0);
     }` });
-  const final = new THREE.ShaderMaterial({ uniforms, vertexShader, depthTest: false, depthWrite: false, fragmentShader: `${VIEW} uniform sampler2D tColor, tAO;
+  // 暗影先在半解析度抹勻，最後放大時每個像素只要取四點
+  const smooth = new THREE.ShaderMaterial({ uniforms, vertexShader, depthTest: false, depthWrite: false, fragmentShader: `${VIEW} ${DEEP} uniform sampler2D tAO;
     void main() {
-      vec4 c = texture2D(tColor, uvS); float z = -at(uvS).z, sum = 0.0, w = 0.0; vec2 s = px * 2.0;
-      for (int i = -2; i <= 1; i++) for (int j = -2; j <= 1; j++) { vec2 q = uvS + (vec2(i, j) + 0.5) * s; float k = 1e-3 + max(0.0, 1.0 - abs(-at(q).z - z) / (0.06 + z * 0.02)); sum += texture2D(tAO, q).r * k; w += k; }
-      float a = mix(sum / w, 1.0, smoothstep(50.0, 110.0, z));
+      vec2 s = px * 2.0, o = uvS + px * 0.25; float z = deep(o), sum = 0.0, w = 0.0; if (z > 110.0) { gl_FragColor = vec4(1.0); return; }
+      for (int i = -2; i <= 1; i++) for (int j = -2; j <= 1; j++) { vec2 q = uvS + vec2(i, j) * s; float k = 1e-3 + max(0.0, 1.0 - abs(deep(q + px * 0.25) - z) / (0.06 + z * 0.02)); sum += texture2D(tAO, q).r * k; w += k; }
+      gl_FragColor = vec4(vec3(sum / w), 1.0);
+    }` });
+  const final = new THREE.ShaderMaterial({ uniforms, vertexShader, depthTest: false, depthWrite: false, fragmentShader: `${VIEW} ${DEEP} uniform sampler2D tColor, tSoft;
+    void main() {
+      vec4 c = texture2D(tColor, uvS); float z = deep(uvS), a = 1.0;
+      if (z < 110.0) {
+        vec2 s = px * 2.0, g = uvS / s - 0.5, b = floor(g), f = fract(g); float sum = 0.0, w = 0.0;
+        for (int i = 0; i < 4; i++) { vec2 o = vec2(i & 1, i >> 1), q = (b + o + 0.5) * s, m = mix(1.0 - f, f, o); float k = (m.x * m.y + 0.02) * (1e-3 + max(0.0, 1.0 - abs(deep(q + px * 0.25) - z) / (0.06 + z * 0.02))); sum += texture2D(tSoft, q).r * k; w += k; }
+        a = mix(sum / w, 1.0, smoothstep(50.0, 110.0, z));
+      }
       gl_FragColor = vec4(c.rgb * mix(vec3(a), vec3(1.0), 0.08 * (1.0 - a)), 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });
   const pass = (mat, out) => { quad.material = mat; renderer.setRenderTarget(out); renderer.render(stage, cam); };
   return {
-    size(w, h) { target.setSize(w, h); shade.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); uniforms.px.value.set(1 / w, 1 / h); },
+    size(w, h) { target.samples = w * h > 2.2e6 ? 2 : 4; target.setSize(w, h); // 解析度夠高時，邊緣平滑少取樣一點看不出差別
+      for (const t of [shade, soft]) t.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); uniforms.px.value.set(1 / w, 1 / h); },
     draw(scene) {
       renderer.setRenderTarget(target); renderer.render(scene, camera);
-      uniforms.proj.value = camera.projectionMatrix.elements[5]; pass(ao, shade); pass(final, null);
+      uniforms.proj.value = camera.projectionMatrix.elements[5]; { const e = camera.projectionMatrix.elements; uniforms.lens.value.set(e[10], e[14]); } pass(ao, shade); pass(smooth, soft); pass(final, null);
     },
   };
 }

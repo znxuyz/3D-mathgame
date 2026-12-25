@@ -10,8 +10,8 @@ export function buildLibrary(kit) {
 
   // ---- 南端外殼：兩側牆、弧牆內側、樓板與屋頂 ----
   box('slab', W0, W1, y - 0.3, y, 37, 40.2); polys.push({ color: 'slab', points: arcPoints(CX, CZ, R, -Q, Q), y0: y - 0.3, y1: y }); box('slab', W0, W1, y + 3.3, y + 3.6, 37, 40.2);
-  for (const [a, b] of [[W0 - 2.9, W0], [W1, W1 + 3]]) box('whiteTile', a, b, y - 0.3, y + 4.5, 37, 40.2); box('whiteTile', W0, W1, y + 3.6, y + 4.5, 40, 40.2);
-  const S0 = CX - R * Math.sin(Q), S1 = CX + R * Math.sin(Q); for (const [a, b] of [[W0, S0], [S1, W1]]) { box('whiteTile', a, b, y - 0.3, y + 3.6, 40, 40.2); flat('white', a, b, y, y + CEIL, 39.986, 40); }
+  for (const [a, b] of [[W0 - 2.9, W0], [W1, W1 + 3]]) box('whiteTile', a, b, y - 0.3, y + 4.5, 37, 40.2);
+  const S0 = CX - R * Math.sin(Q), S1 = CX + R * Math.sin(Q); for (const [a, b] of [[W0, S0], [S1, W1]]) { box('whiteTile', a, b, y - 0.3, y + 4.5, 40, 40.2); flat('white', a, b, y, y + CEIL, 39.986, 40); }
   for (const x of [S0, S1]) box('whiteTile', x - 0.12, x + 0.12, y - 0.3, y + 3.6, 40.01, 40.36);
   for (const x of [W0, W1 - 0.014]) flat('white', x, x + 0.014, y, y + CEIL, 37, 40);
   for (let x = S0; x < S1; x += 0.4) { const z = Math.min(arcZ(x, R - 0.42), arcZ(x + 0.4, R - 0.42)); block(x, x + 0.4, z, 42.6, y, 3.2); }

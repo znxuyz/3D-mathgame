@@ -69,7 +69,7 @@ export function buildCourtyard({ FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, b
       beam('pinkTile', [c, y1 + 0.4, d], [w * (R - 0.2), 0.1, 0.48], [0, q, 0]); if (i % 4 === 1) beam('pinkTile', [c, y1 + 0.17, d], [0.14, 0.35, 0.46], [0, q, 0]); block(c - 0.18, c + 0.18, d - 0.18, d + 0.18, y1, y1 + 0.45);
       if (i % 3 === 1) { rod('brickRed', [a, y1 + 0.96, b], [a, y1 + 1.08, b], 0.05, 0.08); lumps.push({ color: 'garden', at: [a, y1 + 1.17, b], size: [0.13, 0.12, 0.13], rot: i }); }
     }
-    for (const q of [12.75, 17]) box('whiteTile', -15.5, -15.1, y1, y1 + H, q, q + 0.35);
+    box('whiteTile', -15.5, -15.1, y1, y1 + H, 12.55, 12.9);
   }
 
   // ---- 西側連廊（兩層）與月洞圓環 ----

@@ -25,7 +25,7 @@ export function buildOutdoor(kit) {
   // ---- 中棟南側：三層弧牆、一樓與三樓的玻璃磚、連接圓柱的橫帶 ----
   {
     const CX = 0.4, CZ = 25.2, R = 17, Q = 0.475, base = { x: CX, z: CZ };
-    for (const [a, b] of [[0, y2 - 0.3], [y3 - 0.35, y4 + 0.95]]) { arcs.push({ color: 'whiteTile', ...base, r: R + 0.02, from: -Q, to: Q, y0: a, y1: b }); polys.push({ color: 'slab', points: arcPoints(CX, CZ, R, -Q, Q), y0: b - 0.02, y1: b }); }
+    for (const [a, b] of [[0, y2 - 0.3], [y3 - 0.35, y4 + 0.95]]) { arcs.push({ color: 'whiteTile', ...base, r: R + 0.02, from: -Q, to: Q, y0: a, y1: b }); const lid = a ? y4 + 0.02 : b; polys.push({ color: a ? 'roofDark' : 'slab', points: arcPoints(CX, CZ, R, -Q, Q), y0: lid - 0.02, y1: lid }); if (a) arcs.push({ color: 'whiteTile', ...base, r: R - 0.18, from: -Q, to: Q, y0: y4, y1: b }); }
     arcs.push({ color: 'sill', ...base, r: R + 0.06, from: -Q, to: Q, y0: y4 + 0.9, y1: y4 + 1.02 }, { color: 'sill', ...base, r: R + 0.06, from: -Q, to: Q, y0: y2 + 0.8, y1: y2 + 0.9 });
     for (const [q0, q1] of [[-0.44, -0.27], [0.27, 0.44]]) for (const [a, b] of [[0.75, 3.75], [y3 + 0.5, y3 + 3]]) { arcs.push({ color: 'glassBlock', ...base, r: R + 0.035, from: q0, to: q1, y0: a, y1: b }); arcs.push({ color: 'tile', ...base, r: R + 0.05, from: q0, to: q1, y0: a - 0.08, y1: a }); }
     for (const [a, b] of [[-10.2, -7.4], [8.2, 11]]) { // 凹進去的那一段：二樓橫帶、冷氣、黑色鐵門

@@ -305,18 +305,18 @@ test('每扇門關上時都蓋住整個門口', () => {
 });
 
 test('電梯：叫車、走進去、選樓層、到了走出來；門關著進不去，站在門口不會關', () => {
-  const w = buildWorld(), ph = createPhysics(w.boxes), lift = w.lift, p = createPlayer(15.4, 31.5, level(1) + 0.05);
+  const w = buildWorld(), ph = createPhysics(w.boxes, w.pits), lift = w.lift, p = createPlayer(15.4, 31.5, level(1) + 0.05);
   const run = (s, x, z) => { for (let i = 0; i < s * 60; i++) { const d = x === undefined ? 0 : Math.hypot(x - p.x, z - p.z); ph.step(p, d > 0.1 ? (x - p.x) / d * 2 : 0, d > 0.1 ? (z - p.z) / d * 2 : 0, false, 1 / 60); tick(lift, p, 1 / 60); } };
   run(2, 15.4, 33.8); assert.ok(p.z < 32.6); assert.equal(cabin(lift, p), null); // 門關著
-  for (const [L, back] of [[2, 1], [1, 0], [0, 2]]) { // 1→3→2→1
+  for (const L of [3, 2, 0, 1]) { // 1→3→2→地下一樓→1
     ride(lift, lift.floor); run(1.5); run(2, 15.2, 33.8); assert.equal(cabin(lift, p), lift.floor);
     run(8); assert.equal(lift.phase, 'open'); // 沒選樓層就開著等
-    ride(lift, L); run(7); assert.equal(lift.floor, L); near(p.y, level(L + 1), 0.05); assert.equal(lift.phase, 'open');
-    run(3, 15.2, 31.5); assert.ok(p.z < 32.4); near(p.y, level(L + 1), 0.02);
+    ride(lift, L); run(7); assert.equal(lift.floor, L); near(p.y, level(L), 0.05); assert.equal(lift.phase, 'open');
+    run(3, 15.2, 31.5); assert.ok(p.z < 32.4); near(p.y, level(L), 0.02);
     run(8); assert.equal(lift.phase, 'shut'); assert.ok(!lift.doors[L].open);
   }
-  ride(lift, 2); run(10); assert.equal(lift.floor, 2); near(p.y, level(1), 0.02); // 空車離開，不會把外面的人帶走
-  ride(lift, 0); run(10, 15.3, 32.8); ride(lift, 0); run(3, 15.3, 32.8); ride(lift, 1); run(4); assert.ok(lift.doors[0].open); // 站在門口關不起來
+  ride(lift, 3); run(10); assert.equal(lift.floor, 3); near(p.y, level(1), 0.02); // 空車離開，不會把外面的人帶走
+  ride(lift, 1); run(10, 15.3, 32.8); ride(lift, 1); run(3, 15.3, 32.8); ride(lift, 2); run(4); assert.ok(lift.doors[1].open); // 站在門口關不起來
 });
 
 test('四個處室都沒有沙發', () => {
@@ -342,4 +342,24 @@ test('輔導室旁的樓梯也可以上下地下室', () => {
   const p = walk(createPlayer(-14, 28, level(1) + 0.05), [[-14.9, 32], [-15.3, 33.5], [-15.5, 35.5], [-13.5, 35.5], [-13.5, 31.4], [-13.5, 28], [0.5, 27]]);
   near(p.y, level(0)); assert.equal(placeAt(p.x, p.y, p.z, world.rooms), '中棟大樓 地下室');
   near(walk(p, [[-13.5, 28], [-13.5, 35.5], [-15.5, 35.5], [-15.3, 33.5], [-14.9, 32], [-14, 30.4], [-18, 30.4]]).y, level(1));
+});
+
+test('圓弧牆往外凸的地方，開口那條線上沒有另一道平的矮牆', () => {
+  for (const a of world.arcs) {
+    if (a.r < 0.9 || a.y1 - a.y0 < 0.8 || a.to - a.from > 6) continue;
+    const P = q => [a.x + a.r * Math.sin(q), a.z + a.r * Math.cos(q)], p = P(a.from), q = P(a.to), m = P((a.from + a.to) / 2), c = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], L = Math.hypot(m[0] - c[0], m[1] - c[1]), n = [(m[0] - c[0]) / L, (m[1] - c[1]) / L], hit = new Map();
+    for (let i = 3; i < 18; i++) for (let d = -0.4; d < L * 0.7; d += 0.1) {
+      const x = p[0] + (q[0] - p[0]) * i / 20 + n[0] * d, z = p[1] + (q[1] - p[1]) * i / 20 + n[1] * d;
+      for (const b of world.boxes) if (b.color && b.solid && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && Math.abs(b.y1 - a.y1) < 0.3 && b.y1 - b.y0 > 0.7 && Math.min(b.x1 - b.x0, b.z1 - b.z0) < 0.4) hit.set(b, (hit.get(b) ?? new Set()).add(i));
+    }
+    for (const [b, on] of hit) assert.ok(on.size < 5, `弧牆 (${a.x}, ${a.z}, y ${a.y1}) 前面還有平牆 ${JSON.stringify(b)}`);
+  }
+});
+
+test('二、三樓的圓弧陽台走得進去，而且走不出弧牆、不會掉下去', () => {
+  const ph = createPhysics(world.boxes, world.pits);
+  for (const [x, z, dx, dz, y] of [[-14, 15, -1, 0, 4.5], [-14, 15, -1, 0, 8.1], [14.8, 15, 1, 0, 4.5], [14.8, 15, 1, 0, 8.1], [0, 5, 0, -1, 4.5]]) {
+    const p = createPlayer(x, z, y + 0.05); for (let i = 0; i < 240; i++) ph.step(p, dx * 4, dz * 4, false, 1 / 60);
+    const went = Math.abs(p.x - x) + Math.abs(p.z - z); near(p.y, y, 0.05); assert.ok(went > 2.4 && went < 3.6, `${x},${z},${y} 走了 ${went}`);
+  }
 });

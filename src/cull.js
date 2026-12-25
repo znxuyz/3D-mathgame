@@ -12,12 +12,18 @@ export const gap = ([x0, x1, y0, y1, z0, z1], p) => Math.hypot(Math.max(x0 - p.x
 
 // 一格的判斷。seen：這一格拿到的答案（true 露出來、false 被擋住、null 還沒有答案）；inView：外框在畫面範圍內
 export function decide(z, { seen, inView, dist, tick }) {
-  if (!inView || dist < NEAR) { z.show = true; z.miss = 0; z.age = 0; z.want = false; return z; }
+  if (!inView || dist < (z.safe ?? NEAR)) { z.show = true; z.miss = 0; z.age = 0; z.want = false; return z; }
   z.age++;
   if (seen === true) { z.show = true; z.miss = 0; }
   else if (seen === false && ++z.miss >= MISSES) z.show = false;
   z.want = !z.pending && (!z.show || z.miss > 0 || z.age <= MISSES || tick % EVERY === 0); // 看得到的組隔幾格才問一次
   return z;
+}
+
+// 遠處換成簡單的版本；在界線附近留 4 公尺緩衝，來回走動時才不會一直切換
+export function detail(lod, dist, force = false) {
+  const on = force ? false : lod.on ? dist > lod.at - 4 : dist > lod.at; if (on === !!lod.on) return on;
+  lod.on = on; for (const m of lod.near) m.visible = !on; for (const m of lod.far) m.visible = on; return on;
 }
 
 export function createCuller(THREE, renderer, scene, camera) {
@@ -27,14 +33,16 @@ export function createCuller(THREE, renderer, scene, camera) {
   const drop = z => { if (z.pending) { gl.deleteQuery(z.pending); z.pending = null; } };
   return {
     zones,
-    add(meshes, pad = 0.1, indoor = false) { // 外框取這一組所有東西的實際範圍，再放大一點：轉角快要看到時就先打開
-      const b = new THREE.Box3(), group = new THREE.Group(); for (const m of meshes) { m.computeBoundingBox(); b.union(m.boundingBox); group.add(m); }
+    // far：離鏡頭多遠就不畫；safe：這個距離內一律畫（牆面晚一格出現很明顯，所以外殼留得遠一點）；lod：{ near, far, at } 兩組細節，超過 at 公尺換成 far
+    add(meshes, pad = 0.1, indoor = false, { far = Infinity, lod = null, safe = NEAR } = {}) { // 外框取這一組所有東西的實際範圍，再放大一點：轉角快要看到時就先打開
+      const b = new THREE.Box3(), group = new THREE.Group(); for (const m of meshes) { const has = m.isInstancedMesh ? m : m.geometry; has.computeBoundingBox(); b.union(has.boundingBox); group.add(m); }
       const z = zone([b.min.x - pad, b.max.x + pad, b.min.y, b.max.y, b.min.z - pad, b.max.z + pad]), [x0, x1, y0, y1, z0, z1] = z.box, probe = new THREE.Mesh(unit, mat);
       probe.scale.set(x1 - x0, y1 - y0, z1 - z0); probe.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); probe.renderOrder = -1; // 透明物件裡最先畫：不透明的都畫完了
       probe.visible = false; let open = false;
       probe.onBeforeRender = () => { if (!z.want) return; z.want = false; open = true; z.pending = gl.createQuery(); gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, z.pending); };
       probe.onAfterRender = () => { if (open) { gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); open = false; } };
-      Object.assign(z, { group, probe, indoor }); zones.push(z); scene.add(group, probe);
+      if (lod) for (const m of lod.far) { m.visible = false; group.add(m); }
+      Object.assign(z, { group, probe, indoor, far, lod, safe }); zones.push(z); scene.add(group, probe);
     },
     reset() { for (const z of zones) { drop(z); Object.assign(z, { show: true, miss: 0, age: 0, want: false }); z.group.visible = true; } }, // 瞬間移動、切換俯瞰
     update(bird) { // 俯瞰時離校舍一百多公尺，室內陳設不畫
@@ -43,12 +51,13 @@ export function createCuller(THREE, renderer, scene, camera) {
         let seen = null;
         if (z.pending && gl.getQueryParameter(z.pending, gl.QUERY_RESULT_AVAILABLE)) { seen = !!gl.getQueryParameter(z.pending, gl.QUERY_RESULT); drop(z); }
         const [x0, x1, y0, y1, z0, z1] = z.box; aabb.min.set(x0, y0, z0); aabb.max.set(x1, y1, z1);
-        decide(z, { seen, inView: frustum.intersectsBox(aabb), dist: gap(z.box, camera.position), tick: tick + i });
+        const dist = gap(z.box, camera.position); if (z.lod) detail(z.lod, dist);
+        decide(z, { seen, inView: frustum.intersectsBox(aabb), dist, tick: tick + i });
         if (!z.want && z.age === 0) drop(z);
-        if (bird && z.indoor) z.want = z.show = false;
+        if ((bird && z.indoor) || dist > z.far) z.want = z.show = false;
         z.group.visible = z.show; z.probe.visible = z.want;
       });
     },
-    all(run) { for (const z of zones) z.group.visible = true; run(); for (const z of zones) z.group.visible = z.show; }, // 重算陰影的那一格要全部都在
+    all(run) { for (const z of zones) { z.group.visible = true; if (z.lod) detail(z.lod, 0, true); } run(); for (const z of zones) z.group.visible = z.show; }, // 重算陰影的那一格要全部都在
   };
 }
