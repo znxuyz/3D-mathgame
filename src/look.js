@@ -68,7 +68,7 @@ export function skyVolume(world) {
 export function createLook(world, renderer) {
   const vol = new THREE.Data3DTexture(skyVolume(world), SKY.nx, SKY.nz, SKY.ny);
   vol.format = THREE.RedFormat; vol.minFilter = vol.magFilter = THREE.LinearFilter; vol.unpackAlignment = 1; vol.needsUpdate = true;
-  const shared = { tGrain: { value: grainTexture() }, tSky: { value: vol }, uFine: { value: 1 } };
+  const shared = { tGrain: { value: grainTexture() }, tSky: { value: vol }, uFine: { value: 1 }, uTime: { value: 0 } };
   const size = new THREE.Vector3(SKY.nx * SKY.cell, SKY.nz * SKY.cell, SKY.ny * SKY.up), v3 = (a, b, c) => `vec3(${[a, b, c].map(n => n.toFixed(4)).join()})`;
 
   const VERT = `varying vec3 vPos; varying vec3 vNor;`, VERT_AT = `
@@ -98,6 +98,41 @@ export function createLook(world, renderer) {
       s.fragmentShader = relight(chunk(s.fragmentShader, 'common', FRAG));
     };
     mat.customProgramCacheKey = () => 'lit';
+    return mat;
+  }
+  // 樹葉：受光看樹冠的圓弧、逆光時透光、隨風輕晃
+  function leaf(map) {
+    const mat = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.42, alphaToCoverage: true });
+    mat.onBeforeCompile = s => {
+      Object.assign(s.uniforms, { tSky: shared.tSky, uTime: shared.uTime });
+      s.vertexShader = chunk(chunk(chunk(s.vertexShader, 'common', `${VERT} attribute vec3 aOut; uniform float uTime;`), 'begin_vertex', `
+        { vec3 o = instanceMatrix[3].xyz; float t = uTime * 1.5 + o.x * 0.55 + o.z * 0.4; transformed.y += (sin(t) * 0.05 + sin(t * 2.3 + o.y * 2.0) * 0.022) * position.x; }
+        ${VERT_AT} vNor = aOut;`), 'defaultnormal_vertex', 'transformedNormal = normalize(normalMatrix * aOut);');
+      let f = chunk(s.fragmentShader, 'common', FRAG);
+      f = chunk(f, 'map_fragment', `{ vec2 t = vMapUv * 512.0; float m = 0.5 * log2(max(dot(dFdx(t), dFdx(t)), dot(dFdy(t), dFdy(t))) + 1e-6); diffuseColor.a *= 1.0 + 0.22 * clamp(m, 0.0, 6.0); }`); // 遠看縮小後葉子不會變稀疏
+      f = chunk(f, 'normal_fragment_begin', 'normal = normalize(normalize(vNormal) + 0.35 * directionalLights[0].direction);');
+      f = relight(f); f = chunk(f, 'lights_fragment_end', `
+        reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3(1.15, 1.1, 0.45) * pow(max(-dot(geometryViewDir, directionalLights[0].direction), 0.0), 2.0) * 0.28;`);
+      s.fragmentShader = f;
+    };
+    mat.customProgramCacheKey = () => 'leaf';
+    return mat;
+  }
+  // 立體草：每叢固定在一個會跟著玩家循環鋪開的格子裡，位置、長短、顏色都在顯示卡上算
+  function turf(map, { x0, z0, cell, nx, nz }, L, eye, tints) {
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    mat.onBeforeCompile = s => {
+      Object.assign(s.uniforms, { tSky: shared.tSky, uTime: shared.uTime, tTurf: { value: map }, uEye: { value: eye }, uTint: { value: tints } });
+      s.vertexShader = chunk(chunk(s.vertexShader, 'common', `${VERT} attribute vec3 aAt; uniform float uTime; uniform sampler2D tTurf; uniform vec2 uEye; uniform vec3 uTint[3];`), 'begin_vertex', `
+        { float L = ${L.toFixed(1)}; vec2 o = aAt.xy + L * floor((uEye - aAt.xy) / L + 0.5), uv = (o - vec2(${x0.toFixed(2)}, ${z0.toFixed(2)})) / vec2(${(nx * cell).toFixed(2)}, ${(nz * cell).toFixed(2)});
+          int k = int(texture2D(tTurf, uv).r * 255.0 + 0.5); float far = distance(o, uEye), tall = (k == 0 ? 0.0 : 0.045 + 0.05 * aAt.z) * (1.0 - smoothstep(L * 0.28, L * 0.49, far));
+          float a = aAt.z * 40.0; vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * position.xz; q += position.y * vec2(sin(uTime * 1.6 + o.x * 0.8 + o.y * 0.5), cos(uTime * 1.3 + o.y)) * 0.012;
+          transformed = tall > 0.004 ? vec3(o.x + q.x, 0.015 + position.y * tall, o.y + q.y) : vec3(0.0, -50.0, 0.0);
+          vColor.rgb *= uTint[max(k - 1, 0)] * (0.82 + 0.36 * fract(aAt.z * 17.0)); }
+        ${VERT_AT}`);
+      s.fragmentShader = chunk(relight(chunk(s.fragmentShader, 'common', FRAG)), 'normal_fragment_begin', 'normal = normalize(vNormal);');
+    };
+    mat.customProgramCacheKey = () => 'turf';
     return mat;
   }
   // 完整表面：磁磚縫、木紋、斑駁、圓角。所有顏色共用同一支著色器，差別只在參數，載入時不必重複編譯
@@ -165,7 +200,7 @@ export function createLook(world, renderer) {
     mat.customProgramCacheKey = () => 'surface';
     return mat;
   }
-  return { lit, surface, setFine: on => { shared.uFine.value = on ? 1 : 0; } };
+  return { lit, leaf, turf, surface, tick: t => { shared.uTime.value = t; }, setFine: on => { shared.uFine.value = on ? 1 : 0; } };
 }
 
 // ---- 後製：牆角與家具底下的暗影，再做色調壓縮 ----

@@ -5,6 +5,7 @@ import { buildWorld, COLORS, PLACES, placeAt } from './world.js';
 import { separate, seatSigns } from './skin.js';
 import { SPECIES, SHAPES, grow, plantView } from './plants.js';
 import { createLook, createPost, finishOf } from './look.js';
+import { TURFS, createFoliage, createGrass } from './foliage.js';
 import { createCuller, roomOf } from './cull.js';
 import { createPhysics, createPlayer, EYE } from './physics.js';
 
@@ -72,7 +73,7 @@ const add = (geometry, mat, cast = true) => {
 
 // 磁磚、磚塊、鐵捲門的線條直接在著色器裡依世界座標畫，不用貼圖。[寬, 高, 錯縫, 深淺, 每塊色差]
 const PATTERNS = {
-  asphalt: [0.05, 0.05, 0, 0, 0.16], garden: [0.12, 0.12, 0, 0, 0.22], lawn: [0.12, 0.12, 0, 0, 0.2], grass: [0.12, 0.12, 0, 0, 0.18], concrete: [0.04, 0.04, 0, 0, 0.08],
+  asphalt: [0.05, 0.05, 0, 0, 0.16], garden: [0.03, 0.03, 0, 0, 0.3], lawn: [0.02, 0.035, 1, 0, 0.34], grass: [0.02, 0.035, 1, 0, 0.34], concrete: [0.04, 0.04, 0, 0, 0.08],
   tile: [0.13, 0.13, 0, 0.15, 0.03], pink: [0.2, 0.06, 1, 0.14, 0.07], brick: [0.24, 0.08, 1, 0.35, 0.2],
   step: [0.3, 0.15, 1, 0.3, 0.15], plaza: [0.4, 0.2, 1, 0.3, 0.28], paving: [0.6, 0.6, 0, 0.18, 0.08],
   pinkTile: [0.115, 0.1, 0, 0.5, 0.08], whiteTile: [0.115, 0.1, 0, 0.56, 0.03], lilac: [0.115, 0.1, 0, 0.2, 0.03], floorTile: [0.11, 0.11, 0, 0.35, 0.1],
@@ -128,7 +129,7 @@ const blocks = groups => {
     return mesh;
   });
 };
-scene.add(...blocks(shell)); for (const g of furniture) if (g.size) culler.add(blocks(g));
+scene.add(...blocks(shell)); for (const g of furniture) if (g.size) culler.add(blocks(g), 0.1, true);
 // 門：同色零件合併成一次繪製，開關時只更新那扇門的位置
 const doorParts = new Map(), moving = new Set();
 {
@@ -167,15 +168,19 @@ function showLift() {
   const text = `${lift.phase === 'move' ? lift.goal > lift.from ? '▲' : '▼' : ''}${Math.round(lift.at) + 1}`; if (text === liftShown) return; liftShown = text;
   liftDots.fillStyle = '#120d0c'; liftDots.fillRect(0, 0, 128, 64); liftDots.fillStyle = '#ff6a3c'; liftDots.font = 'bold 50px sans-serif'; liftDots.textAlign = 'center'; liftDots.textBaseline = 'middle'; liftDots.fillText(text, 64, 35); liftTexture.needsUpdate = true;
 }
-{ // 石頭、小盆栽
-  const g = new THREE.IcosahedronGeometry(1, 3), at = g.attributes.position, sets = new Map(), up = new THREE.Vector3(0, 1, 0);
-  for (let i = 0; i < at.count; i++) { const [a, b, c] = [at.getX(i), at.getY(i), at.getZ(i)], k = 0.95 + 0.07 * Math.sin(a * 5 + b * 3) + 0.05 * Math.cos(c * 7 - b * 5); at.setXYZ(i, a * k, b * k, c * k); }
-  g.computeVertexNormals();
-  for (const l of world.lumps) sets.has(l.color) ? sets.get(l.color).push(l) : sets.set(l.color, [l]);
-  for (const [color, list] of sets) {
-    const mesh = new THREE.InstancedMesh(g, surface(color), list.length); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
-    list.forEach((l, i) => mesh.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(...l.at), new THREE.Quaternion().setFromAxisAngle(up, l.rot), new THREE.Vector3(...l.size))));
-  }
+{ // 石頭、小盆栽：大顆的才用細緻的形狀；依 30 公尺方格與樓層分組，看不到就不畫
+  const shape = detail => {
+    const g = new THREE.IcosahedronGeometry(1, detail), at = g.attributes.position;
+    for (let i = 0; i < at.count; i++) { const [a, b, c] = [at.getX(i), at.getY(i), at.getZ(i)], k = 0.95 + 0.07 * Math.sin(a * 5 + b * 3) + 0.05 * Math.cos(c * 7 - b * 5); at.setXYZ(i, a * k, b * k, c * k); }
+    const n = new THREE.Vector3(); g.computeVertexNormals(); for (let i = 0, m = g.attributes.normal; i < at.count; i++) { n.fromBufferAttribute(at, i).normalize().lerp(new THREE.Vector3().fromBufferAttribute(m, i), 0.35).normalize(); m.setXYZ(i, n.x, n.y, n.z); } // 面數少也看起來圓
+    return g;
+  };
+  const fineShape = shape(3), coarse = shape(1), cells = new Map(), up = new THREE.Vector3(0, 1, 0);
+  for (const l of world.lumps) { const key = [Math.floor(l.at[0] / 30), Math.floor(l.at[2] / 30), Math.floor(l.at[1] / 3.6)].join(), sets = cells.get(key) ?? cells.set(key, new Map()).get(key), big = Math.max(...l.size) > 0.45, k = l.color + big; (sets.get(k) ?? sets.set(k, { big, color: l.color, list: [] }).get(k)).list.push(l); }
+  for (const sets of cells.values()) culler.add([...sets.values()].map(({ big, color, list }) => {
+    const mesh = new THREE.InstancedMesh(big ? fineShape : coarse, surface(color), list.length); mesh.castShadow = mesh.receiveShadow = true;
+    list.forEach((l, i) => mesh.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(...l.at), new THREE.Quaternion().setFromAxisAngle(up, l.rot), new THREE.Vector3(...l.size)))); return mesh;
+  }));
 }
 { // 三角旗：白旗印校名與太陽；圓環：輪胎、籃框。同色合併繪製
   const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-0.19, 0, 0, 0, -0.52, 0, 0.19, 0, 0], 3)); tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 0.5, 0, 1, 1], 2)); tri.computeVertexNormals();
@@ -233,7 +238,7 @@ for (const { color, x, z, width, depth, y0, y1, rx, ry } of world.arches) {
 {
   const plants = world.trees.map(grow), cells = new Map(), color = new THREE.Color(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), basis = new THREE.Matrix4();
   plants.forEach((p, i) => { const [x, z, , y = 0] = world.trees[i]; p.cell = [Math.floor(x / 30), Math.floor(z / 30), y > 0.5 ? Math.round(y / 3.6) + 1 : 0].join(); if (!cells.has(p.cell)) cells.set(p.cell, { plants: [], meshes: [] }); cells.get(p.cell).plants.push(p); }); // 30 公尺一區，走廊上的盆栽另外按樓層分
-  const instanced = (geometry, mat, list, cast, cell) => {
+  const foliage = createFoliage(look3d), instanced = (geometry, mat, list, cast, cell) => {
     if (!list.length) return;
     const mesh = new THREE.InstancedMesh(geometry, mat, list.length);
     list.forEach(([m, hex, shade], i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, color.setHex(hex).multiplyScalar(shade)); });
@@ -241,28 +246,31 @@ for (const { color, x, z, width, depth, y0, y1, rx, ry } of world.arches) {
   };
   const lump = new THREE.IcosahedronGeometry(1, 1); // 稍微凹凸，不要像顆球
   { const at = lump.attributes.position; for (let i = 0; i < at.count; i++) { const [a, b, c] = [at.getX(i), at.getY(i), at.getZ(i)], k = 0.93 + 0.09 * Math.sin(a * 7 + b * 5) * Math.cos(c * 6 - b * 3); at.setXYZ(i, a * k, b * k, c * k); } lump.computeVertexNormals(); }
-  const lumpMat = material(0xffffff, { flatShading: true }), limb = new THREE.CylinderGeometry(0.7, 1, 1, 7), limbMat = material(0xffffff);
+  const lumpMat = foliage.inner, limb = new THREE.CylinderGeometry(0.7, 1, 1, 9), limbMat = look3d.surface('trunk', 0xffffff);
   for (const cell of cells.values()) {
-    instanced(lump, lumpMat, cell.plants.flatMap(({ cores, coreColor }) => cores.map(({ p, r }, i) =>
-      [new THREE.Matrix4().compose(new THREE.Vector3(...p), q.setFromAxisAngle(up, i * 2 + p[0]), new THREE.Vector3(...r).multiplyScalar(0.94)), coreColor, 0.55 + (i % 3) * 0.05])), true, cell);
+    instanced(lump, lumpMat, cell.plants.flatMap(({ cores, coreColor, fill }) => cores.map(({ p, r }, i) =>
+      [new THREE.Matrix4().compose(new THREE.Vector3(...p), q.setFromAxisAngle(up, i * 2 + p[0]), new THREE.Vector3(...r).multiplyScalar(fill)), coreColor, 0.6 + (i % 3) * 0.06])), true, cell);
     instanced(limb, limbMat, cell.plants.flatMap(({ limbs }) => limbs.map(({ a, b, r, color: hex }) => {
       const from = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(from), L = d.length();
       return [new THREE.Matrix4().compose(from.addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(up, d.divideScalar(L)), new THREE.Vector3(r, L, r)), hex, 1];
     })), true, cell);
   }
   const groups = {}, X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
-  for (const { bits, cell } of plants) for (const { shape, p, dir, up: u, size, color: hex, shade } of bits) {
+  for (const { bits, cell } of plants) for (const { shape, p, dir, up: u, size, color: hex, shade, out } of bits) {
     X.set(...dir).normalize(); Z.crossVectors(X, Y.set(...u)).normalize(); Y.crossVectors(Z, X);
-    (groups[`${shape}|${cell}`] ??= []).push([new THREE.Matrix4().multiplyMatrices(basis.makeTranslation(...p), new THREE.Matrix4().makeBasis(X, Y, Z)).scale(new THREE.Vector3(size, size, size)), hex, shade]);
+    (groups[`${shape}|${cell}|${out ? 'card' : ''}`] ??= []).push([new THREE.Matrix4().multiplyMatrices(basis.makeTranslation(...p), new THREE.Matrix4().makeBasis(X, Y, Z)).scale(new THREE.Vector3(size, size, size)), hex, out ? shade * 1.25 : shade, out]);
   }
   const mat = material(0xffffff, { side: THREE.DoubleSide });
   const shapes = Object.fromEntries(Object.entries(SHAPES).map(([k, list]) => {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(list.flat(), 3)); g.computeVertexNormals();
+    if (k === 'ball') g.setAttribute('normal', g.attributes.position); // 果實是圓的
     return [k, g];
   }));
-  for (const [key, list] of Object.entries(groups)) { const [shape, cell] = key.split('|'); instanced(shapes[shape], mat, list, false, cells.get(cell)); }
+  for (const [key, list] of Object.entries(groups)) { const [shape, cell, leafy] = key.split('|'); if (leafy) instanced(...foliage(shape, list.flatMap(v => v[3])), list, true, cells.get(cell)); else instanced(shapes[shape], mat, list, false, cells.get(cell)); }
   for (const { meshes } of cells.values()) culler.add(meshes, 1);
 }
+
+const grass = createGrass(look3d, world, TURFS.map(k => new THREE.Color(COLORS[k]))); scene.add(grass.mesh);
 
 const oval = (Path, { cx, cz, half }, r) => new Path()
   .absarc(cx + half, -cz, r, -Math.PI / 2, Math.PI / 2).absarc(cx - half, -cz, r, Math.PI / 2, Math.PI * 1.5);
@@ -775,9 +783,10 @@ function frame(now) {
   }
   $('place').textContent = over ? '和仁國小校園' : placeAt(player.x, player.y, player.z, world.rooms) + plantNear();
   for (const { mesh, reach, nx, nz } of labels) { const dx = camera.position.x - mesh.position.x, dz = camera.position.z - mesh.position.z; mesh.visible = dx * nx + dz * nz > 0 && Math.hypot(dx, dz) < (over ? 1e4 : reach); }
-  sky.position.copy(camera.position);
+  grass.follow(player.x, player.y, player.z, !over, fine);
+  sky.position.copy(camera.position); look3d.tick(now / 1000 % 1000);
   drawMap(); swingDoors(dt); lookForDoor(now);
-  if (culling) culler.update();
+  if (culling) culler.update(over);
   draw(); watchSpeed(now);
   requestAnimationFrame(frame);
 }

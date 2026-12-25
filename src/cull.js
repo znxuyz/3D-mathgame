@@ -27,17 +27,17 @@ export function createCuller(THREE, renderer, scene, camera) {
   const drop = z => { if (z.pending) { gl.deleteQuery(z.pending); z.pending = null; } };
   return {
     zones,
-    add(meshes, pad = 0.1) { // 外框取這一組所有東西的實際範圍，再放大一點：轉角快要看到時就先打開
+    add(meshes, pad = 0.1, indoor = false) { // 外框取這一組所有東西的實際範圍，再放大一點：轉角快要看到時就先打開
       const b = new THREE.Box3(), group = new THREE.Group(); for (const m of meshes) { m.computeBoundingBox(); b.union(m.boundingBox); group.add(m); }
       const z = zone([b.min.x - pad, b.max.x + pad, b.min.y, b.max.y, b.min.z - pad, b.max.z + pad]), [x0, x1, y0, y1, z0, z1] = z.box, probe = new THREE.Mesh(unit, mat);
       probe.scale.set(x1 - x0, y1 - y0, z1 - z0); probe.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); probe.renderOrder = -1; // 透明物件裡最先畫：不透明的都畫完了
       probe.visible = false; let open = false;
       probe.onBeforeRender = () => { if (!z.want) return; z.want = false; open = true; z.pending = gl.createQuery(); gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, z.pending); };
       probe.onAfterRender = () => { if (open) { gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE); open = false; } };
-      Object.assign(z, { group, probe }); zones.push(z); scene.add(group, probe);
+      Object.assign(z, { group, probe, indoor }); zones.push(z); scene.add(group, probe);
     },
     reset() { for (const z of zones) { drop(z); Object.assign(z, { show: true, miss: 0, age: 0, want: false }); z.group.visible = true; } }, // 瞬間移動、切換俯瞰
-    update() {
+    update(bird) { // 俯瞰時離校舍一百多公尺，室內陳設不畫
       camera.updateMatrixWorld(); frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); tick++;
       zones.forEach((z, i) => {
         let seen = null;
@@ -45,6 +45,7 @@ export function createCuller(THREE, renderer, scene, camera) {
         const [x0, x1, y0, y1, z0, z1] = z.box; aabb.min.set(x0, y0, z0); aabb.max.set(x1, y1, z1);
         decide(z, { seen, inView: frustum.intersectsBox(aabb), dist: gap(z.box, camera.position), tick: tick + i });
         if (!z.want && z.age === 0) drop(z);
+        if (bird && z.indoor) z.want = z.show = false;
         z.group.visible = z.show; z.probe.visible = z.want;
       });
     },

@@ -1,6 +1,8 @@
 // 校園植物：依「校園植物尋寶圖」的 38 種植物建模與配置。
 // 花、葉、果實的形狀與顏色參考學習單；花果不分季節一起顯示，方便辨認。
 
+import { CARD } from './foliage.js';
+
 // form 樹形；h 樹高、w 樹冠半徑（公尺）；leaf [形狀, 大小, 顏色]；bloom 花、fruit 果 [形狀, 大小, 顏色, 數量]；bark 樹皮
 const S = (name, form, h, w, leaf, bloom, fruit, bark = 0x7a6552) => ({ name, form, h, w, leaf, bloom, fruit, bark });
 export const SPECIES = {
@@ -81,7 +83,7 @@ export function grow([x, z, s, y = 0, kind = 0], index) {
   const add = (p, q) => p.map((v, i) => v + q[i]);
   const limb = (a, b, r) => limbs.push({ a: add([x, y, z], a), b: add([x, y, z], b), r, color: sp.bark });
   const core = (p, rx, ry) => cores.push({ p: add([x, y, z], p), r: [rx, ry, rx] });
-  const bit = (shape, p, dir, up, k, color) => bits.push({ shape, p: add([x, y, z], p), dir, up, size: k * (0.8 + rnd() * 0.4), color, shade: 0.82 + rnd() * 0.36 });
+  const bit = (shape, p, dir, up, k, color) => bits[bits.push({ shape, p: add([x, y, z], p), dir, up, size: k * (shape === 'ball' ? 0.72 : 1) * (0.8 + rnd() * 0.4), color, shade: 0.82 + rnd() * 0.36 }) - 1];
   const [shape, ls, lc, lc2] = sp.leaf ?? [], tint = () => lc2 && rnd() < 0.16 ? lc2 : lc;
   const ls1 = ls * (kind ? 1 : s);
 
@@ -93,22 +95,24 @@ export function grow([x, z, s, y = 0, kind = 0], index) {
       let p, d;
       for (let tries = 0; tries < 8; tries++) {
         let k = 0, t = rnd() * total; while ((t -= area[k]) > 0 && k < local.length - 1) k++;
-        const c = local[k], a = rnd() * 6.283, v = Math.min(1, low ? -0.75 + rnd() * 1.05 : -0.8 + rnd() * 1.8), q = Math.sqrt(1 - v * v), n = [Math.cos(a) * q, v, Math.sin(a) * q];
+        const c = local[k], a = rnd() * 6.283, v = Math.min(1, low ? -0.75 + rnd() * 1.05 : -0.97 + rnd() * 1.97), q = Math.sqrt(1 - v * v), n = [Math.cos(a) * q, v, Math.sin(a) * q];
         p = n.map((m, i) => c.p[i] + m * c.r[i]); d = n.map((m, i) => m / c.r[i]); const L = Math.hypot(...d); d = d.map(m => m / L);
         if (!local.some(o => o !== c && Math.hypot(...p.map((m, i) => (m - o.p[i]) / o.r[i])) < 0.93)) break;
       }
       return [p, d];
     };
-    const n = Math.min(s < 0.3 ? 24 : 230, Math.round(density * (shape === 'pinnate' ? 2.4 : 1) * total / (ls1 * ls1)));
-    for (let i = 0; i < n; i++) { // 葉子貼著葉團表面鋪開，稍微翹起
-      const [p, d] = spot(false), jit = () => (rnd() - 0.5) * 0.9, a = rnd() * 6.283;
+    const side = CARD[shape] * ls1, low = Math.min(...local.map(c => c.p[1] - c.r[1])), high = Math.max(...local.map(c => c.p[1] + c.r[1])), mx = local.reduce((t, c) => t + c.p[0], 0) / local.length, mz = local.reduce((t, c) => t + c.p[2], 0) / local.length;
+    const n = Math.min(s < 0.3 ? 80 : 320, Math.max(14, Math.round(density * 5.4 * total / (side * side))));
+    for (let i = 0; i < n; i++) { // 一張卡片一小枝：貼著葉團表面、深淺不一，稍微翹起
+      const [p, d] = spot(false), jit = () => (rnd() - 0.5) * 1.1, a = rnd() * 6.283, deep = rnd() * 0.3;
       const along = Math.abs(d[1]) > 0.9 ? [Math.cos(a), 0, Math.sin(a)] : [-d[2] * Math.cos(a), Math.sin(a) - 0.35, d[0] * Math.cos(a)];
-      const o = p.map((v, j) => v + d[j] * 0.1 - along[j] * (shape === 'pinnate' ? ls1 * 0.5 : 0));
-      bit(shape === 'oval' ? 'spray' : shape, o, along.map((v, j) => v + d[j] * 0.25), d.map(v => v + jit()), ls1 * (shape === 'oval' ? 1.15 : 1.1), tint());
+      const o = p.map((v, j) => v - d[j] * deep * w * 0.4 - along[j] * side * 0.4), from = [p[0] - mx, (p[1] - (low + high) / 2) * 0.8 + w * 0.25, p[2] - mz], L = Math.hypot(...from) || 1;
+      const b = bit(shape, o, along.map((v, j) => v + d[j] * 0.3), d.map(v => v + jit()), ls1, tint()), out = d.map((v, j) => v * 0.6 + from[j] / L), M = Math.hypot(...out) || 1;
+      b.out = out.map(v => v / M); b.shade *= (0.86 + 0.5 * (p[1] - low) / (high - low || 1)) * (1.12 - deep * 1.3); // 樹冠下方與深處較暗
     }
     for (const [part, low] of [[sp.bloom, false], [sp.fruit, true]]) if (part) {
       const [kindOf, k, color, count] = part, hang = kindOf === 'raceme' || kindOf === 'pod';
-      for (let i = 0; i < count; i++) { const [p, d] = spot(low || kindOf === 'raceme'), o = p.map((v, j) => v + d[j] * (0.14 + ls1 * 0.2)); bit(kindOf, o, hang ? [d[0] * 0.25, -1, d[2] * 0.25] : [d[2], 0.05, -d[0]], hang ? [d[0], 0.3, d[2]] : d, k, color); }
+      for (let i = 0; i < count; i++) { const [p, d] = spot(low || kindOf === 'raceme'), o = p.map((v, j) => v + d[j] * (0.05 + ls1 * 0.12)); bit(kindOf, o, hang ? [d[0] * 0.25, -1, d[2] * 0.25] : [d[2], 0.05, -d[0]], hang ? [d[0], 0.3, d[2]] : d, k, color); }
     }
   };
 
@@ -122,22 +126,22 @@ export function grow([x, z, s, y = 0, kind = 0], index) {
     const bole = h * 0.42; limb([0, -0.05, 0], [0.1, bole, 0], 0.04 * h);
     core([0, h - w * 0.2, 0], w * 0.5, w * 0.2);
     for (let i = 0; i < 7; i++) { const a = i * 0.898 + 0.3, q = [Math.cos(a) * w * 0.62, h - w * (0.28 + (i % 2) * 0.07), Math.sin(a) * w * 0.62]; core(q, w * 0.38, w * 0.15); limb([0.1, bole * 0.94, 0], q, 0.018 * h); }
-    scatter(1.5);
+    scatter(3.2);
   } else if (sp.form === 'tier') { // 枝條一層一層水平展開
     limb([0, -0.05, 0], [0, h - 0.2, 0], 0.022 * h);
     for (let L = 0; L < 5; L++) { const r = w * (1 - L * 0.17), yy = h * (0.38 + L * 0.145), n = 5; for (let i = 0; i < n; i++) { const a = i * 1.2566 + L * 0.6, q = [Math.cos(a) * r * 0.6, yy + r * 0.12, Math.sin(a) * r * 0.6]; core(q, r * 0.38, 0.2 * size); limb([0, yy - 0.05, 0], q, 0.008 * h); } }
-    scatter(1.5);
+    scatter(2.8);
   } else if (sp.form === 'cloud') { // 造型松：彎曲主幹，一團一團扁平的葉片
     const spine = [[0, -0.05, 0], [0.06, h * 0.22, 0], [-0.12, h * 0.48, 0.05], [0.1, h * 0.72, 0], [0, h * 0.94, 0]];
     for (let i = 0; i < 4; i++) limb(spine[i], spine[i + 1], 0.05 - i * 0.009);
     for (const [a, d, y0, r] of [[0.2, 0.75, 0.42, 0.42], [2.4, 0.7, 0.47, 0.4], [4.4, 0.62, 0.52, 0.36], [1.3, 0.5, 0.66, 0.34], [3.5, 0.52, 0.7, 0.32], [5.4, 0.36, 0.78, 0.28], [0, 0, 0.95, 0.32]]) {
       const q = [Math.cos(a) * d * w, h * y0, Math.sin(a) * d * w]; core(q, r * w, 0.13 * size); if (d) limb([0, h * (y0 - 0.12), 0], q, 0.024);
     }
-    scatter(1.8);
+    scatter(6);
   } else if (sp.form === 'column') {
     limb([0, -0.05, 0], [0, h * 0.4, 0], 0.028 * h);
     for (let i = 0; i < 5; i++) core([(rnd() - 0.5) * 0.15, h * (0.26 + i * 0.155), (rnd() - 0.5) * 0.15], w * (1 - i * 0.17), h * 0.14);
-    scatter(1.8);
+    scatter(3.2);
   } else if (sp.form === 'shrub') {
     core([0, h * 0.5, 0], w * 0.7, h * 0.48); for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.4; core([Math.cos(a) * w * 0.5, h * 0.4, Math.sin(a) * w * 0.5], w * 0.5, h * 0.4); }
     scatter(1.5);
@@ -164,7 +168,7 @@ export function grow([x, z, s, y = 0, kind = 0], index) {
   } else if (sp.form === 'date') { // 樹幹與羽葉在 world.js，這裡只加一串串橘色的果實
     for (let i = 0; i < sp.fruit[3]; i++) { const a = i * 0.698; bit('raceme', [Math.cos(a) * 0.6, h - 0.1, Math.sin(a) * 0.6], [Math.cos(a) * 0.45, -1, Math.sin(a) * 0.45], [0, 0, 1], sp.fruit[1], sp.fruit[2]); }
   }
-  return { cores, limbs, bits, coreColor: lc };
+  return { cores, limbs, bits, coreColor: lc, fill: s >= 0.3 && /round|shrub/.test(sp.form) ? 0.72 : s < 0.3 ? 0.35 : 0.5 }; // fill：葉團深處的實心部分佔多少
 }
 
 // 葉、花、果的形狀：三角形頂點清單。長 1 公尺，沿 +x 生長、正面朝 +y
@@ -172,10 +176,7 @@ const oval = (a, w, x0 = 0, lift = 0) => { const c = Math.cos(a), s = Math.sin(a
 const ring = (n, f, from = 0, sweep = Math.PI * 2) => Array.from({ length: n }, (_, i) => f(from + sweep * i / n, i)).flat();
 const gem = (l, w) => { const e = [[0.35 * l, w, 0], [0.35 * l, 0, w], [0.35 * l, -w, 0], [0.35 * l, 0, -w]]; return e.flatMap((p, i) => { const q = e[(i + 1) % 4]; return [[0, 0, 0], q, p, [l, 0, 0], p, q]; }); };
 export const SHAPES = {
-  spray: ring(6, (a, i) => oval(a, 0.24, 0, i % 2 ? 0.35 : 0.08)),
-  pinnate: [1, -1].flatMap(s => Array.from({ length: 6 }, (_, i) => [[0.12 + i * 0.145, 0, 0], [0.24 + i * 0.145, 0, 0], [0.26 + i * 0.145, -0.05, s * (0.34 - Math.abs(i - 2) * 0.04)]]).flat()),
   whorl: ring(7, a => oval(a, 0.17, 0, 0.15)),
-  needle: ring(9, (a, i) => { const e = 0.35 + (i % 3) * 0.35, c = Math.cos(a), s = Math.sin(a); return [[-s * 0.06, 0, c * 0.06], [s * 0.06, 0, -c * 0.06], [c * Math.cos(e), Math.sin(e), s * Math.cos(e)]]; }),
   frond: [[0, 0.03, 0], [1, 0.05, 0], [0.4, 0, 0.11], [0, 0.03, 0], [0.4, 0, -0.11], [1, 0.05, 0], [0, 0, 0], [0.4, 0.1, 0], [1, 0, 0]],
   fan: ring(17, a => { const r = 1 - 0.12 * Math.abs(a) ** 2 / 4, d = 0.085; return [[0, 0, 0], [Math.cos(a - d) * 0.62 * r, 0.03, Math.sin(a - d) * 0.62 * r], [Math.cos(a) * r, -0.06, Math.sin(a) * r], [0, 0, 0], [Math.cos(a) * r, -0.06, Math.sin(a) * r], [Math.cos(a + d) * 0.62 * r, 0.03, Math.sin(a + d) * 0.62 * r]]; }, -1.75, 3.7),
   flower: ring(5, a => oval(a, 0.3, 0, 0.25).map(p => p.map(v => v * 0.6))),
