@@ -146,13 +146,14 @@ export function buildOutdoor(kit) {
   // ---- 操場：暗紅跑道旁的排水溝；彩色球場的線與壘包 ----
   for (const [a, b, g0] of [[87.55, 88.7, 88.05], [119.35, 120.5, 119.75]]) { paint('gutter', -45.6, -2.4, a, b, 4.5); for (let x = -43; x < -3; x += 4.6) { paint('screen', x, x + 0.9, g0 - 0.2, g0 + 0.25, 5); for (let i = 0; i < 9; i++) paint('steel', x + 0.06 + i * 0.095, x + 0.09 + i * 0.095, g0 - 0.18, g0 + 0.23, 5.5); } }
   const frame = (x0, x1, z0, z1) => { L(x0, x1, z0 - 0.04, z0 + 0.04, 7); L(x0, x1, z1 - 0.04, z1 + 0.04, 7); for (const x of [x0, x1]) L(x - 0.04, x + 0.04, z0, z1, 7); };
-  paint('fieldGreen', -45.5, 1.4, 88.7, 119.35, 4);
-  for (const x of [-34, -10]) {
-    paint('fieldBlue', x - 7, x + 7, 91, 104, 5); paint('fieldPeach', x - 7, x + 7, 104, 117.5, 5); paint('fieldPeach', x - 3.5, x + 3.5, 94, 104, 6); paint('fieldBlue', x - 3.5, x + 3.5, 104, 114.5, 6);
-    frame(x - 7, x + 7, 91, 117.5); frame(x - 3.5, x + 3.5, 94, 114.5); L(x - 7, x + 7, 103.96, 104.04, 7); seg(x, 104, 1.2, 0, N * 2, 24, 7.2);
-    for (const [a, b] of [[x - 7, 91], [x + 7, 117.5]]) { paint('fieldPeach', a - 0.35, a, b - 0.2, b + 0.2, 7.6); paint('line', a, a + 0.4, b - 0.2, b + 0.2, 7.6); }
+  paint('fieldGreen', -47.5, 0, 88.7, 119.35, 4);
+  for (const [x, a, b] of [[-35.2, 'fieldPeach', 'fieldBlue'], [-11.7, 'fieldBlue', 'fieldPeach']]) { // 兩端的ㄇ字形色塊只到罰球區，中段兩側是綠色；兩個球場顏色相反
+    for (const [c, z0, z1] of [[a, 91, 99.2], [b, 109, 117.4]]) { paint(c, x - 8.1, x + 8.1, z0, z1, 5); if (c === 'fieldBlue') frame(x - 8.1, x + 8.1, z0, z1); }
+    paint(b, x - 4.9, x + 4.9, 94.2, 104, 6); paint(a, x - 4.9, x + 4.9, 104, 114, 6);
+    frame(x - 4.9, x + 4.9, 94.2, 114); L(x - 4.9, x + 4.9, 103.96, 104.04, 7); seg(x, 104, 1.1, 0, N * 2, 24, 7.2);
+    for (const [q, z] of [[x - 8.1, 91], [x + 8.1, 91]]) paint('line', q - 0.25, q + 0.25, z - 0.25, z + 0.25, 7.6);
   }
-  for (const [x, z, c] of [[-22, 97, 'fieldPeach'], [-22, 111, 'fieldBlue']]) { rod(c, [x, 0, z], [x, 0.105, z], 1.2); seg(x, z, 1.2, 0, N * 2, 24, 6.2); }
+  for (const [x, solid, open] of [[-26, 107.8, 100.6], [-2.6, 101.2, 108.4]]) { rod('white', [x, 0, solid], [x, 0.105, solid], 1.05); seg(x, solid, 1.05, 0, N * 2, 24, 6.2); seg(x, open, 1.05, 0, N * 2, 24, 6.2); }
   for (let i = 0; i < 5; i++) for (const [x, c] of [[-30 + i * 1.2, 'amber'], [-6 + i * 1.6, 'white']]) paint(c, x, x + 0.07, 82.8 + (i % 2) * 0.97, 83.5 + (i % 2) * 0.97, 4.5);
 
   // ---- 司令台 ----
