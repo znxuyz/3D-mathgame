@@ -30,7 +30,7 @@ export const COLORS = {
   paving: 0xc2b6a2, asphalt: 0x6d7073, line: 0xf7f7f2, lawn: 0x9aa35c, garden: 0x5f8f4b,
   track: 0x96414a, house1: 0xd8d2c6, house2: 0xb9b4ac, house3: 0xc9b8a0, house4: 0x9fae9f, window: 0x66757d, dark: 0x3a4148, trunk: 0x6b5140,
   tile: 0xf1f1ec, white: 0xf4f4ef, pink: 0xd0a696, concrete: 0xb9b6ad, block: 0x9ba0a4, shutter: 0xb4b8ba,
-  blueRoof: 0x7fb6da, teal: 0x4c8aa0, beam: 0xd9d0b4, gold: 0xc79a3a, orange: 0xe2902f, hedge: 0xa3b03c,
+  stainless: 0xc3c8ca, blueRoof: 0x7fb6da, teal: 0x4c8aa0, beam: 0xd9d0b4, gold: 0xc79a3a, orange: 0xe2902f, hedge: 0xa3b03c,
   glass2: 0x5f8f93, floor: 0x6b8274, palm: 0x5f7f45, hedgeDark: 0x4a6a3a, cone: 0x9be52f, red: 0xd2402f, yellow: 0xf0c230, mural: 0x7cc3e6, wood: 0xc79c63, classFloor: 0xd8cdb8, board: 0x2f5b49, screen: 0x1d2733,
   pinkTile: 0xf0bfb0, whiteTile: 0xe6e6e2, lilac: 0xc6c4d2, floorTile: 0xb0949a, terrazzo: 0xaaa59a, granite: 0xb8a9a0, glassBlock: 0x7f918f,
   sill: 0x87988a, cyan: 0x25b9c6, maroon: 0x4f2d2a, stepGrey: 0x9a958c, lime: 0x7fb03c, sofa: 0x5b93d6, paleBlue: 0xcfdbe4,
@@ -225,6 +225,14 @@ export function buildWorld() {
       const q0 = inward ? edge + d0 : edge - d1, q1 = inward ? edge + d1 : edge - d0;
       side === 'n' || side === 's' ? box(c, p0, p1, y0, y1, q0, q1, solid) : box(c, q0, q1, y0, y1, p0, p1, solid);
     };
+    // 樓梯用的斜面：p 沿走廊、d 往室內；高度在 d0、d1 兩端各給一個
+    const spot = (q, d) => { const v = edge + (side === 'n' || side === 'w' ? d : -d); return side === 'n' || side === 's' ? [q, v] : [v, q]; };
+    const ramp = (color, p0, p1, d0, d1, [a0, a1], [b0, b1]) => {
+      const c = [[p0, d0, a0, b0], [p1, d0, a0, b0], [p1, d1, a1, b1], [p0, d1, a1, b1]].map(([q, d, lo, hi]) => ({ at: spot(q, d), lo, hi }));
+      const area = c.reduce((t, k, i) => { const n = c[(i + 1) % 4]; return t + k.at[0] * n.at[1] - n.at[0] * k.at[1]; }, 0); if (area > 0) c.reverse(); // 正面朝上
+      polys.push({ color, points: c.map(k => k.at), y0: c.map(k => k.lo), y1: c.map(k => k.hi), stair: true });
+    };
+    const tube = (pts, w = 0.024) => pts.slice(1).forEach((b, i) => { const [a, c] = [pts[i], b].map(([q, d, h]) => { const [x, z] = spot(q, d); return [x, h, z]; }); rod('stainless', a, c, w); }); // 不鏽鋼圓管扶手 [p, d, 高]
     // 走廊旁的單人門：a 鉸鏈位置、s 門片往哪邊、d 深度、into 往室內（1）或往外（−1）開，開到底貼著牆
     const wingDoor = (a, s, d, into, w, y, h, more) => {
       const ns = side === 'n' || side === 's', inward = side === 'n' || side === 'w' ? 1 : -1, q = edge + inward * d;
@@ -309,8 +317,9 @@ export function buildWorld() {
         for (const q of [c0 - 0.012, c0 + 0.372]) B('steel', q, q + 0.04, y + 0.3, y + 1.55, 0.375, 0.415, false);
       }
       if (tray && (L === 0 || ledge || (L === 1 && side === 'w'))) { // 吊掛的電纜線架
-        B('white', a0, a1, yt - 0.62, yt - 0.56, 1.2, 1.55, false);
-        for (let q = a0 + 1; q < a1; q += 2) { B('dark', q, q + 0.04, yt - 0.65, yt - 0.62, 1.1, 1.65, false); B('dark', q, q + 0.02, yt - 0.62, yt, 1.62, 1.64, false); }
+        const end = side === 'w' ? 31.4 : a1; // 西走廊的線架停在盡頭樓梯前
+        B('white', a0, end, yt - 0.62, yt - 0.56, 1.2, 1.55, false);
+        for (let q = a0 + 1; q < end; q += 2) { B('dark', q, q + 0.04, yt - 0.65, yt - 0.62, 1.1, 1.65, false); B('dark', q, q + 0.02, yt - 0.62, yt, 1.62, 1.64, false); }
       }
       if (L > 0 && !bare) {
         let p = a0;
@@ -356,6 +365,7 @@ export function buildWorld() {
           if (last) {
             B(RAILC, mid - 0.1, mid + 0.1, y, y + RAIL, D0, D1);
             lane(RAILC, true, y, y + RAIL, D0, D0 + 0.12); // 頂樓：擋住沒有往上樓梯的那一側
+            { const [l0, l1] = b.flip ? [mid + 0.1, s1] : [s0, mid - 0.1], h = y + RAIL + 0.09, far = b.flip ? l1 : l0; tube([[far, D0 + 0.06, h], [mid, D0 + 0.06, h], [mid, D1, h]]); for (const d of [D0 + 0.3, (D0 + D1) / 2, D1 - 0.1]) tube([[mid, d, y + RAIL], [mid, d, h]], 0.01); for (const q of [l0 + 0.2, (l0 + l1) / 2, l1 - 0.2]) tube([[q, D0 + 0.06, y + RAIL], [q, D0 + 0.06, h]], 0.01); }
           } else {
             for (const f of b.down && L === 0 ? [y, y - FLOOR_H] : [y]) { // down：同樣的樓梯再往下一層到地下室
             for (let i = 1; i < N; i++) {
@@ -364,13 +374,36 @@ export function buildWorld() {
               lane('stepGrey', false, f + (N + i) * up - 0.35, f + (N + i) * up, v, v + run);
               lane('steel', true, f + i * up - 0.025, f + i * up + 0.004, u - 0.015, u + 0.03, false); lane('steel', false, f + (N + i) * up - 0.025, f + (N + i) * up + 0.004, v + run - 0.03, v + run + 0.015, false); // 防滑條
               const [m0, m1] = b.flip ? [mid, mid - 0.1] : [mid - 0.1, mid];
-              B(RAILC, m0, m0 + 0.1, f + Math.max(0, i * up - 0.4), f + i * up + 0.85, u, u + run);
-              B(RAILC, m1, m1 + 0.1, f + (N + i) * up - 0.4, f + (N + i) * up + 0.85, v, v + run);
-              if (b.rail) { B('steel', m0 + 0.02, m0 + 0.08, f + i * up + 0.93, f + i * up + 0.98, u, u + run, false); B('steel', m1 + 0.02, m1 + 0.08, f + (N + i) * up + 0.93, f + (N + i) * up + 0.98, v, v + run, false); } // 不鏽鋼扶手
-              B('dark', mid - 0.03, mid + 0.03, f + i * up + 0.95, f + i * up + 1.03, u, u + run + 0.03, false); // 扶手
+              B(null, m0, m0 + 0.1, f + Math.max(0, i * up - 0.4), f + i * up + 0.85, u, u + run);
+              B(null, m1, m1 + 0.1, f + (N + i) * up - 0.4, f + (N + i) * up + 0.85, v, v + run);
+              for (const [first, h, d] of [[true, f + i * up, u], [false, f + (N + i) * up, v]]) { // 階梯兩側的黑色踢腳
+                const [l0, l1] = first !== !!b.flip ? [s0, mid - 0.1] : [mid + 0.1, s1];
+                const o = b.down ? 0.1 : 0.012; for (const q of [l0 === s0 ? l0 + o : l0, l1 === s1 ? l1 - o - 0.012 : l1 - 0.012]) B('screen', q, q + 0.012, h, h + 0.1, d, d + run, false);
+              }
             }
+            // 依照片：斜頂的實心矮牆、上面一根不鏽鋼圓管，梯段底部是平整的白色斜面
+            const h1 = d => f + up + (d - D0) / run * up, h2 = d => f + (N + 1) * up + (D1 - d) / run * up, T = 0.75, U = 0.53;
+            const lanes = [true, false].map(first => first !== !!b.flip ? [s0, mid - 0.1] : [mid + 0.1, s1]), walls = b.flip ? [mid, mid - 0.1] : [mid - 0.1, mid];
+            const dc = D0 + (U / up - 1) * run; // 第一段的斜底露出地面的位置
+            ramp(RAILC, walls[0], walls[0] + 0.1, dc, D1, [f, h1(D1) - U], [h1(dc) + T, h1(D1) + T]); ramp(RAILC, walls[0], walls[0] + 0.1, D0, dc, [f, f], [h1(D0) + T, h1(dc) + T]);
+            ramp(RAILC, walls[1], walls[1] + 0.1, D0, D1, [h2(D0) - U, h2(D1) - U], [h2(D0) + T, h2(D1) + T]);
+            ramp('white', ...lanes[0], dc, D1, [f, h1(D1) - U], [f + 0.02, h1(D1) - U + 0.02]); ramp('white', ...lanes[1], D0, D1, [h2(D0) - U, h2(D1) - U], [h2(D0) - U + 0.02, h2(D1) - U + 0.02]);
+            B('white', s0, s1, f + N * up - 0.33, f + N * up - 0.3, D1, D2, false);
+            const c1 = walls[0] + 0.05, c2 = walls[1] + 0.05, R = T + 0.1; // 扶手中心
+            tube([[c1, D0 - 0.24, h1(D0) + R - 0.1], [c1, D0 - 0.27, h1(D0) + R - 0.03], [c1, D0 - 0.2, h1(D0) + R], [c1, D0, h1(D0) + R], [c1, D1, h1(D1) + R], [c1, D1 + 0.09, h1(D1) + R], [c2, D1 + 0.09, h2(D1) + R], [c2, D1, h2(D1) + R], [c2, D0, h2(D0) + R], [c2, D0 - 0.12, h2(D0) + R]]);
+            for (let k = 0; k < 5; k++) { const d = D0 + 0.1 + k * (D1 - D0 - 0.2) / 4; tube([[c1, d, h1(d) + T - 0.01], [c1, d, h1(d) + R]], 0.01); tube([[c2, d, h2(d) + T - 0.01], [c2, d, h2(d) + R]], 0.01); }
+            const off = b.down ? 0.1 : 0.012; // 梯間的牆面一路接到上一層，蓋住樓板的側邊
+            for (const [q0, q1] of [[s0, s0 + off], [s1 - off, s1]]) B('wall', q0, q1, f, f + FLOOR_H, D0, D2, false); B(backC, s0, s1, f, f + FLOOR_H, D2 - 0.012, D2, false);
+            if (b.down) [h1, h2].forEach((h, k) => { // 牆上的同色斜腰帶與靠牆扶手
+              const left = lanes[k][0] === s0, outer = left ? s0 + off : s1 - off, w = left ? 0.014 : -0.014, g = outer + Math.sign(w) * 0.075;
+              ramp(RAILC, Math.min(outer, outer + w), Math.max(outer, outer + w), D0, D1, [h(D0) - up, h(D1) - up], [h(D0) + 0.95, h(D1) + 0.95]);
+              B(RAILC, Math.min(outer, outer + w), Math.max(outer, outer + w), f + N * up, f + N * up + 1.05, D1, D2, false);
+              tube([[outer, D0 + 0.06, h(D0 + 0.06) + 0.8], [g, D0 + 0.06, h(D0 + 0.06) + 0.8], [g, D1 - 0.06, h(D1 - 0.06) + 0.8], [outer, D1 - 0.06, h(D1 - 0.06) + 0.8]], 0.02);
+              tube([[outer, (D0 + D1) / 2, h((D0 + D1) / 2) + 0.74], [g, (D0 + D1) / 2, h((D0 + D1) / 2) + 0.8]], 0.01);
+            });
+            if (b.down && !b.rail) B(RAILC, s0, s1, f + N * up, f + N * up + 1.05, D2 - 0.028, D2 - 0.012, false);
             B('stepGrey', s0, s1, f + N * up - 0.3, f + N * up, D1, D2);
-            B(RAILC, mid - 0.12, mid + 0.12, f, f + 1.05, D0 - 0.22, D0); // 起步的短柱
+            B(RAILC, mid - 0.12, mid + 0.12, f, f + 0.94, D0 - 0.22, D0); B('screen', mid - 0.132, mid + 0.132, f, f + 0.1, D0 - 0.232, D0, false); // 起步的方柱
             }
             if (b.down && L === 0) { B(backC, b.a0, b.a1, y - FLOOR_H, y, D2, D2 + 0.15); }
             if (b.phrases && L === 0) b.phrases.forEach((text, i) => { // 樓梯立面的英語會話

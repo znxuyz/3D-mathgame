@@ -21,7 +21,11 @@ export function buildBasement({ box, arcs, top }) {
   wall(-11.9, 12.7, HALL - 0.2, HALL); wall(X0 - 0.2, X0, VOID + 0.2, 32.6); wall(-16.5, X0 - 0.2, 32.4, 32.6); box('slab', -16.6, -16.5, Y, 0.9, 32.4, 36.6); wall(V1, X1, VOID, VOID + 0.2);
   for (const [a, b, c, d] of [[X0, X1, HALL, VOID], [X0, -11.9, N0, HALL], [12.7, X1, N0, HALL], [X0, V0 - 0.2, VOID, 32.6]]) flat('white', a, b, -0.03, 0, c, d);
   for (const x of [-12.4, -4.6, 5.7, 13.2]) for (const z of [17, 23.2, 29.4]) { box('wall', x - 0.25, x + 0.25, Y, 0, z - 0.25, z + 0.25); flat('dark', x - 0.26, x + 0.26, Y, Y + 0.1, z - 0.26, z + 0.26); }
-  for (const x of [-8.5, 0.55, 9.4]) for (const z of [14, 20, 26.2]) flat('lamp', x - 0.6, x + 0.6, -0.08, -0.03, z - 0.12, z + 0.12);
+  for (const z of [17, 23.2, 29.4]) flat('white', X0, X1, -0.4, -0.03, z - 0.15, z + 0.15); // 柱子之間的樑
+  for (const x of [-12.4, -4.6, 5.7, 13.2]) flat('white', x - 0.15, x + 0.15, -0.36, -0.03, HALL, VOID);
+  for (const x of [-10.4, -6.6, -1.4, 2.5, 7.6, 11.3]) for (const z of [14, 20.1, 26.3]) { flat('steel', x - 0.62, x + 0.62, -0.1, -0.03, z - 0.15, z + 0.15); for (const q of [-0.07, 0.07]) flat('lamp', x - 0.6, x + 0.6, -0.125, -0.1, z + q - 0.02, z + q + 0.02); }
+  for (const [a, b, c, d] of [[X0, X0 + 0.02, N0, 32.4], [X1 - 0.02, X1, N0, VOID], [-11.9, 12.7, HALL, HALL + 0.02], [V1, X1, VOID - 0.02, VOID], [V0, V0 + 0.03, VOID, 37.13], [V1 - 0.03, V1, VOID, 37.13], [V0, S0, 37.11, 37.13], [S1, V1, 37.11, 37.13], [S0 + 0.07, S0 + 0.09, 37.13, 40], [S1 - 0.09, S1 - 0.07, 37.13, 40], [S0, -7.36, 39.98, 40], [8.16, S1, 39.98, 40]]) flat('dark', a, b, Y, Y + 0.1, c, d); // 踢腳
+  arcs.push({ color: 'dark', x: CX, z: CZ, r: 16.88, from: -Q, to: Q, y0: Y, y1: Y + 0.1 });
   for (const [x, z] of [[-13.8, 9], [-13.8, 15], [14.6, 9], [14.6, 15], [-13.9, 31.2]]) flat('lamp', x - 0.12, x + 0.12, -0.08, -0.03, z - 0.6, z + 0.6);
   // ---- 挑高的南端：兩側牆、北側上半（一樓的牆與大辦公室的窗）----
   wall(V0 - 0.2, V0, VOID + 0.2, 37.35); wall(V1, V1 + 0.2, VOID + 0.2, 37.35); flat('wall', V0, V0 + 0.02, Y, top, VOID, 37.15); flat('wall', V1 - 0.02, V1, Y, top, VOID, 37.15);
