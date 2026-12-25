@@ -7,7 +7,7 @@ import { CARD } from './foliage.js';
 const S = (name, form, h, w, leaf, bloom, fruit, bark = 0x7a6552) => ({ name, form, h, w, leaf, bloom, fruit, bark });
 export const SPECIES = {
   0: S('', 'round', 6, 2.6, ['oval', 0.42, 0x4f7a34], null, null),
-  1: S('中東海棗', 'date', 9, 3, null, null, ['raceme', 0.9, 0xe08a2a, 9]),
+  1: S('中東海棗', 'date', 10, 3, null, null, ['raceme', 0.9, 0xe08a2a, 9]),
   2: S('黃槐', 'round', 4.6, 2, ['pinnate', 0.6, 0x5f9a3a], ['flower', 0.2, 0xf7cf1d, 70], ['pod', 0.35, 0x7d5a35, 10]),
   3: S('美人樹', 'round', 7.5, 2.9, ['whorl', 0.36, 0x5b8f3c], ['flower', 0.3, 0xe5679c, 75], null, 0x7d8a63),
   4: S('台灣欒樹', 'round', 6.8, 2.7, ['pinnate', 0.65, 0x4f8238], ['raceme', 0.5, 0xf0c52e, 22], ['ball', 0.17, 0xdd8172, 80]),
@@ -165,7 +165,8 @@ export function grow([x, z, s, y = 0, kind = 0], index) {
     };
     fork([0, -0.05, 0], [0, 1, 0], h * 0.34, 0.11, 3);
     for (const [q, d] of tips) { bit('whorl', q, [d[1], 0, 0.2], d, ls, lc); if (rnd() < 0.75) for (let i = 0; i < 3; i++) { const a = i * 2.1; bit('flower', [q[0] + Math.cos(a) * 0.1, q[1] + 0.14, q[2] + Math.sin(a) * 0.1], [1, 0, 0], [Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5], sp.bloom[1], sp.bloom[2]); } }
-  } else if (sp.form === 'date') { // 樹幹與羽葉在 world.js，這裡只加一串串橘色的果實
+  } else if (sp.form === 'date') { // 樹幹在 world.js；羽葉由直立到下垂繞一圈，葉柄間一串串橘色的果實
+    for (let i = 0; i < 72; i++) { const a = i * 2.4, e = 1.4 - (i / 72) ** 0.85 * 2.15, c = Math.cos(a), q = Math.sin(a), ce = Math.cos(e), se = Math.sin(e); bit('plume', [c * 0.2, h + 0.1 - i * 0.008, q * 0.2], [c * ce, se, q * ce], [-c * se, ce, -q * se], 3.3, i > 66 ? 0xa08a48 : [0x5f7f48, 0x4d6e3c, 0x6b8a50][i % 3]); }
     for (let i = 0; i < sp.fruit[3]; i++) { const a = i * 0.698; bit('raceme', [Math.cos(a) * 0.6, h - 0.1, Math.sin(a) * 0.6], [Math.cos(a) * 0.45, -1, Math.sin(a) * 0.45], [0, 0, 1], sp.fruit[1], sp.fruit[2]); }
   }
   return { cores, limbs, bits, coreColor: lc, fill: s >= 0.3 && /round|shrub/.test(sp.form) ? 0.72 : s < 0.3 ? 0.35 : 0.5 }; // fill：葉團深處的實心部分佔多少
@@ -181,6 +182,12 @@ export const SHAPES = {
   fan: ring(17, a => { const r = 1 - 0.12 * Math.abs(a) ** 2 / 4, d = 0.085; return [[0, 0, 0], [Math.cos(a - d) * 0.62 * r, 0.03, Math.sin(a - d) * 0.62 * r], [Math.cos(a) * r, -0.06, Math.sin(a) * r], [0, 0, 0], [Math.cos(a) * r, -0.06, Math.sin(a) * r], [Math.cos(a + d) * 0.62 * r, 0.03, Math.sin(a + d) * 0.62 * r]]; }, -1.75, 3.7),
   flower: ring(5, a => oval(a, 0.3, 0, 0.25).map(p => p.map(v => v * 0.6))),
   burst: ring(14, (a, i) => { const e = 0.25 + (i % 3) * 0.4, c = Math.cos(a), s = Math.sin(a); return [[-s * 0.05, 0, c * 0.05], [s * 0.05, 0, -c * 0.05], [c * Math.cos(e) * 0.7, Math.sin(e) * 0.7, s * Math.cos(e) * 0.7]]; }),
+  plume: (() => { // 海棗的羽狀葉：中軸往下彎，兩排細長小葉斜向上翹
+    const out = [], at = t => [t, 0.1 * t - 0.42 * t * t, 0], n = 24;
+    for (let i = 0; i < 5; i++) { const a = at(i / 5), b = at((i + 1) / 5); out.push([a[0], a[1], 0.008], [b[0], b[1], 0], [a[0], a[1], -0.008]); }
+    for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const t = 0.08 + 0.9 * i / n, a = at(t), b = at(t + 0.034), L = 0.19 * Math.sin(Math.PI * Math.min(0.93, 0.22 + t * 0.72)) + 0.02; out.push(a, b, [a[0] + L * 0.62, a[1] - 0.84 * t * L * 0.62 + L * 0.3, s * L * 0.72]); }
+    return out;
+  })(),
   froth: ring(4, (b, k) => { const x = Math.cos(b) * 0.45, z = Math.sin(b) * 0.45, y = (k % 2) * 0.25; return ring(4, a => { const c = Math.cos(a + k), s = Math.sin(a + k); return [[x - s * 0.07, y, z + c * 0.07], [x + s * 0.07, y, z - c * 0.07], [x + c * 0.42, y + 0.14, z + s * 0.42]]; }); }), // 流蘇：一小簇一小簇的細白花
   ball: (() => { const v = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], out = []; const mid = (a, b) => { const m = a.map((k, i) => k + b[i]), L = Math.hypot(...m); return m.map(k => k / L); };
     for (const x of [0, 1]) for (const y of [2, 3]) for (const z of [4, 5]) { const [a, b, c] = (x + y + z) % 2 ? [v[x], v[y], v[z]] : [v[x], v[z], v[y]], ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); out.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca); } return out; })(),

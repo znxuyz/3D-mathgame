@@ -176,7 +176,7 @@ export function buildOutdoor(kit) {
   {
     const X = -36, Z = 78.7;
     box('orangeBrick', X - 1.9, X + 1.9, 0, 0.72, Z - 0.9, Z + 0.9); box('concrete', X - 2, X + 2, 0.72, 0.86, Z - 1, Z + 1);
-    for (const d of [-1, 1]) for (let i = 0; i < 2; i++) { const a = X + d * (1.9 + i * 0.36), b = a + d * 0.36; box('concrete', Math.min(a, b), Math.max(a, b), 0, 0.56 - i * 0.28, Z - 0.8, Z + 0.8); }
+    for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const a = X + d * (1.9 + i * 0.3), b = a + d * 0.3; box('concrete', Math.min(a, b), Math.max(a, b), 0, [0.86, 0.57, 0.28][i], Z - 0.8, Z + 0.8); }
     rod('steel', [X, 0.86, Z], [X, 13.4, Z], 0.09, 0.05); lumps.push({ color: 'steel', at: [X, 13.46, Z], size: [0.1, 0.1, 0.1], rot: 0 });
     for (const dx of [-0.8, 0.8]) rod('steel', [X + dx, 0.86, Z], [X + dx, 1.35, Z], 0.1);
     blocker(X - 0.15, X + 0.15, Z - 0.15, Z + 0.15, 13);

@@ -1011,18 +1011,11 @@ export function buildWorld() {
   // 廣場圓環：海棗樹、草地與大石頭
   rod('concrete', [-4.4, 0, -21], [-4.4, 0.25, -21], 3.4); rod('garden', [-4.4, 0.2, -21], [-4.4, 0.3, -21], 3.1);
   blocker(-6.8, -2, -23.4, -18.6, 3);
-  const palm = [-4.4, 9.2, -21];
+  const palm = [-4.4, 10, -21];
   rod('trunk', [-4.4, 0, -21], palm, 0.36, 0.28);
   lumps.push({ color: 'cream', at: [-3, 0.95, -22.6], size: [0.72, 1.15, 0.42], rot: 0.3 }); // 立著的大石頭，兩旁是矮灌木
   for (const [x, z, k] of [[-5.9, -22.4, 0.62], [-4.3, -23.1, 0.45], [-2.3, -20.4, 0.55]]) lumps.push({ color: 'hedge', at: [x, 0.3 + k * 0.6, z], size: [k * 1.35, k, k * 1.1], rot: x });
-  for (let i = 0; i < 46; i++) { // 羽狀葉：每片四段，愈外面愈下垂，左右兩排小葉
-    const q = i * 2.4, tier = i / 46; let el = 1.35 - tier * 1.5, r = 0.15, y = palm[1] + 0.15 - tier * 0.35;
-    for (let k = 0; k < 4; k++) {
-      const L = 0.85, dr = Math.cos(el) * L, dy = Math.sin(el) * L, wide = [0.34, 0.5, 0.46, 0.26][k];
-      for (const s of [-1, 1]) beam(i % 3 ? 'palm' : 'hedgeDark', [palm[0] + Math.cos(q) * (r + dr / 2) - Math.sin(q) * s * wide * 0.42, y + dy / 2 - 0.05, palm[2] + Math.sin(q) * (r + dr / 2) + Math.cos(q) * s * wide * 0.42], [L + 0.06, 0.02, wide], [s * 0.45, -q, el]);
-      r += dr; y += dy; el -= 0.34 + k * 0.06;
-    }
-  }
+  for (let i = 0; i < 90; i++) { const q = i * 2.4, y = 0.55 + i * 0.034, r = 0.36 - y * 0.008; beam('trunk', [palm[0] + Math.cos(q) * r, y, palm[2] + Math.sin(q) * r], [0.07, 0.34, 0.19], [0, -q, -0.32]); } // 樹幹下段殘留的葉柄；葉子在 plants.js
 
   // 校外街屋：只當背景，不能走過去
   const house = (x0, x1, z0, z1, h, k, face) => {
