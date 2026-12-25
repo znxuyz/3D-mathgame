@@ -124,6 +124,15 @@ export function createLook(world, renderer) {
         gGrout = max(ln.x, ln.y) * fade * step(0.05, abs(uTile.w));
         diffuseColor.rgb *= (1.0 - gGrout * uTile.w) * (1.0 + rnd * uVary.x * fade);
         vec2 nudge = vec2(0.0);
+        if (uTile.z > 1.5) { // 樹籬與灌木：一片片大小、方向、深淺不一的葉子，葉間留暗縫
+          float best = 9.0; vec2 pick = vec2(0.0), base = floor(uvw);
+          for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+            vec2 g = base + vec2(i, j), r = fract(sin(vec2(dot(g, vec2(12.99, 78.23)), dot(g, vec2(39.35, 11.14)))) * 43758.5), o = g + r - uvw; float a = r.x * 6.2832, c = cos(a), s_ = sin(a);
+            o = vec2(o.x * c + o.y * s_, (o.y * c - o.x * s_) * 1.6); float d = dot(o, o); if (d < best) { best = d; pick = r; }
+          }
+          float near_ = 1.0 - smoothstep(0.3, 1.1, max(fw.x, fw.y));
+          diffuseColor.rgb *= mix(0.86, (0.72 + 0.62 * pick.y) * (1.0 - 0.6 * smoothstep(0.3, 0.95, sqrt(best))), near_); nudge = (pick.yx - 0.5) * 0.9 * near_;
+        }
         if (uFine > 0.5) {
           vec2 q = m * 0.9; bool turn = false;
           if (uMix.y > 0.0) { // 木紋沿著長邊走；一片一片錯開

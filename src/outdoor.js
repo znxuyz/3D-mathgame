@@ -59,6 +59,15 @@ export function buildOutdoor(kit) {
   // ---- 步道南側行道樹與長椅；三角旗串 ----
   for (const [i, x] of [-18.4, -14.2, -10.4, -6.6, -2.4, 1.8, 6, 10.4, 14.6].entries()) { tree(x, 49.75, 1 + (i % 3) * 0.1, 39); if (i % 2) lumps.push({ color: 'hedgeTop', at: [x + 1.9, 0.25, 49.5], size: [0.75, 0.35, 0.35], rot: i }); }
   for (let i = 0; i < 7; i++) tree(-59.5 + i * 4.5, 49.45, 1 + (i % 2) * 0.12, 40);
+  { // 弧牆腳下一排修過又長出新葉的矮籬；對面樹下是落葉泥土，間著小灌木
+    for (const [a, b] of [[-15.2, -10.6], [-7.6, -2.6], [-2.3, 2.6], [2.9, 6.9], [11, 15.6]]) {
+      box('bush', a, b, 0, 0.55, 42.55, 43.18);
+      for (let x = a + 0.2, i = 0; x < b; x += 0.42, i++) lumps.push({ color: ['bush', 'hedgeTop', 'garden'][(i * 7 + (a * 10 | 0) + 200) % 3], at: [x, 0.5 + (i * 5 % 4) * 0.05, 42.86 + (i % 3 - 1) * 0.08], size: [0.33, 0.2 + (i % 3) * 0.05, 0.36], rot: i });
+    }
+    paint('soil', -19.4, 17, 49.02, 50.45, 3);
+    for (let i = 0; i < 150; i++) { const x = -19.2 + (i * 61.8 % 36), z = 49.1 + (i * 27.7 % 13) / 10, k = 0.05 + (i % 4) * 0.02; paint(['leafFall', 'yellow', 'carton', 'leafFall'][i % 4], x, x + k * 1.6, z, z + k, 4.5); }
+    for (const [i, x] of [-16.9, -8.3, -4.8, 3.6, 8.2, 12.6].entries()) for (let k = 0; k < 3; k++) lumps.push({ color: k % 2 ? 'hedgeTop' : 'bush', at: [x + k * 0.42, 0.24 + (k % 2) * 0.1, 50.1 - (i + k) % 2 * 0.15], size: [0.36, 0.34, 0.3], rot: i + k });
+  }
   const bench = (x, z, w = 1.9, c = 'benchGrey') => { flat(c, x - w / 2, x + w / 2, 0.4, 0.47, z - 0.2, z + 0.2); for (const s of [-1, 1]) flat('concrete', x + s * w * 0.32 - 0.09, x + s * w * 0.32 + 0.09, 0, 0.4, z - 0.15, z + 0.15); blocker(x - w / 2, x + w / 2, z - 0.2, z + 0.2, 0.47); };
   for (let i = 0; i < 6; i++) bench(-57.3 + i * 4.5, 49.45); bench(-16.3, 49.7);
   const string = (a, b, sag = 0.5, off = 0) => { // 一串旗：繩子加三角旗，顏色照順序輪
@@ -156,12 +165,15 @@ export function buildOutdoor(kit) {
   for (const [x, solid, open] of [[-26, 107.8, 100.6], [-2.6, 101.2, 108.4]]) { rod('white', [x, 0, solid], [x, 0.105, solid], 1.05); seg(x, solid, 1.05, 0, N * 2, 24, 6.2); seg(x, open, 1.05, 0, N * 2, 24, 6.2); }
   for (let i = 0; i < 5; i++) for (const [x, c] of [[-30 + i * 1.2, 'amber'], [-6 + i * 1.6, 'white']]) paint(c, x, x + 0.07, 82.8 + (i % 2) * 0.97, 83.5 + (i % 2) * 0.97, 4.5);
 
-  // ---- 操場北側的旗桿台：黃磚台座、混凝土壓頂，中間一根高旗桿，兩旁剩短樁 ----
-  box('orangeBrick', -45.6, -40.4, 0, 0.72, 77.9, 79.7); box('concrete', -45.7, -40.3, 0.72, 0.86, 77.8, 79.8);
-  for (let i = 0; i < 3; i++) box('concrete', -46.1 - i * 0.36, -45.7 - i * 0.36 + 0.02 * (i > 0), 0, 0.64 - i * 0.22, 78, 79.6);
-  rod('steel', [-43, 0.86, 78.8], [-43, 13.4, 78.8], 0.09, 0.05); lumps.push({ color: 'steel', at: [-43, 13.46, 78.8], size: [0.1, 0.1, 0.1], rot: 0 });
-  for (const dx of [-1.25, 1.25]) rod('steel', [-43 + dx, 0.86, 78.8], [-43 + dx, 1.35, 78.8], 0.1);
-  blocker(-43.2, -42.8, 78.6, 79, 13);
+  // ---- 籃球場東南角的旗桿台：黃磚台座、混凝土壓頂與兩端台階，中間一根高旗桿，兩旁剩短樁 ----
+  {
+    const X = -36, Z = 78.7;
+    box('orangeBrick', X - 1.9, X + 1.9, 0, 0.72, Z - 0.9, Z + 0.9); box('concrete', X - 2, X + 2, 0.72, 0.86, Z - 1, Z + 1);
+    for (const d of [-1, 1]) for (let i = 0; i < 2; i++) { const a = X + d * (1.9 + i * 0.36), b = a + d * 0.36; box('concrete', Math.min(a, b), Math.max(a, b), 0, 0.56 - i * 0.28, Z - 0.8, Z + 0.8); }
+    rod('steel', [X, 0.86, Z], [X, 13.4, Z], 0.09, 0.05); lumps.push({ color: 'steel', at: [X, 13.46, Z], size: [0.1, 0.1, 0.1], rot: 0 });
+    for (const dx of [-0.8, 0.8]) rod('steel', [X + dx, 0.86, Z], [X + dx, 1.35, Z], 0.1);
+    blocker(X - 0.15, X + 0.15, Z - 0.15, Z + 0.15, 13);
+  }
 
   // ---- 司令台 ----
   {
