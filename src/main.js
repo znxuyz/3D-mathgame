@@ -212,7 +212,7 @@ function showLift() {
 // 圓柱、弧面、多邊形：同色而且在同一塊 45 公尺區域的合併成一次繪製
 const lots = new Map(), merged = [THREE.FrontSide, THREE.DoubleSide].reduce((o, side) => { const m = look3d.uber(side); m.vertexColors = true; return { ...o, [side]: m }; }, {});
 const piece = (geometry, color, side = THREE.FrontSide) => ({ place(m) {
-  const g = geometry.index ? geometry.toNonIndexed() : geometry; if (m) g.applyMatrix4(m);
+  const round = geometry.type === 'CylinderGeometry' ? geometry.parameters : null, g = geometry.index ? geometry.toNonIndexed() : geometry; if (round?.radiusTop > 0.5) g.userData.girth = round.radiusTop * round.thetaLength; if (m) g.applyMatrix4(m);
   g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()), key = [CLEAR.test(color) ? color : '', side, Math.round(c.x / 45), Math.round(c.z / 45)].join();
   if (!lots.has(key)) lots.set(key, { color, side, list: [] }); lots.get(key).list.push([g, color]);
 } });
@@ -240,8 +240,8 @@ for (const { color, side, list } of lots.values()) {
   const g = new THREE.BufferGeometry(), n = list.reduce((t, [q]) => t + q.attributes.position.count, 0), many = !CLEAR.test(color);
   for (const name of ['position', 'normal']) { const out = new Float32Array(n * 3); let at = 0; for (const [q] of list) { out.set(q.attributes[name].array, at); at += q.attributes[name].array.length; } g.setAttribute(name, new THREE.BufferAttribute(out, 3)); }
   if (many) {
-    const tint = new Float32Array(n * 3), fin = new Float32Array(n); let at = 0; for (const [q, c] of list) { tone.set(COLORS[c] ?? c); const row = rowOf(c); for (let i = 0; i < q.attributes.position.count; i++, at++) { tone.toArray(tint, at * 3); fin[at] = row; } }
-    g.setAttribute('color', new THREE.BufferAttribute(tint, 3)); g.setAttribute('aFin', new THREE.BufferAttribute(fin, 1));
+    const tint = new Float32Array(n * 3), fin = new Float32Array(n), bend = new Float32Array(n); let at = 0; for (const [q, c] of list) { tone.set(COLORS[c] ?? c); const row = rowOf(c); for (let i = 0; i < q.attributes.position.count; i++, at++) { tone.toArray(tint, at * 3); fin[at] = row; if (q.userData.girth) bend[at] = 1000 + q.attributes.uv.getX(i) * q.userData.girth; } }
+    g.setAttribute('color', new THREE.BufferAttribute(tint, 3)); g.setAttribute('aFin', new THREE.BufferAttribute(fin, 1)); g.setAttribute('aBend', new THREE.BufferAttribute(bend, 1)); // 圓弧面沿著弧長貼磚
   }
   const mesh = add(g, many ? merged[side] : surface(color, side)); if (many) culler.add([mesh], 1.5, false, { safe: 30 });
 }

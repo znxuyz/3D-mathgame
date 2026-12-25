@@ -155,19 +155,19 @@ export function createLook(world, renderer) {
     const mat = plain ? new THREE.MeshLambertMaterial({ color: hex, ...extra }) : new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: metal, ...extra });
     mat.onBeforeCompile = s => {
       Object.assign(s.uniforms, shared, many ? { tFin: { value: table } } : { uTile: { value: new THREE.Vector4(w, h, bond, depth) }, uMix: { value: new THREE.Vector4(mottle, grain, speck, bump) }, uVary: { value: new THREE.Vector2(vary, pattern ? 0 : 1) } });
-      s.vertexShader = chunk(chunk(s.vertexShader, 'common', `${VERT} varying vec3 vLoc; flat varying vec3 vSize; flat varying mat3 vRot; ${many ? 'attribute float aFin; flat varying float vFin;' : ''}`), 'begin_vertex', `${VERT_AT} ${many ? 'vFin = aFin;' : ''}
+      s.vertexShader = chunk(chunk(s.vertexShader, 'common', `${VERT} varying vec3 vLoc; flat varying vec3 vSize; flat varying mat3 vRot; ${many ? 'attribute float aFin, aBend; flat varying float vFin; varying float vBend;' : ''}`), 'begin_vertex', `${VERT_AT} ${many ? 'vFin = aFin; vBend = aBend;' : ''}
         vSize = vec3(0.0); vLoc = vec3(0.0); vRot = mat3(1.0);
         #ifdef USE_INSTANCING
           vSize = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vLoc = transformed * vSize;
           vRot = mat3(instanceMatrix[0].xyz / vSize.x, instanceMatrix[1].xyz / vSize.y, instanceMatrix[2].xyz / vSize.z);
         #endif`);
       let f = chunk(s.fragmentShader, 'common', `${FRAG} varying vec3 vLoc; flat varying vec3 vSize; flat varying mat3 vRot;
-        uniform sampler2D tGrain; uniform float uFine; ${many ? 'uniform highp sampler2D tFin; flat varying float vFin; vec4 uTile, uMix; vec2 uVary; vec4 gFin; vec3 gBase;' : 'uniform vec4 uTile, uMix; uniform vec2 uVary;'}
+        uniform sampler2D tGrain; uniform float uFine; ${many ? 'uniform highp sampler2D tFin; flat varying float vFin; varying float vBend; vec4 uTile, uMix; vec2 uVary; vec4 gFin; vec3 gBase;' : 'uniform vec4 uTile, uMix; uniform vec2 uVary;'}
         vec3 gBump = vec3(0.0); float gGrout = 0.0, gWear = 0.0, gGlow = 1.0;`);
       f = chunk(f, 'color_fragment', `${many ? `
         { int row = int(vFin + 0.5); uTile = texelFetch(tFin, ivec2(0, row), 0); uMix = texelFetch(tFin, ivec2(1, row), 0); gFin = texelFetch(tFin, ivec2(2, row), 0); uVary = vec2(gFin.x, step(5.0, gFin.w)); gBase = diffuseColor.rgb; }` : ''}
         vec3 an = abs(normalize(vNor)); bool flatY = an.y > 0.6, sideX = !flatY && an.x > an.z;
-        vec2 m = flatY ? vPos.xz : sideX ? vPos.zy : vPos.xy, uvw = m / uTile.xy, fw = max(fwidth(uvw), 1e-5);
+        vec2 m = flatY ? vPos.xz : sideX ? vPos.zy : vPos.xy; ${many ? 'if (vBend > 500.0 && !flatY) m.x = vBend - 1000.0;' : ''} vec2 uvw = m / uTile.xy, fw = max(fwidth(uvw), 1e-5);
         uvw.x += 0.5 * mod(floor(uvw.y), 2.0) * (uTile.z < 2.5 ? uTile.z : 0.0);
         vec2 cell = fract(uvw) - 0.5, edge = 0.5 - abs(cell), ln = 1.0 - smoothstep(vec2(0.03), vec2(0.03) + fw * 1.2, edge);
         ln *= min(vec2(1.0), 0.06 / (0.03 + 0.6 * fw)); // 縫在遠處會被畫寬，按比例減淡，整面牆的深淺才不會隨距離改變
@@ -215,7 +215,7 @@ export function createLook(world, renderer) {
           nudge = -slope;
           vec2 lip = smoothstep(vec2(0.09), vec2(0.02), edge) * sign(cell) * fade * step(0.05, uTile.w) * step(uTile.xy, vec2(50.0)); nudge += lip * 0.32; // 磚縫旁的倒角
         }
-        gBump = flatY ? vec3(nudge.x, 0.0, nudge.y) : sideX ? vec3(0.0, nudge.y, nudge.x) : vec3(nudge, 0.0);`);
+        gBump = flatY ? vec3(nudge.x, 0.0, nudge.y) : sideX ? vec3(0.0, nudge.y, nudge.x) : vec3(nudge, 0.0);${many ? ' if (vBend > 500.0 && !flatY) { vec3 bn = normalize(vNor); gBump = vec3(bn.z * nudge.x, nudge.y, -bn.x * nudge.x); }' : ''}`);
       f = chunk(f, 'emissivemap_fragment', many ? 'totalEmissiveRadiance = gBase * (gFin.w - 10.0 * uVary.y) * gGlow;' : 'totalEmissiveRadiance *= gGlow;');
       if (many) f = chunk(f, 'metalnessmap_fragment', 'metalnessFactor = gFin.z;');
       f = chunk(f, 'roughnessmap_fragment', `${many ? 'roughnessFactor = gFin.y;' : ''} roughnessFactor = clamp(roughnessFactor + gWear + gGrout * 0.5, 0.05, 1.0);`);

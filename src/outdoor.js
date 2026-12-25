@@ -1,6 +1,6 @@
 // 依照片重建的戶外區：紅磚步道、中棟南側弧牆、後棟南側台階與坡道、遊戲場、籃球場、操場、司令台、幼兒園遊戲區。
 // flags：三角旗 {at, ry, color}；rings：圓環（輪胎、籃框）{at, R, r, axis, color}。
-import { gardenEdge } from './basement.js';
+import { EXITS, gardenEdge } from './basement.js';
 export const KIDS = { x0: -75.6, x1: -69.4, z0: 42.7, z1: 66 };
 
 export function buildOutdoor(kit) {
@@ -22,6 +22,7 @@ export function buildOutdoor(kit) {
   for (let i = 0; i < 26; i++) { const x = -22 + (i * 37 % 100) / 14, z = 44 + (i * 53 % 100) / 24; paint('worn', x, x + 0.25 + (i % 3) * 0.22, z, z + 0.12, 3.3); } // 磨掉的白漆字
   for (let i = 0; i < 90; i++) { const x = -60 + (i * 61.8 % 82), z = 43.6 + (i * 27.7 % 5); paint(['leafFall', 'yellow', 'carton'][i % 3], x, x + 0.1, z, z + 0.05, 3.5); } // 落葉
 
+  for (const { m } of EXITS) paint('brickGrey', m - 0.85, m + 0.85, 40.2, 43.4, 2.5); // 地下室出口的黑門（門在 basement.js）到步道的小路
   // ---- 中棟南側：三層弧牆、一樓與三樓的玻璃磚、連接圓柱的橫帶 ----
   {
     const CX = 0.4, CZ = 25.2, R = 17, Q = 0.475, base = { x: CX, z: CZ };
@@ -31,13 +32,12 @@ export function buildOutdoor(kit) {
     for (const [a, b] of [[-10.2, -7.4], [8.2, 11]]) { // 凹進去的那一段：二樓橫帶、冷氣、黑色鐵門
       box('slab', a, b, y2 - 0.45, y2 - 0.3, 40.2, 41.6); box('whiteTile', a, b, y2 - 0.45, y2 + 0.85, 41.5, 41.7); flat('sill', a, b, y2 + 0.85, y2 + 0.95, 41.46, 41.74); box('whiteTile', a, b, y4 + 0.1, y4 + 0.95, 41.3, 41.7); flat('white', a, b, y4, y4 + 0.1, 40.2, 41.7);
       const m = (a + b) / 2; for (const s of a < 0 ? [-0.8, 0.1] : [-0.4]) { flat('white', m + s, m + s + 0.75, y2 + 0.95, y2 + 1.5, 41.35, 41.7); flat('dark', m + s + 0.06, m + s + 0.5, y2 + 1, y2 + 1.45, 41.7, 41.71); }
-      flat('screen', m - 0.7, m + 0.7, 0.05, 2.1, 40.2, 40.24); flat('steel', m - 0.01, m + 0.01, 0.05, 2.1, 40.24, 40.25);
     }
     for (const s of [-1, 1]) { const x = s < 0 ? -10.03 : 10.8; flat('window', x, x + 0.05, 1.1, 3, 39.6, 40.2); for (let i = 0; i < 5; i++) flat('dark', x - 0.02, x + 0.07, 1.1, 3, 39.62 + i * 0.13, 39.65 + i * 0.13); }
     rod('fireRed', [-15.62, 2.7, 37.9], [-15.62, 9.4, 37.9], 0.09); rod('fireRed', [-15.62, 2.7, 37.9], [-16.6, 2.6, 36.8], 0.08); // 紅色消防管與灰色線管
     for (const h of [3, 5, 7]) flat('steel', -15.75, -15.45, h, h + 0.04, 37.8, 38);
-    for (const [x, z, s] of [[-9.6, 43, 0.8], [-8.6, 42.95, 0.7], [9.5, 42.7, 1.1], [7.4, 42.9, 0.7]]) lumps.push({ color: 'bush', at: [x, s * 0.45, z], size: [s * 0.5, s * 0.5, s * 0.4], rot: x });
-    for (let i = 0; i < 14; i++) lumps.push({ color: i % 2 ? 'bush' : 'garden', at: [8.4 + (i * 7 % 10) / 5, 0.5 + (i % 5) * 0.32, 42.35 - Math.abs(i % 5 - 2) * 0.05], size: [0.45, 0.35, 0.28], rot: i }); // 攀在牆邊的爬藤
+    for (const [x, z, s] of [[-10.15, 42.8, 0.8], [-7.35, 42.35, 0.7], [10.75, 42.5, 1.1], [7.6, 42.9, 0.7]]) lumps.push({ color: 'bush', at: [x, s * 0.45, z], size: [s * 0.5, s * 0.5, s * 0.4], rot: x });
+    for (let i = 0; i < 14; i++) lumps.push({ color: i % 2 ? 'bush' : 'garden', at: [10.75 + (i * 7 % 10) / 12, 0.4 + (i % 5) * 0.32, 41.55 + (i % 3) * 0.22], size: [0.36, 0.35, 0.3], rot: i }); // 攀在牆邊的爬藤
   }
 
   // ---- 後棟東端：抿石子台階、斜牆、無障礙坡道，樹下的七里香矮籬 ----

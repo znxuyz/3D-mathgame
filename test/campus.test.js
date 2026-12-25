@@ -368,3 +368,14 @@ test('教室的踢腳板不會穿出前棟正面的牆', () => {
   const out = world.boxes.filter(b => b.color === 'dark' && b.y1 - b.y0 < 0.2 && b.z0 < -6.6 && b.z1 > -6);
   assert.deepEqual(out, []);
 });
+
+test('地下室南端兩側的台階通到戶外的黑門，開門才能進出', () => {
+  const w = buildWorld(), ph = createPhysics(w.boxes, w.pits);
+  const go = (p, path) => { for (const [x, z] of path) for (let i = 0; i < 900 && Math.hypot(x - p.x, z - p.z) > 0.1; i++) { const d = Math.hypot(x - p.x, z - p.z); ph.step(p, (x - p.x) / d * 3, (z - p.z) / d * 3, false, 1 / 60); } return p; };
+  for (const m of [-8.7, 9.4]) {
+    const p = createPlayer(m, 33, level(0) + 0.05), door = w.doors.find(d => d.pair === `basement${m}`);
+    go(p, [[m, 43]]); assert.ok(p.z < 40.2, '門關著要擋住'); near(p.y, 0, 0.05);
+    toggle(w.doors, door, createPlayer(0, 0)); go(p, [[m, 43]]); near(p.z, 43, 0.15); near(p.y, 0, 0.1);
+    go(p, [[m, 33]]); near(p.y, level(0), 0.05); near(p.z, 33, 0.15);
+  }
+});

@@ -707,8 +707,9 @@ export function buildWorld() {
 
   // 中棟南端：兩側圓弧角、中央弧面
   const y1f = FLOOR0 + FLOOR_H;
-  for (const [a, b] of [[-12.7, -10], [10.7, 13.5]]) box('whiteTile', a, b, 0, y1f - 0.3, 37.15, 40.2); box('whiteTile', -10, -7.3, 0, y1f - 0.3, 40.15, 40.2); box('whiteTile', 8.1, 10.7, 0, y1f - 0.3, 40.15, 40.2);
-  buildBasement({ box, arcs, top: y1f - 0.3 });
+  for (const [a, b] of [[-12.7, -10], [10.7, 13.5]]) box('whiteTile', a, b, 0, y1f - 0.3, 37.15, 40.2);
+  buildBasement({ box, arcs, top: y1f - 0.3, rod, door });
+  for (const [a, b] of [[-12.7, -10], [10.7, 13.5]]) box('slab', a, b, y1f - 0.3, y1f, 37, 37.15); // 補上地下室挑高處天花板的縫
   box('slab', -10, 10.7, y1f - 0.3, y1f, 37, 40.2); box('whiteTile', -12.7, -10, y1f - 0.3, r2 - 0.3, 37.15, 40.2); box('whiteTile', 10.7, 13.5, y1f - 0.3, r2 - 0.3, 37.15, 40.2);
   for (const x of [-12.7, 13.5]) {
     rod('whiteTile', [x, 0, 39.9], [x, r3 + 0.9, 39.9], 2.7); rod('roofDark', [x, r3 + 0.9, 39.9], [x, r3 + 0.92, 39.9], 2.45);
