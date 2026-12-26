@@ -110,7 +110,8 @@ test('羽球館可以從兩側鐵捲門進出，台階與折返坡道都能上�
   walk(p, [[25.4, 25], [25.4, 22]]); near(p.y, 1); // 準備室
   walk(p, [[25.4, 25], [27, 24.8], [27, 19.6], [28.6, 19.6], [28.6, 25]]); near(p.y, 0);
   walk(p, [[28.6, 19.6], [27, 19.6], [27, 25]]); near(p.y, 1);
-  walk(createPlayer(31, 37.6), [[27, 37.6]]); // 器材室
+  for (let z = 19; z < 23.35; z += 0.05) assert.ok(physics.hits(29.5, 0.6, z).length, `坡道外側在 z=${z.toFixed(2)} 有缺口`);
+  const q = walk(createPlayer(31, 37.6), [[27, 37.6], [27.2, 39.8]]); assert.match(placeAt(q.x, q.y, q.z, world.rooms), /體育器材室$/);
 });
 
 test('中棟二樓的室內走廊連通東、西走廊', () => {
@@ -132,7 +133,11 @@ test('平面圖上的教室與處室都有，而且門口都走得進去', () =>
 });
 
 test('每層樓的廁所都進得去', () => {
-  assert.equal(world.rooms.filter(r => r.wc).length, 8); // 前棟東西各三間、後棟兩間（進門測試已涵蓋）
+  assert.equal(world.rooms.filter(r => r.name === '廁所').length, 8); // 前棟東西各三間、後棟兩間（進門測試已涵蓋）
+  for (const [n, x] of [['男廁', 6.6], ['女廁', -6.9]]) { // 大辦公室兩側通道旁
+    assert.equal(world.rooms.filter(r => r.name === n && r.wc).length, 1, n);
+    walk(createPlayer(x, 12, level(1) + 0.05), [[x, 10], [x, 8.6]]);
+  }
 });
 
 for (const [name, x, inner] of [['東', 14.8, 9.7], ['西', -14, -8.9]]) {

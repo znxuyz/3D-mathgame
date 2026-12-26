@@ -608,7 +608,7 @@ for (const place of PLACES.filter(p => p.spawn)) {
 
 { // 直接前往某間教室門口
   const select = $('room');
-  const named = world.rooms.map((r, i) => ({ ...r, i })).filter(r => r.door && !r.wc);
+  const named = world.rooms.map((r, i) => ({ ...r, i })).filter(r => r.door && (!r.wc || r.solo));
   for (const floor of [1, 2, 3]) {
     const g = document.createElement('optgroup');
     g.label = `${floor} 樓`;

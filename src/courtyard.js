@@ -88,7 +88,9 @@ export function buildCourtyard({ FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, b
     box('whiteTile', ...X(-0.1, 0.02), foot, y + h, z0, z1); box('pinkTile', ...X(-0.2, -0.1), y, y + h, z0, z1); flat('sill', ...X(-0.24, 0.06), y + h, y + h + 0.06, z0, z1); flat('sill', ...X(-0.215, -0.2), y + 0.012, y + 0.12, z0, z1);
   };
   parapet(X0, -1, 9.4, B0, y1, 0.9, 0); parapet(X1, 1, F0, G0, y1, 0.9, 0); parapet(X1, 1, G1, B0, y1, 0.9, 0);
-  parapet(X0, -1, F0, B0, y2, RAIL, y2 - 0.45); parapet(X1, 1, F0, G0, y2, RAIL, y2 - 0.45); parapet(X1, 1, G1, B0, y2, RAIL, y2 - 0.45);
+  parapet(X0, -1, F0, B0, y2, RAIL, y2 - 0.45);
+  box('whiteTile', -63.06, X0, y2 - 0.45, y2 + RAIL, F0 - 0.02, F0 + 0.06); box('pinkTile', -62.85, X0 + 0.2, y2, y2 + RAIL, F0 - 0.08, F0 - 0.02); flat('sill', -63.09, X0 + 0.24, y2 + RAIL, y2 + RAIL + 0.06, F0 - 0.12, F0 + 0.1); box('whiteTile', -63.06, X0, 0, y1 + 0.9, F0 - 0.02, F0 + 0.22); // 前棟西端比連廊寬半公尺：用一道轉角矮牆把兩邊接起來
+  parapet(X1, 1, F0, G0, y2, RAIL, y2 - 0.45); parapet(X1, 1, G1, B0, y2, RAIL, y2 - 0.45);
   for (const [x, a, b] of [[X0 - 0.02, F0, B0], [X1 - 0.12, F0, G0], [X1 - 0.12, G1, B0]]) { box('whiteTile', x, x + 0.14, r2 - 0.45, r2 + 0.9, a, b); flat('sill', x - 0.05, x + 0.19, r2 + 0.9, r2 + 0.96, a, b); }
   for (const y of [y1, y2]) {
     for (const z of [9.2, C - 0.2, G1 - 0.05]) box('whiteTile', X0 - 0.02, X0 + 0.4, y, y + H, z, z + 0.4);
