@@ -25,7 +25,7 @@ export function buildPresumed({ y1, y2, y3, box, flat, rod, block, text, desk, o
   };
 
   { // 校長室：辦公桌在西側、會客沙發在東側
-    const y = y2, x0 = -7.9, x1 = 8.7, z0 = 6.7, z1 = 12.7; base(y, x0, x1, z0, z1, 'oakFloor');
+    const y = y2, x0 = -8.4, x1 = 9.2, z0 = 6.7, z1 = 12.7; base(y, x0, x1, z0, z1, 'oakFloor'); for (const [a, b] of [[-12.3, x0], [x1, 13.1]]) { flat('oakFloor', a, b, y, y + 0.012, 11.2, z1); flat('ceilPanel', a, b, y + 2.95, y + 3, 11.2, z1); }
     desk(-5.2, y, 10, E, 'white', 1.8, 0.9); officeChair(-6.1, y, 10, -E, 'screen'); monitor(-5.3, y + 0.75, 10.5, -E); papers(-5.1, y + 0.75, 9.5, 4, 1);
     shelf(x0 + 0.02, x0 + 0.4, 8, 12.2, y, 2.1, 5, 'e'); fileCabinet(-4.5, -1.4, z1 - 0.45, z1 - 0.02, y, 'n');
     sofa(5.2, y, 11.9, 2.1, 'n', 'trunk'); sofa(5.2, y, 9, 2.1, 's', 'trunk'); sofa(7.5, y, 10.4, 0.95, 'w', 'trunk'); table('greyWood', 5.2, y, 10.45, 1.3, 0.65, 0.42, 'dark');

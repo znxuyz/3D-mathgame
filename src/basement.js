@@ -70,7 +70,7 @@ export function buildBasement({ box, arcs, polys, top, rod, door }) {
   for (const [a, b, c, d] of [[X0 - 0.2, X1 + 0.2, N0 - 0.2, VOID], [V0 - 0.2, V1 + 0.2, VOID, 37.15], [-16.6, V0 - 0.2, VOID, 36.6], [S0, S1, 37.15, 40]]) box('concrete', a, b, Y - 0.3, Y, c, d);
   slices.slice(1).forEach((b, i) => box('concrete', slices[i], b, Y - 0.3, Y, 40, Math.max(arcZ(slices[i]), arcZ(b))));
   // ---- 大廳四周的牆、天花板、柱子與燈 ----
-  wall(X0 - 0.2, X0, N0 - 0.2, VOID + 0.2); wall(X1, X1 + 0.2, N0 - 0.2, VOID + 0.2); wall(X0, -8.05, N0 - 0.2, N0); wall(8.85, X1, N0 - 0.2, N0);
+  wall(X0 - 0.2, X0, N0 - 0.2, VOID + 0.2); wall(X1, X1 + 0.2, N0 - 0.2, VOID + 0.2); wall(X0, -8.45, N0 - 0.2, N0); wall(9.25, X1, N0 - 0.2, N0);
   wall(-11.9, 12.7, HALL - 0.2, HALL); wall(X0 - 0.2, X0, VOID + 0.2, 32.6); wall(-16.5, X0 - 0.2, 32.4, 32.6); box('slab', -16.6, -16.5, Y, 0.9, 32.4, 36.6); box('concrete', V1, X1 + 0.2, Y - 0.3, Y, VOID, 34.7); wall(X1, X1 + 0.2, VOID, 32.7); wall(V1, V1 + 0.2, VOID, VOID + 0.2); flat('white', V1 + 0.2, X1, -0.03, 0, VOID, 32.7); flat('steel', 14.1, 15.3, -0.1, -0.03, 31.05, 31.35); flat('lamp', 14.12, 15.28, -0.125, -0.1, 31.15, 31.25); // 電梯廳（位置依一樓電梯往下推）
  
   for (const [a, b, c, d] of [[X0, X1, HALL, VOID], [X0, -11.9, N0, HALL], [12.7, X1, N0, HALL], [X0, V0 - 0.2, VOID, 32.6]]) flat('white', a, b, -0.03, 0, c, d);

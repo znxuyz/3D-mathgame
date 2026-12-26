@@ -1,6 +1,6 @@
 // 大辦公室兩側通道旁的男廁、女廁：各在川堂樓梯間與辦公室之間，門開在通往拱形門的通道上。
 // 內部沒有照片，隔間數、洗手台與磁磚配色依一般校舍推測。
-export const TOILETS = { z0: 6.7, z1: 11.1, half: 0.46, list: [{ name: '男廁', x0: 5.8, x1: 8.8, door: 6.6, side: 1 }, { name: '女廁', x0: -8, x1: -4.7, door: -6.9, side: -1 }] };
+export const TOILETS = { z0: 6.7, z1: 11.1, half: 0.46, list: [{ name: '女廁', x0: 5.8, x1: 9.25, door: 6.6, side: 1 }, { name: '男廁', x0: -8.45, x1: -4.7, door: -6.9, side: -1 }] };
 
 export function buildToilets({ y, box, rod, door, signs, rooms }) {
   const { z0, z1, half } = TOILETS, flat = (c, ...r) => box(c, ...r, false);
@@ -32,11 +32,11 @@ export function buildToilets({ y, box, rod, door, signs, rooms }) {
       door({ x: w0 + 0.005, z: F, y: y + 0.1, w: w1 - w0 - 0.01, h: 1.88, dir: [1, 0], into: [0, -1], swing: 1.35, style: 'plain', open: seat });
     };
     const S = W / 3; for (let i = 0; i < 3; i++) { const [m] = U(i * S, (i + 1) * S); stall(i * S, (i + 1) * S, m + 0.12, m + 0.74, i === 2); }
-    if (men) for (const z of [8.6, 9.25]) { // 小便斗與隔板
+    if (men) for (const z of [8.6, 9.3, 10]) { // 小便斗與隔板
       box('white', ...U(0.012, 0.3), y + 0.45, y + 1.05, z - 0.17, z + 0.17); flat('frostGrey', ...U(0.3, 0.303), y + 0.6, y + 1, z - 0.12, z + 0.12); flat('white', ...U(0.3, 0.38), y + 0.45, y + 0.6, z - 0.17, z + 0.17); flat('steel', ...U(0.012, 0.08), y + 1.2, y + 1.32, z - 0.05, z + 0.05);
       box(tint, ...U(0.012, 0.42), y + 0.5, y + 1.3, z + 0.36, z + 0.385);
     } else for (const z of [9]) { // 再一排置物台與尿布台
-      box('steelCream', ...U(0.012, 0.42), y + 0.8, y + 0.86, z - 0.3, z + 1.5); flat('white', ...U(0.012, 0.16), y + 1, y + 1.5, z + 0.1, z + 0.95);
+      box('steelCream', ...U(0.012, 0.42), y + 0.8, y + 0.86, z - 0.45, z + 1.15); flat('white', ...U(0.012, 0.16), y + 1, y + 1.5, z + 0.1, z + 0.95);
     }
     // 洗手台、水龍頭、鏡子、給皂機（靠樓梯間那面牆）
     const Q = W - 0.012; box('marble', ...U(W - 0.5, Q), y + 0.74, y + 0.82, 8.55, 10.35); box('whiteTile', ...U(W - 0.44, Q), y + 0.012, y + 0.74, 8.6, 10.3);

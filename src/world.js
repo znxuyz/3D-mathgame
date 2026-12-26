@@ -231,7 +231,7 @@ export function buildWorld() {
     const inGap = (level, p) => gaps.some(g => g.levels.includes(level) && p > g.a0 - 0.3 && p < g.a1 + 0.3);
     const W = CORRIDOR + 0.2, colAt = (e, L) => (L || bulge0) && bulge.find(([g0, g1]) => e > g0 && e < g1 + 0.2)?.[1] || Math.min(Math.max(e - 0.2, a0), a1 - 0.4); // 柱子讓到圓弧開口的旁邊
     // 折返樓梯：左道往內上半層 → 平台 → 右道折回走廊。D0 起步、D1 平台前緣、D2 平台後緣
-    const D0 = 3.6, D1 = 5.7, D2 = 7.3;
+    const D0 = 3.6, D1 = 5.7, D2 = bare && side !== 'n' ? 6.9 : 7.3; // 川堂兩側的平台較淺，後面整塊是廁所
 
     if (!bare) for (let L = 0; L <= floors; L++) {
       const top = FLOOR0 + L * FLOOR_H, y0 = L ? top - SLAB : 0;
@@ -476,12 +476,12 @@ export function buildWorld() {
   // 2 中棟（三層）：東西兩側走廊，三個樓層都接前棟；西側一、二樓接後棟
   wing({
     side: 'w', a0: 6.5, a1: 37, edge: -15.5, depth: 15.9, floors: 3, upperC: 'epoxy', tray: true, endRails: [false, true], skin: true, bulge: [[12.9, 17.1]],
-    bays: [6.5, 16.67, 26.83].map((a, i) => ({ type: 'open', a0: a, a1: a + 10.17, hole: [[6.7, 11.1, 3.6, 7.3], undefined, [32.6, 36.3, 0, CORRIDOR]][i], pit: [[[6.7, 11.1, 3.6, 7.3]], undefined, [[29.7, 32.6, 3.2, 15.9], [32.6, 36.3, 0, 15.9], [36.3, 37, 3.2, 15.9]]][i] })),
+    bays: [6.5, 16.67, 26.83].map((a, i) => ({ type: 'open', a0: a, a1: a + 10.17, hole: [[6.7, 11.1, 3.6, 6.9], undefined, [32.6, 36.3, 0, CORRIDOR]][i], pit: [[[6.7, 11.1, 3.6, 6.9]], undefined, [[29.7, 32.6, 3.2, 15.9], [32.6, 36.3, 0, 15.9], [36.3, 37, 3.2, 15.9]]][i] })),
     gaps: [{ levels: [0], a0: BACK.edge, a1: BACK.edge + 3 }, { levels: [0], a0: BACK.edge + 3, a1: 31.5 }, { levels: [1], a0: BACK.edge, a1: 31.5 }, { levels: [0, 1, 2], a0: 31.5, a1: 37 }],
   });
   wing({
     side: 'e', a0: 6.5, a1: 37, edge: 16.3, depth: 15.9, floors: 3, upperC: 'epoxy', endRails: [false, true], exits: [[23.5, 26.5]], bulge: [[12.9, 17.1]], bulge0: false,
-    bays: [6.5, 16.67, 26.83].map((a, i) => ({ type: 'open', a0: a, a1: a + 10.17, hole: i ? undefined : [6.7, 11.1, 3.6, 7.3], pit: [[[6.7, 11.1, 3.6, 7.3]], undefined, [[29.7, 37, 3.2, 15.9]]][i] })),
+    bays: [6.5, 16.67, 26.83].map((a, i) => ({ type: 'open', a0: a, a1: a + 10.17, hole: i ? undefined : [6.7, 11.1, 3.6, 6.9], pit: [[[6.7, 11.1, 3.6, 6.9]], undefined, [[29.7, 37, 3.2, 15.9]]][i] })),
   });
   // 川堂兩側的樓梯：分別朝中棟的東、西走廊開口，另有往地下室的一道
   const phrases = {
@@ -489,7 +489,7 @@ export function buildWorld() {
     w: ['Making Orders  點餐', 'May I take your order?  我能幫您點餐嗎？', "Yes, I'd like chicken.  是的，我要來份雞肉。", "What's today's special?  今日特餐是什麼？", 'How would you like your steak?  牛排要幾分熟？', 'Well done / Medium well.  全熟/七分熟。'],
   };
   for (const [side, edge] of [['w', -15.5], ['e', 16.3]]) {
-    wing({ side, a0: 6.6, a1: 11.2, edge, depth: 7.5, floors: 3, bare: true, bays: [{ type: 'stair', a0: 6.6, a1: 11.2, down: true, phrases: phrases[side], ...(side === 'e' ? { riser: '#c9c4ba', ink: '#26306e' } : { riser: '#4a3028', ink: '#ffffff' }) }] });
+    wing({ side, a0: 6.6, a1: 11.2, edge, depth: 7.05, floors: 3, bare: true, bays: [{ type: 'stair', a0: 6.6, a1: 11.2, down: true, phrases: phrases[side], ...(side === 'e' ? { riser: '#c9c4ba', ink: '#26306e' } : { riser: '#4a3028', ink: '#ffffff' }) }] });
     const s = side === 'e' ? 1 : -1, wall = side === 'e' ? 13.3 : -12.5, X = (a, b) => [Math.min(wall + s * a, wall + s * b), Math.max(wall + s * a, wall + s * b)];
     box('steel', ...X(-0.2, 0.06), FLOOR0 + 2.55, FLOOR0 + 3.05, 6.7, 11.1); // 鐵捲門箱
     for (let L = 0; L < 3; L++) { const y = FLOOR0 + L * FLOOR_H; box('pinkTile', ...X(-0.2, 0), y + (L ? 2.6 : 3.05), y + 3.3, 6.7, 11.1); for (const z of [6.5, 11.05]) box('pinkTile', ...X(-0.25, 0.02), y, y + 3.3, z, z + (z > 11 ? 0.25 : 0.45)); }
@@ -606,11 +606,11 @@ export function buildWorld() {
   }, {
     walls: [['x', 6.5, WX, EX + 0.2, 0.5], ['z', WX, 11.1, 29.7, 15.5, 27], ['z', WX, 32.5, 37], ['z', EX, 11.1, 29.7, 19.1, 21.1, 28.4], ['x', 12.7, -12.3, EX], ['x', 20, -12.3, EX],
       ['z', 0.4, 12.9, 20], ['z', -4, 20.2, 29.5], ['z', 5, 20.2, 29.5], ['x', 24.75, 5.2, EX], ['x', INNER, WX + 0.2, EX, -2.8]],
-    rooms: [['校長室', -7.9, 8.7, 6.7, 12.7, 'n', 0.5], ['食育美學堂', -12.3, 0.4, 12.9, 20, 'w', 15.5], ['校史室', 0.6, EX, 12.9, 20, 'e', 19.1],
+    rooms: [['校長室', -8.35, 9.15, 6.7, 12.7, 'n', 0.5], ['食育美學堂', -12.3, 0.4, 12.9, 20, 'w', 15.5], ['校史室', 0.6, EX, 12.9, 20, 'e', 19.1],
       ['資訊室', -12.3, -4, 20.2, 29.5, 'w', 27], ['人事室', 5.2, EX, 20.2, 24.75, 'e', 21.1], ['主計室', 5.2, EX, 24.95, 29.5, 'e', 28.4],
       ['電腦教室', -3.8, 5, 20.2, 29.5, 's', -2.8], ['資科程創教室', -9.8, 10.5, 32.7, 42.2, 'c', 0]],
   }, {
-    walls: [['x', 6.5, WX, EX + 0.2, ...AV.doors], ['z', WX, 11.1, 37, 13.5, 25, LIB.doors[0]], ['z', EX, 11.1, 37, 15, LIB.doors[1]], ['z', AV.x0 - 0.2, 6.7, 28.2], ['z', AV.x1, 6.7, 28.2], ['x', 11.1, -8.1, AV.x0 - 0.2], ['x', 11.1, AV.x1, 8.9],
+    walls: [['x', 6.5, WX, EX + 0.2, ...AV.doors], ['z', WX, 11.1, 37, 13.5, 25, LIB.doors[0]], ['z', EX, 11.1, 37, 15, LIB.doors[1]], ['z', AV.x0 - 0.2, 6.7, 28.2], ['z', AV.x1, 6.7, 28.2], ['x', 11.1, -8.5, AV.x0 - 0.2], ['x', 11.1, AV.x1, 9.3],
       ['x', 21.5, -12.3, AV.x0 - 0.2], ['x', AV.z1, AV.x0, AV.x1], ['x', 28.2, -12.3, EX]],
     rooms: [['個團輔室', -12.3, AV.x0 - 0.2, 11.3, 21.5, 'w', 13.5], ['陽光教室(3)', -12.3, AV.x0 - 0.2, 21.7, 28.2, 'w', 25], ['視聽教室', AV.x0, AV.x1, AV.z0, AV.z1, 'n', AV.doors[0]],
       ['圖書館', LIB.x0, LIB.x1, LIB.z0, 42.2, 'w', LIB.doors[0]], ['音樂教室', AV.x1 + 0.2, EX, 11.3, 28.2, 'e', 15]],

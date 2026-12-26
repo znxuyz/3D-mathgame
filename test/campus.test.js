@@ -134,7 +134,7 @@ test('平面圖上的教室與處室都有，而且門口都走得進去', () =>
 
 test('每層樓的廁所都進得去', () => {
   assert.equal(world.rooms.filter(r => r.name === '廁所').length, 8); // 前棟東西各三間、後棟兩間（進門測試已涵蓋）
-  for (const [n, x] of [['男廁', 6.6], ['女廁', -6.9]]) { // 大辦公室兩側通道旁
+  for (const [n, x] of [['女廁', 6.6], ['男廁', -6.9]]) { // 大辦公室兩側通道旁
     assert.equal(world.rooms.filter(r => r.name === n && r.wc).length, 1, n);
     walk(createPlayer(x, 12, level(1) + 0.05), [[x, 10], [x, 8.6]]);
   }
