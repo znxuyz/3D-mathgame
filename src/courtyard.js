@@ -1,4 +1,6 @@
 // 依照片重建：中庭、西側兩層連廊與月洞圓環、教室走廊的細部、西側停車場與車道。
+import { vehicles } from './car.js';
+
 export function buildCourtyard({ FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, bar, rod, boxes, signs, polys, arcs, lumps, trees, paint, blocker, arcPoints, solidPoly }) {
   const y1 = FLOOR0, y2 = FLOOR0 + FLOOR_H, r2 = FLOOR0 + 2 * FLOOR_H, r3 = FLOOR0 + 3 * FLOOR_H, H = FLOOR_H - SLAB;
   const flat = (c, ...v) => box(c, ...v, false), F0 = 6.5, B0 = BACK.edge, E = Math.PI / 2;
@@ -138,15 +140,7 @@ export function buildCourtyard({ FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, b
   polys.push({ color: 'line', points: [[-68.3, -24.6], [-67.6, -23.4], [-69, -23.4]], y0: 0, y1: 0.03 }); paint('line', -68.42, -68.18, -23.4, -21.6, 1.5);
   beam('roofUnder', [-73.4, 2.62, 13.4], [4.9, 0.1, 55.8], [0, 0, 0.06]); beam('dark', [-73.4, 2.52, 13.4], [4.7, 0.08, 55.6], [0, 0, 0.06]); flat('concrete', -70.98, -70.9, 2.68, 2.86, -14.5, 41.3);
   for (let z = -14; z <= 41.5; z += 5.5) { box('dark', -74.9, -74.65, 0, 2.4, z - 0.12, z + 0.12); bar('dark', [-74.7, 1.7, z], [-73.4, 2.45, z], 0.14); flat('dark', -75.7, -71.1, 2.34, 2.46, z - 0.06, z + 0.06); }
-  const car = (x, z, rot, c, tall = 0) => { // 車頭朝 +a；不放車牌
-    const cs = Math.cos(rot), sn = Math.sin(rot), P = (k, a0, a1, h0, h1, b0, b1, tilt = 0) => { const a = (a0 + a1) / 2, b = (b0 + b1) / 2; beam(k, [x + a * cs + b * sn, (h0 + h1) / 2, z - a * sn + b * cs], [a1 - a0, h1 - h0, b1 - b0], [0, rot, tilt]); };
-    const h = 1.42 + tall; P(c, -2.15, 2.1, 0.32, 0.86, -0.87, 0.87); P(c, -2, 0.75, 0.8, 0.96, -0.85, 0.85); P(c, 0.7, 2.05, 0.8, 0.92, -0.82, 0.82, -0.07);
-    P('screen', -1.75, 0.45, 0.94, h - 0.05, -0.76, 0.76); P(c, -1.65, 0.3, h - 0.07, h, -0.74, 0.74); P('screen', 0.33, 0.9, 1.08, 1.13, -0.74, 0.74, -0.75); P(c, -1.95, -1.6, 0.94, h - 0.2, -0.78, 0.78);
-    for (const a of [-0.62, -0.02]) for (const b of [-0.775, 0.755]) P(c, a, a + 0.07, 0.94, h - 0.04, b, b + 0.02);
-    for (const a of [-1.35, 1.3]) for (const b of [-0.9, 0.7]) { P('screen', a - 0.32, a + 0.32, 0.12, 0.54, b, b + 0.2); P('screen', a - 0.21, a + 0.21, 0.01, 0.65, b, b + 0.2); P('steel', a - 0.19, a + 0.19, 0.14, 0.52, b + (b < 0 ? -0.01 : 0.19), b + (b < 0 ? 0 : 0.21)); }
-    P('dark', 2.08, 2.12, 0.42, 0.68, -0.5, 0.5); for (const b of [-0.8, 0.5]) { P('white', 2.08, 2.12, 0.66, 0.8, b, b + 0.3); P('red', -2.17, -2.13, 0.7, 0.84, b, b + 0.3); }
-    const w = Math.abs(cs) * 2.1 + Math.abs(sn) * 0.9, d = Math.abs(sn) * 2.1 + Math.abs(cs) * 0.9; blocker(x - w, x + w, z - d, z + d, h);
-  };
+  const { car } = vehicles({ beam, blocker });
   [['white', 0.2], ['screen'], ['steel'], ['white', 0.25], ['dark', 0.2], ['steelBlue'], ['white'], ['screen', 0.2], ['steel', 0.2], ['white', 0.2]].forEach(([c, t], i) => car(-73.2, -11.5 + i * 3.1 + (i > 6 ? 0.8 : 0), 0, c, t));
   car(-73.2, 39.6, 0, 'steelBlue', 0.25); car(-73.2, 36.1, 0, 'white', 0.3);
   car(-66.5, -19, -E, 'steel', 0.35); car(-66.4, -25, -E, 'white', 0.2);

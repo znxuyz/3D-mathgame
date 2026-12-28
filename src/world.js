@@ -17,6 +17,7 @@ import { buildBasement, inHall, PITS, groundHole } from './basement.js';
 import { buildLift } from './lift.js';
 import { addDoor } from './doors.js';
 import { buildAiCenter } from './ai-center.js';
+import { buildEastEnd } from './eastend.js';
 import { CUSTOM, buildRooms } from './rooms.js';
 import { TOILETS, buildToilets } from './toilets.js';
 import { buildOutdoor } from './outdoor.js';
@@ -36,7 +37,7 @@ export const COLORS = {
   glass2: 0x5f8f93, floor: 0x6b8274, palm: 0x5f7f45, hedgeDark: 0x4a6a3a, cone: 0x9be52f, red: 0xd2402f, yellow: 0xf0c230, mural: 0x7cc3e6, wood: 0xc79c63, classFloor: 0xd8cdb8, board: 0x2f5b49, screen: 0x1d2733,
   pinkTile: 0xf0bfb0, whiteTile: 0xe6e6e2, lilac: 0xc6c4d2, floorTile: 0xb0949a, terrazzo: 0xaaa59a, granite: 0xb8a9a0, glassBlock: 0x7f918f,
   sill: 0x87988a, cyan: 0x25b9c6, maroon: 0x4f2d2a, stepGrey: 0x9a958c, lime: 0x7fb03c, sofa: 0x5b93d6, paleBlue: 0xcfdbe4,
-  roofDark: 0x55585a, skylight: 0x5f5e5a, matRed: 0x8a4a42, matGreen: 0x3f5148, cabin: 0xb4babd, roofUnder: 0xa4a9ab, aiBlue: 0x5a8f9f, soffit: 0x4a7b86, fascia: 0xa6c6cd, cream: 0xeae5d8, creamOut: 0xe6e4d2, blind: 0xd6d0bf, frost: 0x93c1c0, frostGrey: 0xa9b3b4, greenWall: 0x86c283, vinylWood: 0x87604f, floorWhite: 0xd3dbd8, pebble: 0xa7a59f, greyWood: 0xb09a86, deskBlue: 0x6fa9d0, deskYellow: 0xe3b04f, steelBlue: 0x8394a8, pinkRack: 0xc8407c, lavender: 0xd9d2ea, terrTile: 0xa3a39d, desk: 0xd9b27c, tableTop: 0xa8755f, curtain: 0xb8a69f, cabinet: 0x3f7fc0, grass: 0x8fa568, mint: 0xa8cdbf, washed: 0xcbc5bc, ceiling: 0xe2e1dc, lamp: 0xffffff, troffer: 0xffffff, acoustic: 0xfdfdfc, chips: 0x9c9c95, classGreen: 0x5a7664, maple: 0xe3c79c, chairTeal: 0x2f8577, glossBlack: 0x11141a, chair: 0x2450c4, lightGreen: 0x7fce8f, blockWhite: 0xebe7db, stage: 0x65393b, net: 0x2a3036, navy: 0x2f4a78, vinyl: 0xcfc8c1, epoxy: 0x84696d, rubber: 0x5b6468, soil: 0x7d6a52, brown: 0x8c7565, amber: 0xe0a035,
+  roofDark: 0x55585a, skylight: 0x5f5e5a, matRed: 0x8a4a42, matGreen: 0x3f5148, cabin: 0xb4babd, roofUnder: 0xa4a9ab, aiBlue: 0x6a859c, soffit: 0x35506e, fascia: 0x9ba5b0, cream: 0xeae5d8, creamOut: 0xe6e4d2, blind: 0xd6d0bf, frost: 0x93c1c0, frostGrey: 0xa9b3b4, greenWall: 0x86c283, vinylWood: 0x87604f, floorWhite: 0xd3dbd8, pebble: 0xa7a59f, greyWood: 0xb09a86, deskBlue: 0x6fa9d0, deskYellow: 0xe3b04f, steelBlue: 0x8394a8, pinkRack: 0xc8407c, lavender: 0xd9d2ea, terrTile: 0xa3a39d, desk: 0xd9b27c, tableTop: 0xa8755f, curtain: 0xb8a69f, cabinet: 0x3f7fc0, grass: 0x8fa568, mint: 0xa8cdbf, washed: 0xcbc5bc, ceiling: 0xe2e1dc, lamp: 0xffffff, troffer: 0xffffff, acoustic: 0xfdfdfc, chips: 0x9c9c95, classGreen: 0x5a7664, maple: 0xe3c79c, chairTeal: 0x2f8577, glossBlack: 0x11141a, chair: 0x2450c4, lightGreen: 0x7fce8f, blockWhite: 0xebe7db, stage: 0x65393b, net: 0x2a3036, navy: 0x2f4a78, vinyl: 0xcfc8c1, epoxy: 0x84696d, rubber: 0x5b6468, soil: 0x7d6a52, brown: 0x8c7565, amber: 0xe0a035,
   brickPath: 0xa3706d, brickGrey: 0x9b9c94, brickGreen: 0x93a08c, worn: 0xdcd6d2, leafFall: 0x9a6a45, bush: 0x4f8a3a, leafy: 0x5a9a4c, hedgeTop: 0x86a83f, benchGrey: 0x6a6460, fenceGreen: 0x2f6a4c, chain: 0x7f9a8c, playMat: 0x4a4e57, swingBlue: 0x2f4fb0, slideBlue: 0x2f6fd8, playWood: 0x6b4a3c, fireRed: 0xc03a4c, roofBrown: 0xa8674a, courtGreen: 0x4a8073, courtRed: 0xa8505a, padBlue: 0x24489a, coneOrange: 0xe8613a, gutter: 0x8a9a72, fieldGreen: 0x478478, fieldBlue: 0x4468c8, fieldPeach: 0xe0ab9b, diamond: 0xa78f93, orangeBrick: 0xd09a72, stageFloor: 0xa39e97, stageTeal: 0x3aa09c, gravel: 0xa9acb0, tyreGreen: 0x6f9270, tyreCream: 0xdcc58c, tyreBrown: 0x8a5446,
   flagWhite: 0xf6f4ee, flagSky: 0x6fb0dc, flagGold: 0xecae45, flagNavy: 0x34449c, bldGreen: 0x4a7f45, bldGrey: 0xa39c98, bldTan: 0xc79c86, bldCream: 0xdcd2c0,
   avFloor: 0xb3aa9e, avRiser: 0x6e4c36, avPink: 0xc25a9e, avLilac: 0xc4bfcb, seatBlue: 0x3f6fae, seatNavy: 0x2c3f86, libBlue: 0x4a55b8, libBlue2: 0x343c92, libWood: 0x86604f, libGrey: 0x5d5d60, libGrey2: 0x6d6c6e, libGrey3: 0x565558, libNavy: 0x3a4660, shelfGrey: 0x8d8780, shelfYellow: 0xd9c43f,
@@ -44,7 +45,7 @@ export const COLORS = {
   oakFloor: 0xc9ae88, oak: 0xd8a860, kraft: 0xc09a68, blindGreen: 0x8fa397, blindBlue: 0x7f9fae, posterPink: 0xe3b0bb, cork: 0xb9946a, basketGreen: 0x35b04a,
   tileBlue: 0x9298a6, tileCream: 0xdcd2ae, tileTeal: 0x76998f, sofaRed: 0x5c2527, marble: 0x9fc0ad, peachWood: 0xc58d78, deepGreen: 0x3c5a58, deskGreen: 0x3f937f, glassLight: 0xdde6e2, leaf: 0x3f7a45,
   deepTeal: 0x24555c, carton: 0xb98f61, cartonTape: 0xd8bd92, zebra: 0xf0efe8, frosted: 0xdfe9e6, pinkTop: 0xe6c6c6, mintTop: 0xcfe2dd, steelCream: 0xd9d6c6, tote: 0xd990bd, peach: 0xecc49f, brickRed: 0xa4534a, aiSky: 0x2f86c4, vinylTile: 0xd2cbb8, ceilPanel: 0xe0dfda, plaid: 0x7d5358,
-  paver: 0x8d6a6c, pebbleWhite: 0xf1f0ea, pebbleDark: 0x4a4f58, darkWood: 0x54423b, deck: 0x7f5a4a, moon: 0xb9bacb, rock: 0xd8cfc4, blueMetal: 0x2f72c8, postGrey: 0x77797c, grassBlock: 0x7c8170,
+  paver: 0x8d6a6c, pebbleWhite: 0xf1f0ea, pebbleDark: 0x4a4f58, darkWood: 0x54423b, deck: 0x7f5a4a, moon: 0xb9bacb, rock: 0xd8cfc4, blueMetal: 0x2f72c8, postGrey: 0x77797c, grassBlock: 0x7c8170, gridTile: 0xe6e7e8, stepDark: 0x87888b, ageStone: 0xaeada8,
 };
 
 export function buildWorld() {
@@ -438,7 +439,7 @@ export function buildWorld() {
           B('pinkTile', b.a0, door, y, yt, CORRIDOR, W); doorway(door, -1);
           if (twin) { windowWall(door + dw, b.a1 - 1 - dw, y, CORRIDOR); doorway(b.a1 - 1 - dw, 1); B('pinkTile', b.a1 - 1, b.a1, y, yt, CORRIDOR, W); }
           else windowWall(door + dw, b.a1, y, CORRIDOR);
-          for (const q of ledge ? [door + 3, door + 5.2] : []) { B('white', q, q + 0.85, y + 2.45, y + 3, CORRIDOR - 0.36, CORRIDOR - 0.04, false); B('dark', q + 0.08, q + 0.53, y + 2.5, y + 2.95, CORRIDOR - 0.37, CORRIDOR - 0.36, false); }
+          for (const q of ledge ? [door + 3, door + 5.2].filter(q => q + 0.85 < a1) : []) { B('white', q, q + 0.85, y + 2.45, y + 3, CORRIDOR - 0.36, CORRIDOR - 0.04, false); B('dark', q + 0.08, q + 0.53, y + 2.5, y + 2.95, CORRIDOR - 0.37, CORRIDOR - 0.36, false); }
           if (name) {
             const z0 = side === 's' ? edge - depth + 0.2 : edge + W, z1 = side === 's' ? edge - W : edge + depth - 0.2;
             rooms.push({ name, wc: name === '廁所', x0: b.a0 + 0.1, x1: b.a1 - 0.1, y, z0, z1, door: [door + dw / 2, side === 's' ? edge - 1.5 : edge + 1.5], dir: side === 's' ? 0 : Math.PI, door2: twin && [b.a1 - 1 - dw / 2, side === 's' ? edge - 1.5 : edge + 1.5] });
@@ -775,9 +776,8 @@ export function buildWorld() {
     const m = (a + b) / 2; beam('stepGrey', [m, 0.02, k * (c - m)], [(b - a) * Math.SQRT2 - 0.5, 0.02, 0.42], [0, k * Math.PI / 4, 0]);
   }
   for (let i = 0; i < 9; i++) paint(i % 2 ? 'green' : 'line', -25, -15, -55.6 + i * 1.25, -54.35 + i * 1.25, 2); // 綠白斑馬線
-  paint('asphalt', -76, -16, -31, -24); paint('asphalt', 62, 77, -12, 47); paint('asphalt', 73, 77.5, 47, 58); paint('asphalt', 13.5, 74, -14, -9);
-  paint('lawn', 63.6, 69.8, -6.5, 5.6, 3); for (const [a, b, c, d] of [[63.4, 63.6, -6.7, 5.8], [69.8, 70, -6.7, 5.8], [63.6, 69.8, -6.7, -6.5], [63.6, 69.8, 5.6, 5.8]]) box('concrete', a, b, 0, 0.16, c, d); // 前棟東端的小草坪
-  paint('asphalt', 21, 62, 13, 17); paint('plaza', 62, 70, 6.5, 13, 3); paint('plaza', 16.3, 62, 6.5, 13); paint('paving', 16.3, 62, 17, 46);
+  paint('asphalt', -76, -16, -31, -24); paint('asphalt', 62, 77, 13, 47); paint('asphalt', 73, 77.5, 47, 58);
+  paint('asphalt', 21, 62, 13, 17); paint('plaza', 16.3, 62, 6.5, 13); paint('paving', 16.3, 62, 17, 46);
     paint('lawn', 23, 71, 52, 82.5); paint('lawn', 71, 74.5, 52, 62.3); paint('plaza', 19, 22, 45, 81.6, 2);
   for (const x of [18.35, 22]) for (let i = 0; i < 12; i++) if (i * 7 % 5) { // 步道兩側修剪成一叢一叢的樹籬
     const z = 49 + i * 2.6, h = 0.5 + (i * 5 % 4) * 0.08;
@@ -937,6 +937,7 @@ export function buildWorld() {
   box('white', 78, 80.4, 0, 2.6, 59.6, 62); box('blueRoof', 77.6, 80.8, 2.6, 2.8, 59.2, 62.4); box('glass2', 77.96, 78, 1, 2, 60, 61.6, false);
 
   // 5 AI 中心：獨立一個檔案
+  buildEastEnd({ FLOOR0, FLOOR_H, RAIL, box, beam, bar, rod, rods, boxes, polys, signs, lumps, trees, paint, blocker });
   buildAiCenter({ boxes, polys, signs, trees, rod, beam, bar, door });
 
   // 6 中央廚房：不開放，整區圍起來
@@ -1080,7 +1081,7 @@ export function buildWorld() {
       trees.push([x + (rnd() - 0.5) * gap * 0.4, z + (rnd() - 0.5) * gap * 0.4, 0.85 + rnd() * 0.5]);
     }
   };
-  grove(-60, -20, -20, -12, 7); grove(18, 56, -28, -26, 7); grove(31, 56, -19, -18, 7);
+  grove(-60, -20, -20, -12, 7); grove(18, 56, -33, -31, 7); grove(31, 56, -19, -18, 7);
   grove(40, 60, 47, 47, 5); trees.push([25.5, 47.3, 1.3], [17.3, 41.3, 1.5], [17.4, 48.6, 1.3], [21.2, 21.5, 0.8], [18.6, 34, 0.6]);
   grove(82.6, 82.6, -5, 54, 7); grove(-70, 20, 130, 130, 6.5); grove(25, 25, 92, 128, 7); grove(35.5, 35.5, 92, 128, 7);
   grove(20, 84, -35.4, -35.4, 6.4); grove(-60, -24, -34.4, -34.4, 7); grove(-52, -22, -41, -41, 7.5); grove(22, 82, -41.4, -41.4, 7.5); grove(79.4, 79.4, 19, 56, 5.6); // 圍牆內外的林帶

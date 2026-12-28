@@ -48,13 +48,14 @@ export const SPECIES = {
   // 照片裡看得到、但尋寶圖沒有標名稱的行道樹：只做外形，不顯示名稱
   39: S('', 'round', 7.4, 2.7, ['pinnate', 0.7, 0x3a7034], null, null, 0x574a42),
   40: S('', 'round', 7.8, 2.2, ['pinnate', 0.58, 0x4a8043], null, null, 0x8a7a6a),
+  41: S('', 'multi', 4.6, 1.7, ['pinnate', 0.42, 0x5c7f4a, 0x8a9a5a], null, null, 0x8d8478), // AI 中心窗前，從根部就分枝、葉子稀疏的小樹
 };
 
 // 尋寶圖上的位置換算成校園座標。範圍內原有的樹換成該種植物：[編號, x0, x1, z0, z1]
 const ZONES = [
   [8, -64, -47, -23, -16], [36, -47, -20, -23, -16],
   [6, -64, -56, -16, -9], [9, -56, -42, -16, -9], [10, -42, -20, -16, -9],
-  [3, 14, 28, -31, -25], [32, 28, 58, -31, -25], [31, 28, 41, -23, -15], [18, 41, 58, -23, -15],
+  [3, 14, 28, -34, -29], [32, 28, 58, -34, -29], [31, 28, 41, -23, -15], [18, 41, 58, -23, -15],
   [14, 17, 23, 19, 43], [25, 16, 19, 46, 51], [35, 35, 66, 44, 51],
   [30, -23, -18, 57, 72], [25, -5, 14, 57, 64], [38, -15, 14, 64, 72], [16, -74, -66, 63, 78],
   [15, 80, 90, -9, 12], [11, 81, 90, 12, 41], [35, 81, 90, 41, 56],
@@ -122,6 +123,13 @@ export function grow([x, z, s, y = 0, kind = 0], index) {
     core([0, top + w * 0.12, 0], w * 0.66, w * 0.6);
     for (let i = 0; i < 6; i++) { const a = i * 1.047 + rnd() * 0.5, d = w * (0.5 + rnd() * 0.1), q = [Math.cos(a) * d, top - w * (0.12 + (i % 2) * 0.24), Math.sin(a) * d]; core(q, w * 0.5, w * 0.42); if (i % 2) limb([lean, bole * 0.95, -lean], q, 0.017 * h); }
     scatter(1.5);
+  } else if (sp.form === 'multi') {
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + rnd() * 0.6, c = Math.cos(a), q = Math.sin(a), r = w * (0.35 + rnd() * 0.3), y1 = h * (0.4 + rnd() * 0.12), mid = [c * r * 0.4, y1, q * r * 0.4], tip = [c * r, h * (0.72 + rnd() * 0.2), q * r];
+      limb([c * 0.05, -0.05, q * 0.05], mid, 0.032); limb(mid, tip, 0.02); core(tip, w * 0.3, w * 0.17);
+      const b = a + 0.8, far = [Math.cos(b) * w * 0.8, h * (0.55 + rnd() * 0.2), Math.sin(b) * w * 0.8]; limb(mid, far, 0.014); core(far, w * 0.24, w * 0.13);
+    }
+    scatter(1.5);
   } else if (sp.form === 'umbrella') {
     const bole = h * 0.42; limb([0, -0.05, 0], [0.1, bole, 0], 0.04 * h);
     core([0, h - w * 0.2, 0], w * 0.5, w * 0.2);
@@ -169,7 +177,7 @@ export function grow([x, z, s, y = 0, kind = 0], index) {
     for (let i = 0; i < 72; i++) { const a = i * 2.4, e = 1.4 - (i / 72) ** 0.85 * 2.15, c = Math.cos(a), q = Math.sin(a), ce = Math.cos(e), se = Math.sin(e); bit('plume', [c * 0.2, h + 0.1 - i * 0.008, q * 0.2], [c * ce, se, q * ce], [-c * se, ce, -q * se], 3.3, i > 66 ? 0xa08a48 : [0x5f7f48, 0x4d6e3c, 0x6b8a50][i % 3]); }
     for (let i = 0; i < sp.fruit[3]; i++) { const a = i * 0.698; bit('raceme', [Math.cos(a) * 0.6, h - 0.1, Math.sin(a) * 0.6], [Math.cos(a) * 0.45, -1, Math.sin(a) * 0.45], [0, 0, 1], sp.fruit[1], sp.fruit[2]); }
   }
-  return { cores, limbs, bits, coreColor: lc, fill: s >= 0.3 && /round|shrub/.test(sp.form) ? 0.72 : s < 0.3 ? 0.35 : 0.5 }; // fill：葉團深處的實心部分佔多少
+  return { cores, limbs, bits, coreColor: lc, fill: s >= 0.3 && /round|shrub/.test(sp.form) ? 0.72 : s < 0.3 ? 0.35 : sp.form === 'multi' ? 0.12 : 0.5 }; // fill：葉團深處的實心部分佔多少
 }
 
 // 葉、花、果的形狀：三角形頂點清單。長 1 公尺，沿 +x 生長、正面朝 +y

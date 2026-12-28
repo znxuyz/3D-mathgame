@@ -1,3 +1,5 @@
+import { vehicles } from './car.js';
+
 // AI 中心（AI 與 AR 擴增實境英語科技學習中心），依現場照片重建。
 // 區域座標：u 沿中軸，由屋頂尖端往建築後方；v 朝停車場為正。平面是左右對稱的扇形。
 const TIP = [59.2, -31], AXIS = 0.413; // 尖端位置與中軸角度（由衛星圖量得；屋頂連同後方外凸的部分，全長約 29 公尺）
@@ -98,7 +100,7 @@ export function buildAiCenter({ boxes, polys, signs, trees, rod, beam, bar, door
     const q = v => v * s, R = (c, u0, u1, y0, y1, p, r) => B(c, u0, u1, y0, y1, Math.min(q(p), q(r)), Math.max(q(p), q(r)));
     const band = (c, u0, u1, v0, v1, lo, hi) => plate(c, [[u0, q(v0)], [u1, q(v0)], [u1, q(v1)], [u0, q(v1)]], lo, hi);
     const sill = (u, v) => ceil(BACK, v) - 1.05, head = (u, v) => ceil(BACK, v) - 0.4;
-    band('creamOut', BACK, BACK + 0.12, 0, W1, head, ceil); band('creamOut', BACK, BACK + 0.12, 1.35, W1, 0, sill); R('creamOut', BACK, BACK + 0.12, 0, 2.5, 0, 0.7);
+    band('aiBlue', BACK, BACK + 0.12, 0, W1, head, ceil); band('aiBlue', BACK, BACK + 0.12, 1.35, W1, 0, sill); R('aiBlue', BACK, BACK + 0.12, 0, 2.5, 0, 0.7);
     band(s < 0 ? 'greenWall' : 'cream', BACK - 0.04, BACK, 1.35, W1, 0.4, sill); band('cream', BACK - 0.04, BACK, 0, W1, head, ceil); R('cream', BACK - 0.04, BACK, 0, 2.5, 0, 0.7);
     if (s < 0) R('cabinet', BACK - 0.05, BACK - 0.04, 0.05, 0.4, 1.35, W1);
     band('glass', BACK + 0.04, BACK + 0.07, 0.7, W1, sill, head); R('frostGrey', BACK + 0.04, BACK + 0.08, 0.1, 2.05, 0.7, 1.35);
@@ -195,7 +197,19 @@ export function buildAiCenter({ boxes, polys, signs, trees, rod, beam, bar, door
 
   // 外側草地、停車格線、小樹
   const O = side(1);
-  O('grass', 1, LEN + 0.5, -0.05, 0.05, 1.7, 3.6); O('asphalt', -1.5, LEN + 1.5, -0.05, 0.045, 3.6, 6.4);
-  O('line', -1.5, LEN + 1.5, 0, 0.06, 6.05, 6.15); for (const a of [-1.4, 4.1, 9.6, 15.1, LEN + 1.4]) O('line', a, a + 0.1, 0, 0.06, 3.7, 6.05);
-  for (const [u, v, k] of [[...O.go(7.8, 2.5), 0.58], [...O.go(14.4, 2.6), 0.5], [2.6, 3.9, 0.55]]) trees.push([...P(u, v), k]);
+O('grass', 1, LEN + 0.5, -0.05, 0.05, 1.7, 3.6); O('asphalt', 1.6, 18.15, -0.05, 0.045, 3.6, 6.4);
+  O('line', 2.4, 18.1, 0, 0.06, 6.05, 6.15); for (const a of [2.4, 7.6, 12.8, 18]) O('line', a, a + 0.1, 0, 0.06, 3.7, 6.05); // 三格沿著車道的停車格
+  for (const [a, b, k] of [[5.2, 2.5, 0.8], [11.4, 2.6, 1], [15.6, 2.5, 0.7]]) trees.push([...P(...O.go(a, b)), k, 0, 41]);
+  trees.push([...P(2.6, 3.9), 0.55, 0, 41]);
+  const { car } = vehicles({ beam, blocker: (x0, x1, z0, z1, h) => boxes.push({ color: null, solid: true, x0, x1, y0: 0, y1: h, z0, z1 }) }), t = AXIS + PHI;
+  car(...P(...O.go(4.9, 4.9)), -t, 'white', 0.16, true); car(...P(...O.go(10.1, 4.9)), Math.PI - t, 'white', 0.24, true);
+  { const [u, v] = O.go(12.2, 3.2), k = at(u, 0.05, v); rod('coneOrange', k, [k[0], 0.75, k[2]], 0.17, 0.03); O('coneOrange', 12, 12.4, 0.05, 0.08, 3, 3.4); }
+  for (let i = 0; i < 70; i++) { const a = 1.5 + (i * 7.31 % 17), b = 1.8 + (i * 3.17 % 1.7), k = 0.04 + (i % 3) * 0.02; O(i % 3 ? 'leafFall' : 'carton', a, a + k * 1.7, 0.05, 0.058, b, b + k); } // 草地上的落葉
+
+  // 東南側外牆：冷氣室外機、管線、監視器、壁燈、矮圍欄與黃色三角錐
+  B('white', BACK + 0.45, BACK + 0.8, 0.12, 0.92, 6.7, 7.65); B('steel', BACK + 0.5, BACK + 0.75, 0, 0.12, 6.75, 7.6); for (const v of [6.94, 7.4]) { rod('dark', at(BACK + 0.8, 0.54, v), at(BACK + 0.812, 0.54, v), 0.2); rod('steel', at(BACK + 0.812, 0.54, v), at(BACK + 0.82, 0.54, v), 0.06); } block(BACK + 0.62, 7.15, 0.45, 0.92);
+  B('white', BACK + 0.12, BACK + 0.2, 0.3, 2.9, 6.5, 6.58); B('white', BACK + 0.12, BACK + 0.5, 0.3, 0.38, 6.5, 6.7);
+  B('white', BACK + 0.12, BACK + 0.3, 3.75, 3.85, 8.2, 8.3); B('dark', BACK + 0.3, BACK + 0.33, 3.76, 3.84, 8.21, 8.29);
+  for (const v of [1.8, 3, 4.2]) B('blueMetal', BACK + 1.2, BACK + 1.26, 0, 0.8, v, v + 0.06); B('aiBlue', BACK + 0.95, BACK + 1.5, 0.76, 0.82, 1.7, 4.4); for (const v of [2, 3, 4]) block(BACK + 1.22, v, 0.3, 0.82);
+  { const k = at(BACK + 1.2, 0.03, 5.3); rod('yellow', k, [k[0], 0.7, k[2]], 0.16, 0.03); }
 }

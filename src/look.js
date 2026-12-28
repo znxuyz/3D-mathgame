@@ -20,7 +20,7 @@ const FINISHES = [
   [/wood|oak|^(desk|tableTop|trunk|avFloor|avRiser|stage|deck|vinylWood|kraft)$/i, [0.5, 0, 0.1, 0.42, 0, 0.35]],
   [/^(steel|shutter|blueMetal|blueRoof|gutter|gold|roofUnder|postGrey|rail)$/, [0.38, 0.35, 0.08, 0, 0, 0]],
   [/^(grass|lawn|garden|fieldGreen|courtGreen|courtRed|track|fieldBlue|fieldPeach)$/, [0.95, 0, 0.35, 0, 0.18, 0.5]],
-  [/^(asphalt|concrete|paving|paver|plaza|washed|gravel|pebble\w*|brick\w*|orangeBrick|step\w*|rock|grassBlock|diamond|slab|roof|house\d|bld\w+)$/, [0.88, 0, 0.28, 0, 0.16, 0.5]],
+  [/^(asphalt|concrete|paving|paver|plaza|washed|gravel|pebble\w*|brick\w*|orangeBrick|step\w*|rock|grassBlock|ageStone|diamond|slab|roof|house\d|bld\w+)$/, [0.88, 0, 0.28, 0, 0.16, 0.5]],
   [/^avLilac$/, [0.95, 0, 0.04, 0, 0.1, 0.2]],
   [/^(curtain|sofa\w*|libGrey\d?|plaid|cork|blind\w*|playMat|rubber)$/, [0.97, 0, 0.12, 0, 0.14, 0.3]],
   [/^(seat\w+|chair|chairTeal|slideBlue|swingBlue|basketGreen|tote|dark)$/, [0.42, 0, 0.04, 0, 0, 0]],
