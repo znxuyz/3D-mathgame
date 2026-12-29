@@ -12,6 +12,7 @@ const SLAB = 0.3;
 const CORRIDOR = 3;
 const RAIL = 1.1;
 
+import { buildGuard } from './guard.js';
 import { buildRoads } from './roads.js';
 import { drape, furnishClass } from './classroom.js';
 import { buildBasement, inHall, PITS, groundHole } from './basement.js';
@@ -30,7 +31,7 @@ import { SPECIES, plantCampus, girth } from './plants.js';
 export const COLORS = {
   wall: 0xe9e1cf, slab: 0xcfcabd, brick: 0xa5553f, rail: 0xf3eee2, glass: 0x9fc6d8,
   step: 0xb4705c, solar: 0x27344d, roof: 0xe4e8e8, steel: 0x8d979c, green: 0x3f8f73,
-  court: 0x2f8375, key: 0xc65345, sand: 0xeab676, purple: 0x5b5aa6, plaza: 0xb07f6c,
+  court: 0x2f8375, key: 0xc65345, sand: 0xeab676, purple: 0x5b5aa6, plaza: 0xa2686b, stoneGrey: 0x7d8083, stoneBeige: 0x9a9892, bandBrick: 0x9a5545, roofPale: 0xd9d6cc, benchWood: 0x4a322c,
   paving: 0xc2b6a2, asphalt: 0x6d7073, line: 0xf7f7f2, lawn: 0x9aa35c, garden: 0x6b8a4a,
   track: 0x96414a, house1: 0xd8d2c6, house2: 0xb9b4ac, house3: 0xc9b8a0, house4: 0x9fae9f, window: 0x66757d, dark: 0x3a4148, trunk: 0x6b5140,
   tile: 0xf1f1ec, facade: 0xeef0ee, facadePink: 0xdcab94, frameCream: 0xf0ead8, capGreen: 0x8b9a90, white: 0xf4f4ef, pink: 0xd0a696, concrete: 0xb9b6ad, block: 0x9ba0a4, shutter: 0xb4b8ba,
@@ -766,12 +767,7 @@ export function buildWorld() {
 
   // 地面
   buildRoads(polys);
-  paint('plaza', -13, 11, -44, -33);
-  paint('plaza', -16, 13.5, -33, -6.5);
-  for (const k of [-1, 1]) for (let c = -60; c < 40; c += 5) { // 廣場的灰磚斜格：x + k·z = c，裁到廣場範圍內
-    const [x0, x1, z0, z1] = [-16, 13.5, -33, -9.6], a = Math.max(x0, k > 0 ? c - z1 : c + z0), b = Math.min(x1, k > 0 ? c - z0 : c + z1); if (b - a < 0.8) continue;
-    const m = (a + b) / 2; beam('stepGrey', [m, 0.02, k * (c - m)], [(b - a) * Math.SQRT2 - 0.5, 0.02, 0.42], [0, k * Math.PI / 4, 0]);
-  }
+  paint('plaza', -16, 13.5, -33, -6.5); paint('plaza', -14, 11.4, -33.45, -33); paint('plaza', 2.6, 8, -34, -33.45);
   for (let i = 0; i < 9; i++) paint(i % 2 ? 'green' : 'line', -25, -15, -55.6 + i * 1.25, -54.35 + i * 1.25, 2); // 綠白斑馬線
   paint('paving', 16.3, 62, 13, 46);
     paint('lawn', 23, 71, 52, 82.5); paint('lawn', 71, 74.5, 52, 62.3); paint('plaza', 19, 22, 45, 81.6, 2);
@@ -1019,22 +1015,14 @@ export function buildWorld() {
   for (let i = 1; i < curve.length; i++) fence(...curve[i - 1], ...curve[i]);
 
   // 校門（從馬路往學校看：左邊警衛室、中間入口、右邊校名塔）
-  blocker(-14.3, 11.5, -33.4, -33);
-  box('concrete', 3.5, 11, 0, 3, -33.6, -29.6); box('white', 3.4, 11.1, 0.9, 1, -34, -29.5);
-  box('glass', 4.2, 10.4, 1.05, 2.05, -33.68, -33.62, false); for (let i = 0; i <= 4; i++) box('white', 4.2 + i * 1.53, 4.28 + i * 1.53, 1, 2.1, -33.72, -33.6, false);
-  box('orange', 3.48, 11.02, 2.35, 2.55, -33.63, -29.58, false);
-  polys.push({ color: 'concrete', points: [[-1.5, -32.8], [0, -30.6], [12.6, -28.8], [12.6, -35]], y0: [3.05, 3.05, 3.4, 3.4], y1: [3.15, 3.15, 3.85, 3.85] });
-  box('concrete', 1.2, 3.5, 0, 2, -33.4, -31);
-  box('concrete', -13.6, -11.6, 0, 7, -33.9, -33.1); box('concrete', -13.6, -13.2, 7, 8.6, -33.9, -33.1); box('concrete', -12, -11.6, 7, 8.2, -33.9, -33.1);
-  beam('concrete', [-12.6, 8.55, -33.5], [2.1, 0.35, 0.8], [0, 0, -0.18]);
-  box('concrete', -11.6, -10.4, 0, 4.9, -33.8, -33.2); box('orange', -11.62, -10.38, 3, 3.25, -33.83, -33.17, false);
-  box('orange', -14.3, -13.65, 1.6, 9, -33.7, -33.3); rod('steel', [-14, 0, -33.5], [-14, 1.6, -33.5], 0.4);
-  box('concrete', -13.6, -8.4, 0, 1.5, -34.2, -33.9); box('orange', -13.6, -8.4, 1.1, 1.3, -34.23, -33.87, false); box('hedge', -13.2, -8.8, 0.3, 0.95, -35, -34.3);
-  for (const s of [-1, 1]) signs.push({ text: '和仁國民小學', vertical: true, x: -12.6, y: 4.3, z: -33.5 + s * 0.43, ry: s < 0 ? Math.PI : 0, w: 0.95, h: 5.2, fg: '#33302b' });
-  signs.push({ text: '歡迎來到和仁國小', x: 7.3, y: 2.8, z: -33.66, ry: Math.PI, w: 3.8, h: 0.42, bg: '#1b211d', fg: '#7dff6a' });
-  for (let i = 0; i < 9; i++) for (const s of [-1, 1]) beam('green', [-8 + i * 0.5, 0.8, -33.2], [0.06, 1.55, 0.06], [0, 0, s * 0.35]); // 伸縮門
-  for (let i = 0; i < 4; i++) rod('cone', [-3.2 + i * 1.8, 0, -34.6], [-3.2 + i * 1.8, 0.9, -34.6], 0.25, 0.05);
-  for (let i = 0; i < 3; i++) box('yellow', -3.2 + i * 1.8, -1.4 + i * 1.8, 0.75, 0.81, -34.63, -34.57, false);
+  buildGuard({ box, beam, bar, rod, boxes, polys, signs, blocker, door });
+  // 校名塔：抿石子，頂端是空心的框，兩道紅磚，中段有一格凹洞；校名板朝馬路
+  box('stoneGrey', -13.6, -11.6, 0, 8.4, -33.9, -33.1); for (const [a, b] of [[-13.6, -13.15], [-12.05, -11.6]]) box('stoneGrey', a, b, 8.4, 9.8, -33.9, -33.1);
+  beam('stoneGrey', [-12.6, 10, -33.5], [2.1, 0.4, 0.84], [0, 0, -0.14]); for (const y of [8.05]) box('bandBrick', -13.62, -11.58, y, y + 0.27, -33.92, -33.08, false);
+  box('stoneGrey', -12.9, -10.4, 0, 5.3, -33.86, -32.9); box('stoneGrey', -12.9, -10.4, 6.3, 6.8, -33.86, -32.9); box('stoneGrey', -12.9, -12.4, 5.3, 6.3, -33.86, -32.9); box('stoneGrey', -10.8, -10.4, 5.3, 6.3, -33.86, -32.9); box('bandBrick', -12.92, -10.38, 4.55, 4.82, -33.88, -32.88, false);
+  box('white', -13.5, -11.2, 1.8, 9.4, -34.04, -33.92, false); box('orange', -14.3, -13.65, 1.6, 9.6, -33.7, -33.3); rod('steel', [-14, 0, -33.5], [-14, 1.6, -33.5], 0.4);
+  box('stoneGrey', -13.6, -8.4, 0, 1.95, -34.2, -33.86); box('bandBrick', -10.4, -8.38, 1.55, 1.8, -34.22, -33.84, false); box('hedge', -13.2, -8.8, 0.3, 0.95, -35, -34.3);
+  signs.push({ text: '和仁國民小學', vertical: true, x: -12.35, y: 5.6, z: -34.05, ry: Math.PI, w: 1.05, h: 6, fg: '#33302b' });
 
   // 廣場圓環：海棗樹、草地與大石頭
   rod('concrete', [-4.4, 0, -21], [-4.4, 0.25, -21], 3.4); rod('garden', [-4.4, 0.2, -21], [-4.4, 0.3, -21], 3.1);
@@ -1103,6 +1091,7 @@ export function buildWorld() {
 
 // 地點：area 是平面範圍 [x0, x1, z0, z1]；spawn 是傳送點 [x, z, 朝向]，朝向 0 = 往北看。
 export const PLACES = [
+  { name: '警衛室', area: [6, 11.4, -37, -29.6], spawn: [8.8, -32.6, 2.2] },
   { name: '校門廣場', area: [-16, 13.5, -33, -7.5], spawn: [-1, -29, Math.PI] },
   { name: '中棟電梯', area: [13.35, 16.3, 30, 34.8], floors: true, spawn: [14.9, 30.4, Math.PI] },
   { name: '前棟大樓', area: [-63, 62, -8.2, 6.5], floors: true, spawn: [0, 5, 0] },

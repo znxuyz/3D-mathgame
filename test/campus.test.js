@@ -405,3 +405,11 @@ test('正門廣場往東，沿樹下的車道可以走到 AI 中心與前棟東�
 test('樹冠不會伸進前棟二、三樓的走廊', () => {
   for (const [i, t] of world.trees.entries()) if (!t[3] && t[0] > 15 && t[0] < 64 && t[1] > 6 && t[1] < 12) for (const { p, r } of grow(t, i).cores) if (p[1] > 4.5) assert.ok(p[2] - r[2] > 6.5, `(${t[0]}, ${t[1]}) 的樹`);
 });
+
+test('警衛室：從廣場走門進得去；小鐵門、伸縮門、屋子旁邊都走不到馬路', () => {
+  walk(createPlayer(4.6, -30.4), [[6.3, -31.7], [8.4, -32.4], [8.8, -34.4]]);
+  blocked(createPlayer(8.8, -34.4), [[8.8, -40]]);
+  blocked(createPlayer(5.8, -32.6), [[5.8, -36]]);
+  blocked(createPlayer(12.4, -31.4), [[12.4, -36]]);
+  blocked(createPlayer(2, -32), [[2, -36]]);
+});

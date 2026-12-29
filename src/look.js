@@ -20,7 +20,7 @@ const FINISHES = [
   [/wood|oak|^(desk|tableTop|trunk|avFloor|avRiser|stage|deck|vinylWood|kraft)$/i, [0.5, 0, 0.1, 0.42, 0, 0.35]],
   [/^(steel|shutter|blueMetal|blueRoof|gutter|gold|roofUnder|postGrey|rail)$/, [0.38, 0.35, 0.08, 0, 0, 0]],
   [/^(grass|lawn|garden|fieldGreen|courtGreen|courtRed|track|fieldBlue|fieldPeach)$/, [0.95, 0, 0.35, 0, 0.18, 0.5]],
-  [/^(asphalt|concrete|paving|paver|plaza|washed|gravel|pebble\w*|brick\w*|orangeBrick|step\w*|rock|grassBlock|ageStone|diamond|slab|roof|house\d|bld\w+)$/, [0.88, 0, 0.28, 0, 0.16, 0.5]],
+  [/^(asphalt|concrete|paving|paver|plaza|washed|gravel|pebble\w*|brick\w*|stoneGrey|stoneBeige|bandBrick|orangeBrick|step\w*|rock|grassBlock|ageStone|diamond|slab|roof|house\d|bld\w+)$/, [0.88, 0, 0.28, 0, 0.16, 0.5]],
   [/^avLilac$/, [0.95, 0, 0.04, 0, 0.1, 0.2]],
   [/^(curtain|sofa\w*|libGrey\d?|plaid|cork|blind\w*|playMat|rubber)$/, [0.97, 0, 0.12, 0, 0.14, 0.3]],
   [/^(seat\w+|chair|chairTeal|slideBlue|swingBlue|basketGreen|tote|dark)$/, [0.42, 0, 0.04, 0, 0, 0]],
@@ -169,6 +169,9 @@ export function createLook(world, renderer) {
         vec3 an = abs(normalize(vNor)); bool flatY = an.y > 0.6, sideX = !flatY && an.x > an.z;
         vec2 m = flatY ? vPos.xz : sideX ? vPos.zy : vPos.xy; ${many ? 'if (vBend > 500.0 && !flatY) m.x = vBend - 1000.0;' : ''} vec2 uvw = m / uTile.xy, fw = max(fwidth(uvw), 1e-5);
         uvw.x += 0.5 * mod(floor(uvw.y), 2.0) * (uTile.z < 2.5 ? uTile.z : 0.0);
+        float row_ = 0.0; if (uTile.z > 6.5) { // 波浪邊的連鎖磚：每排錯半塊，紅、灰一帶一帶相間，中間夾幾塊深紅
+          uvw.x += 0.5 * mod(floor(uvw.y), 2.0); float wav = abs(fract(uvw.x) - 0.5) * 4.0 - 1.0; uvw.y += 0.15 * clamp(wav * 2.2, -1.0, 1.0) * sign(fract(uvw.x * 0.5) - 0.5) * (1.0 - smoothstep(0.3, 0.75, fw.y)); row_ = floor(uvw.y);
+        }
         vec2 cell = fract(uvw) - 0.5, edge = 0.5 - abs(cell), ln = 1.0 - smoothstep(vec2(0.03), vec2(0.03) + fw * 1.2, edge);
         ln *= min(vec2(1.0), 0.06 / (0.03 + 0.6 * fw)); // 縫在遠處會被畫寬，按比例減淡，整面牆的深淺才不會隨距離改變
         float fade = 1.0 - smoothstep(0.3, 0.75, max(fw.x, fw.y)), rnd = fract(sin(dot(floor(uvw), vec2(12.99, 78.23))) * 43758.5) - 0.5;
@@ -184,7 +187,11 @@ export function createLook(world, renderer) {
           float near_ = 1.0 - smoothstep(0.3, 1.1, max(fw.x, fw.y));
           diffuseColor.rgb *= mix(0.86, (0.72 + 0.62 * pick.y) * (1.0 - 0.6 * smoothstep(0.3, 0.95, sqrt(best))), near_); nudge = (pick.yx - 0.5) * 0.9 * near_;
         }
-        if (uTile.z > 2.5) {
+        if (uTile.z > 6.5) {
+          float k = mod(row_, 5.0), far = smoothstep(0.7, 1.7, fw.y), pick = fract(sin(dot(floor(uvw), vec2(41.3, 17.9))) * 9631.7), band = step(2.5, k);
+          vec3 tone = mix(mix(vec3(1.0), vec3(0.4, 0.42, 0.44), step(0.68, pick) * fade), mix(vec3(0.78, 2.3, 2.0), vec3(0.56, 1.7, 1.46), step(0.7, pick) * fade), band);
+          diffuseColor.rgb *= mix(tone, vec3(0.77, 1.32, 1.22), far);
+        } else if (uTile.z > 2.5) {
           float mm = max(fwidth(m.x), fwidth(m.y)), clear = 1.0 - smoothstep(0.004, 0.016, mm); vec2 thin = 1.0 - smoothstep(vec2(0.007 / uTile.xy), vec2(0.007 / uTile.xy) + fw, edge); float seam = max(thin.x, thin.y);
           if (uTile.z < 3.5) { // 格柵燈：三排燈管，前面是一格一格的反光片
             bool lay = vSize.x >= vSize.z; vec2 g = (lay ? vLoc.xz + vSize.xz * 0.5 : vLoc.zx + vSize.zx * 0.5), n = g / vec2(0.1, 0.2), f = abs(fract(n) - 0.5), w2 = max(fwidth(n), 1e-5);

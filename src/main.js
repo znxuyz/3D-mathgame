@@ -83,7 +83,7 @@ const add = (geometry, mat, cast = true) => {
 const PATTERNS = {
   asphalt: [0.05, 0.05, 0, 0, 0.16], garden: [0.03, 0.03, 0, 0, 0.3], lawn: [0.02, 0.035, 1, 0, 0.34], grass: [0.02, 0.035, 1, 0, 0.34], concrete: [0.04, 0.04, 0, 0, 0.08],
   tile: [0.13, 0.13, 0, 0.15, 0.03], facade: [0.13, 0.13, 0, 0.62, 0.05], facadePink: [0.13, 0.13, 0, 0.5, 0.12], pink: [0.2, 0.06, 1, 0.14, 0.07], brick: [0.24, 0.08, 1, 0.35, 0.2],
-  step: [0.3, 0.15, 1, 0.3, 0.15], plaza: [0.4, 0.2, 1, 0.3, 0.28], paving: [0.6, 0.6, 0, 0.18, 0.08],
+  step: [0.3, 0.15, 1, 0.3, 0.15], plaza: [0.225, 0.1125, 7, 0.5, 0.14], stoneGrey: [0.011, 0.011, 0, 0, 0.5], stoneBeige: [0.011, 0.011, 0, 0, 0.45], bandBrick: [0.065, 1e4, 0, 0.45, 0.42], paving: [0.6, 0.6, 0, 0.18, 0.08],
   pinkTile: [0.115, 0.1, 0, 0.3, 0.12], whiteTile: [0.115, 0.1, 0, 0.48, 0.06], lilac: [0.115, 0.1, 0, 0.2, 0.03], floorTile: [0.11, 0.11, 0, 0.35, 0.1],
   glassBlock: [0.19, 0.19, 0, -0.9, 0.5], granite: [0.02, 0.02, 0, 0, 0.4], terrazzo: [0.02, 0.02, 0, 0, 0.35],
   pebble: [0.03, 0.03, 0, 0, 0.25], vinylWood: [1.2, 1.2, 0, 0.16, 0.08], floorWhite: [1, 1, 0, 0.12, 0.02], greyWood: [1e4, 0.03, 0, 0.12, 0.06], terrTile: [0.4, 0.4, 0, 0.3, 0.1], desk: [1e4, 0.03, 0, 0.12, 0.08], tableTop: [1e4, 0.04, 0, 0.1, 0.08], curtain: [0.1, 0.1, 4, 0, 0], troffer: [0.1, 0.2, 3, 0, 0], chips: [0.45, 0.45, 5, 0, 0], acoustic: [0.6, 0.6, 6, 0, 0], maple: [1e4, 0.05, 0, 0.05, 0.05], ceiling: [0.6, 0.6, 0, 0.22, 0.03], roofUnder: [0.28, 1e4, 0, 0.35, 0], washed: [0.025, 0.025, 0, 0, 0.3], blockWhite: [0.4, 0.2, 1, 0.12, 0.05], vinyl: [0.6, 1.2, 0, 0.3, 0.05], rubber: [0.5, 0.5, 0, 0.15, 0.06], stage: [2.4, 0.15, 1, 0.15, 0.15],
@@ -228,11 +228,12 @@ for (const { color, a, b, ra, rb, ball } of world.rods) {
 for (const { color, x, z, r, from, to, y0, y1 } of world.arcs) {
   piece(new THREE.CylinderGeometry(r, r, y1 - y0, 32, 1, true, from, to - from), color, THREE.DoubleSide).place(new THREE.Matrix4().setPosition(x, (y0 + y1) / 2, z));
 }
-for (const { color, points, y0, y1, flat } of world.polys) { // 凸多邊形：上下兩面加側面
+for (const { color, points, y0, y1, flat, seam } of world.polys) { // 凸多邊形：上下兩面加側面
   const n = points.length, h = (v, i) => Array.isArray(v) ? v[i] : v, pos = [];
   const lo = i => [points[i % n][0], h(y0, i % n), points[i % n][1]], hi = i => [points[i % n][0], h(y1, i % n), points[i % n][1]];
   for (let i = 0; i < n; i++) {
     if (flat) { if (i > 0 && i < n - 1) pos.push(...hi(0), ...hi(i), ...hi(i + 1)); continue; }
+    if (seam && i % 2) { if (i < n - 1) pos.push(...hi(0), ...hi(i), ...hi(i + 1), ...lo(0), ...lo(i + 1), ...lo(i)); continue; } // 同一面牆接續的兩端不畫，才不會有接縫線
     if (i > 0 && i < n - 1) pos.push(...hi(0), ...hi(i), ...hi(i + 1), ...lo(0), ...lo(i + 1), ...lo(i));
     pos.push(...lo(i), ...lo(i + 1), ...hi(i + 1), ...lo(i), ...hi(i + 1), ...hi(i));
   }
