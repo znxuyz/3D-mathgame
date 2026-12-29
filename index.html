@@ -25,6 +25,12 @@ button:focus-visible { outline: 3px solid var(--brick); outline-offset: 2px; }
 #list { max-height: calc(100vh - 180px); overflow-y: auto; touch-action: pan-y; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 #list[hidden] { display: none; }
 #list button { font-size: 15px; padding: 0 12px; }
+#plants { width: 220px; max-height: calc(100vh - 340px); max-height: calc(100dvh - 340px); min-height: 180px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; display: grid; gap: 4px; background: var(--ink); padding: 6px; border-radius: 6px; }
+#plants[hidden] { display: none; }
+#plants button { display: flex; align-items: center; gap: 10px; padding: 0 10px; font-size: 15px; text-align: left; }
+#plants b { min-width: 1.6em; text-align: right; color: var(--brick); font-variant-numeric: tabular-nums; }
+#plants button[aria-current=true] { background: var(--brick); color: #fff; }
+#plants button[aria-current=true] b { color: #fff; }
 #hint { bottom: 14px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--cream); padding: 6px 14px; border-radius: 6px; font-size: 14px; width: max-content; max-width: 94vw; text-align: center; pointer-events: none; }
 #stick, #jump { display: none; }
 .touch #stick { display: block; left: 24px; bottom: 28px; width: 124px; height: 124px; border-radius: 50%; background: #26302e66; border: 3px solid var(--cream); }
@@ -40,6 +46,12 @@ button:focus-visible { outline: 3px solid var(--brick); outline-offset: 2px; }
 #lift button { min-height: 52px; padding: 0; }
 #lift button[aria-current=true] { background: var(--brick); color: #fff; }
 #lift button:disabled { opacity: .55; cursor: default; }
+@media (max-height: 540px) { /* 手機橫拿：按鈕排成一列，不疊到搖桿 */
+  #tools { flex-direction: row; flex-wrap: wrap; max-width: calc(100vw - 170px); }
+  #plants { order: 1; max-height: calc(100vh - 124px); max-height: calc(100dvh - 124px); min-height: 0; }
+  #list { order: 1; max-height: calc(100vh - 124px); max-height: calc(100dvh - 124px); }
+}
+.listing #stick { display: none; }
 .over #hint, .over #stick, .over #jump { display: none; }
 #start { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; padding: 24px 20px max(9vh, 88px); text-align: center; }
 #start[hidden] { display: none; }
@@ -61,6 +73,8 @@ button:focus-visible { outline: 3px solid var(--brick); outline-offset: 2px; }
 <div id="tools" class="hud">
   <button id="bird">俯瞰全校</button>
   <button id="go" aria-expanded="false" aria-controls="list">前往…</button>
+  <button id="herb" aria-expanded="false" aria-controls="plants">植物尋寶圖</button>
+  <div id="plants" role="group" aria-label="校園植物列表" hidden></div>
   <button id="fine">畫質：精細</button>
   <div id="list" hidden><select id="room" aria-label="前往教室或處室"><option value="">選教室或處室…</option></select></div>
 </div>
@@ -68,7 +82,7 @@ button:focus-visible { outline: 3px solid var(--brick); outline-offset: 2px; }
 <button id="jump" class="hud">跳</button>
 <div id="lift" class="hud" hidden role="group" aria-label="電梯樓層"><p id="liftsay" aria-live="polite"></p><button>地下一樓</button><button>1 樓</button><button>2 樓</button><button>3 樓</button></div>
 <button id="act" class="hud" hidden></button>
-<div id="hint" class="hud">W A S D 移動　滑鼠轉視角　Shift 跑步　空白鍵跳　E 開關門　Esc 放開滑鼠</div>
+<div id="hint" class="hud">W A S D 移動　滑鼠轉視角　Shift 跑步　空白鍵跳　E 開關門　P 植物列表　Esc 放開滑鼠</div>
 <div id="start">
   <h1>和仁校園</h1>
   <p id="how">在校園裡走一走，看看哪裡跟真的學校不一樣。走到門前可以開門、關門；中棟東側的電梯可以搭到地下一樓和各樓層。</p>

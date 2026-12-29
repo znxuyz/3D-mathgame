@@ -600,7 +600,7 @@ $('play').onclick = () => {
   if (!document.body.classList.contains('touch')) lock();
 };
 $('bird').onclick = () => { setBird(!bird); canvas.focus(); };
-const openList = on => { $('list').hidden = !on; $('go').setAttribute('aria-expanded', on); };
+const openList = on => { if (on) openPlants(false); $('list').hidden = !on; $('go').setAttribute('aria-expanded', on); };
 $('go').onclick = () => openList($('list').hidden);
 for (const place of PLACES.filter(p => p.spawn)) {
   const b = document.createElement('button');
@@ -618,23 +618,34 @@ for (const place of PLACES.filter(p => p.spawn)) {
     for (const r of named.filter(r => Math.round((r.y - 0.9) / 3.6) + 1 === floor)) g.append(new Option(r.name, r.i));
     select.append(g);
   }
-  const g = document.createElement('optgroup');
-  g.label = '校園植物';
-  for (const [k, { name }] of Object.entries(SPECIES)) if (name) g.append(new Option(`${k} ${name}`, `p${k}`));
-  select.append(g);
   select.onchange = () => {
-    if (select.value[0] === 'p') {
-      const view = plantView(world.trees, Number(select.value.slice(1)), physics);
-      select.value = '';
-      if (!playing) $('play').click();
-      goTo({ spawn: [view.x, view.z, view.yaw, 0.05] }); pitch = view.pitch; openList(false); canvas.focus();
-      return;
-    }
     const r = world.rooms[select.value];
     select.value = '';
     if (!playing) $('play').click();
     goTo({ spawn: [r.door[0], r.door[1], r.dir, r.y + 0.05] }); openList(false); canvas.focus();
   };
+}
+
+// ---- 植物尋寶圖：照地圖編號列出植物，點一下就站到那棵植物前面。電腦上列表留著，可以一種一種看下去 ----
+const plantList = $('plants');
+function openPlants(on) {
+  plantList.hidden = !on; document.body.classList.toggle('listing', on); $('herb').setAttribute('aria-expanded', on);
+  if (!on) return;
+  openList(false);
+  if (document.pointerLockElement) document.exitPointerLock(); // 放開滑鼠才點得到列表
+}
+$('herb').onclick = () => { openPlants(plantList.hidden); canvas.focus(); };
+for (const [k, { name }] of Object.entries(SPECIES)) if (name) {
+  const b = document.createElement('button'), n = document.createElement('b');
+  n.textContent = k; b.append(n, name);
+  b.onclick = () => {
+    const view = plantView(world.trees, Number(k), physics);
+    goTo({ spawn: [view.x, view.z, view.yaw, 0.05] }); pitch = view.pitch;
+    for (const o of plantList.children) o.setAttribute('aria-current', o === b);
+    if (document.body.classList.contains('touch')) openPlants(false); // 手機上列表會蓋住搖桿
+    canvas.focus();
+  };
+  plantList.append(b);
 }
 
 // ---- 開關門：E 鍵、點一下、或按畫面上的按鈕 ----
@@ -669,6 +680,7 @@ addEventListener('keydown', e => {
   if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
   if (e.code === 'KeyB' && !e.repeat) setBird(!bird);
   if (e.code === 'KeyE' && !e.repeat) useDoor();
+  if (e.code === 'KeyP' && !e.repeat) openPlants(plantList.hidden);
   const floor = /^(?:Digit|Numpad)([0-3])$/.exec(e.code); if (floor && cabin(lift, player) !== null) ride(lift, +floor[1]);
 });
 addEventListener('keyup', e => keys.delete(e.code));
@@ -681,7 +693,7 @@ const drags = new Map();
 canvas.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch') useTouch();
   if (!playing) return;
-  openList(false);
+  openList(false); if (e.pointerType === 'touch') openPlants(false);
   drags.set(e.pointerId, [e.clientX, e.clientY]);
   if (document.pointerLockElement === canvas) useDoor(); else if (e.pointerType === 'mouse' && !bird) lock();
   try { canvas.setPointerCapture(e.pointerId); } catch { /* 指標已鎖定 */ }
