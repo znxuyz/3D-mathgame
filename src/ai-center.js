@@ -80,7 +80,7 @@ export function buildAiCenter({ boxes, polys, signs, trees, rod, beam, bar, door
     wall([FRONT, D * s + 0.1 * s], [FRONT, W0 * s]);
     plate('aiBlue', [[FRONT - 0.1, 0], [FRONT + 0.1, 0], [FRONT + 0.1, D * s], [FRONT - 0.1, D * s]], 3.7, ceil);
     const [hx, hz] = P(FRONT + 0.04, D * s - 0.07 * s), n = [Math.cos(AXIS), Math.sin(AXIS)];
-    door({ x: hx, z: hz, y: 0.05, w: 0.87, h: 2.27, dir: [Math.sin(AXIS) * s, -Math.cos(AXIS) * s], into: n, swing: 1.45, style: 'ai', pair: 'ai' }); // 雙開玻璃門，往內開
+    door({ x: hx, z: hz, y: 0.05, w: 0.87, h: 2.27, dir: [Math.sin(AXIS) * s, -Math.cos(AXIS) * s], into: [-n[0], -n[1]], swing: 1.45, style: 'ai', pair: 'ai' }); // 雙開玻璃門，往外開
   }
   B('frostGrey', FRONT - 0.03, FRONT + 0.03, 2.4, 3, -D, D); B('glass', FRONT - 0.03, FRONT + 0.03, 3, 3.65, -D, D);
   for (const y of [2.33, 2.98, 3.63]) B('white', FRONT - 0.06, FRONT + 0.06, y, y + 0.07, -D, D);
@@ -200,8 +200,18 @@ export function buildAiCenter({ boxes, polys, signs, trees, rod, beam, bar, door
 O('grass', 1, LEN + 0.5, -0.05, 0.05, 1.7, 3.6); O('asphalt', 1.6, 18.15, -0.05, 0.045, 3.6, 6.4);
   O('line', 2.4, 18.1, 0, 0.06, 6.05, 6.15); for (const a of [2.4, 7.6, 12.8, 18]) O('line', a, a + 0.1, 0, 0.06, 3.7, 6.05); // 三格沿著車道的停車格
   for (const [a, b, k] of [[5.2, 2.5, 0.8], [11.4, 2.6, 1], [15.6, 2.5, 0.7]]) trees.push([...P(...O.go(a, b)), k, 0, 41]);
-  trees.push([...P(2.6, 3.9), 0.55, 0, 41]);
-  const { car } = vehicles({ beam, blocker: (x0, x1, z0, z1, h) => boxes.push({ color: null, solid: true, x0, x1, y0: 0, y1: h, z0, z1 }) }), t = AXIS + PHI;
+  trees.push([...P(2.9, 5.6), 1, 0, 42]);
+  // 入口：車道接進來的深灰抿石子小徑，兩邊立磚收邊；門旁的鐵網小門；草地上的人孔蓋
+  {
+    const path = [[5, 3.4], [8.2, 3.6], [8.6, 7.9], [4.4, 7.6]]; plate('stepDark', path, -0.1, 0.028);
+    for (const [p, q] of [[path[3], path[0]], [path[1], path[2]]]) for (let i = 0, n = 18; i < n; i++) { const k = (i + 0.5) / n; beam('dark', at(p[0] + (q[0] - p[0]) * k, 0.02, p[1] + (q[1] - p[1]) * k), [0.09, 0.09, 0.22], [0, -AXIS + (i % 3 - 1) * 0.06, 0]); }
+    for (const v of [-W0 - 0.15, -W0 - 1.5]) { rod('steel', at(FRONT + 0.3, 0, v), at(FRONT + 0.3, 1.5, v), 0.035); block(FRONT + 0.3, v, 0.05, 1.5); }
+    for (const y of [0.12, 0.8, 1.45]) rod('steel', at(FRONT + 0.3, y, -W0 - 0.15), at(FRONT + 0.3, y, -W0 - 1.5), 0.02);
+    for (let i = 0; i < 9; i++) { const v = -W0 - 0.15 - i * 0.15; bar('postGrey', at(FRONT + 0.3, 0.12, v), at(FRONT + 0.3, 1.45, Math.max(-W0 - 1.5, v - 0.6)), 0.008); bar('postGrey', at(FRONT + 0.3, 1.45, v), at(FRONT + 0.3, 0.12, Math.max(-W0 - 1.5, v - 0.6)), 0.008); }
+    wall([FRONT + 0.3, -W0 - 0.15], [FRONT + 0.3, -W0 - 1.5], 1.5, 0.05);
+    const [mx, , mz] = at(-1.4, 0, 3.2); rod('stainless', [mx, -0.05, mz], [mx, 0.03, mz], 0.42); for (const [a, b, c] of [[-0.9, 0.35, 0.3], [0.8, -0.3, -0.4], [-0.5, -0.6, 0.1]]) beam('ageStone', [mx + a, 0, mz + b], [0.6, 0.05, 0.28], [0, c, 0]);
+  }
+  const { car } = vehicles({ beam, rod, polys, blocker: (x0, x1, z0, z1, h) => boxes.push({ color: null, solid: true, x0, x1, y0: 0, y1: h, z0, z1 }) }), t = AXIS + PHI;
   car(...P(...O.go(4.9, 4.9)), -t, 'white', 0.16, true); car(...P(...O.go(10.1, 4.9)), Math.PI - t, 'white', 0.24, true);
   { const [u, v] = O.go(12.2, 3.2), k = at(u, 0.05, v); rod('coneOrange', k, [k[0], 0.75, k[2]], 0.17, 0.03); O('coneOrange', 12, 12.4, 0.05, 0.08, 3, 3.4); }
   for (let i = 0; i < 70; i++) { const a = 1.5 + (i * 7.31 % 17), b = 1.8 + (i * 3.17 % 1.7), k = 0.04 + (i % 3) * 0.02; O(i % 3 ? 'leafFall' : 'carton', a, a + k * 1.7, 0.05, 0.058, b, b + k); } // 草地上的落葉

@@ -24,7 +24,7 @@ export const SPECIES = {
   15: S('緬梔（雞蛋花）', 'candelabra', 3.6, 1.7, ['whorl', 0.55, 0x4f8f41], ['flower', 0.17, 0xfdf3c0, 60], null, 0x9a9184),
   16: S('南洋杉', 'cone', 10.5, 2.1, ['frond', 0.95, 0x356b3a], ['pod', 0.22, 0xd98a45, 14], null, 0x6b5a4a),
   17: S('光蠟樹', 'round', 6.8, 2.4, ['pinnate', 0.6, 0x55953f], ['raceme', 0.28, 0xe9ecc6, 18], ['raceme', 0.4, 0xc9b77c, 26], 0xa39a88),
-  18: S('山欖', 'round', 5.8, 2.1, ['whorl', 0.36, 0x4f7f63], ['ball', 0.08, 0xdde3b4, 24], ['ball', 0.1, 0x8aa551, 20]),
+  18: S('山欖', 'round', 7, 2.6, ['whorl', 0.38, 0x36603a, 0x6f8f42], ['ball', 0.08, 0xdde3b4, 24], ['ball', 0.1, 0x8aa551, 20]),
   19: S('阿勃勒', 'round', 6.4, 2.5, ['pinnate', 0.6, 0x6a9c42], ['raceme', 0.85, 0xfdd21c, 65], ['pod', 0.7, 0x35261c, 14]),
   20: S('苦楝', 'umbrella', 6.8, 3, ['pinnate', 0.62, 0x4b8d3b], ['ball', 0.16, 0xb79ad0, 60], ['ball', 0.07, 0xd9a34a, 50]),
   21: S('雞冠刺桐', 'round', 5.2, 2.4, ['oval', 0.46, 0x4a8c3d], ['raceme', 0.42, 0xd9281f, 48], ['pod', 0.25, 0x7b5a45, 10], 0x8b7c69),
@@ -37,7 +37,7 @@ export const SPECIES = {
   28: S('黃玉蘭', 'round', 5.4, 1.6, ['oval', 0.5, 0x4d933c], ['flower', 0.2, 0xf0a83a, 34], ['ball', 0.09, 0x8d5638, 12]),
   29: S('大葉欖仁', 'tier', 6.8, 3.2, ['whorl', 0.5, 0x5f9440, 0xc7472b], ['raceme', 0.25, 0xe2e3b0, 14], ['ball', 0.08, 0x7a9450, 18]),
   30: S('煙火樹', 'shrub', 2, 1, ['oval', 0.36, 0x55433f, 0x7d3a4c], ['burst', 0.3, 0xf0b9c4, 30], null),
-  31: S('黑板樹', 'tier', 10, 2.6, ['whorl', 0.36, 0x47813c], ['ball', 0.2, 0xd6e8b8, 34], ['pod', 0.7, 0xb9a878, 22], 0x968c7c),
+  31: S('黑板樹', 'high', 10, 3.1, ['whorl', 0.36, 0x4c7a3e], ['ball', 0.2, 0xd6e8b8, 34], ['pod', 0.7, 0xb9a878, 22], 0x94846e),
   32: S('小實孔雀豆', 'round', 7.4, 2.8, ['pinnate', 0.62, 0x62a33d], ['raceme', 0.4, 0xeec95a, 22], ['ball', 0.055, 0xd8241c, 60]),
   33: S('玉葉金花', 'shrub', 1.3, 0.95, ['oval', 0.24, 0x3f8a4a], ['flower', 0.17, 0xfafaf5, 34], ['flower', 0.09, 0xf0b526, 20]),
   34: S('茄苳', 'round', 7, 3.2, ['oval', 0.42, 0x4c8434], ['ball', 0.09, 0xcfe09a, 20], ['ball', 0.12, 0x9a6b42, 55], 0x7d5a44),
@@ -49,13 +49,16 @@ export const SPECIES = {
   39: S('', 'round', 7.4, 2.7, ['pinnate', 0.7, 0x3a7034], null, null, 0x574a42),
   40: S('', 'round', 7.8, 2.2, ['pinnate', 0.58, 0x4a8043], null, null, 0x8a7a6a),
   41: S('', 'multi', 4.6, 1.7, ['pinnate', 0.42, 0x5c7f4a, 0x8a9a5a], null, null, 0x8d8478), // AI 中心窗前，從根部就分枝、葉子稀疏的小樹
+  42: S('', 'multi', 4.3, 2.7, ['oval', 0.34, 0x587a3a, 0x93a03e], null, null, 0x54473f), // AI 中心入口旁，枝條攤開的小樹
+  43: S('', 'pollard', 7.2, 1.3, ['oval', 0.2, 0x355c33], null, null, 0x7d6c62), // 羽球館對面，主幹粗、修剪成一團一團的樹
+  44: S('', 'vase', 4.8, 1.9, ['oval', 0.24, 0x5d7440, 0x9a7a4a], null, null, 0x5a4e46), // 東側磚道上，枝葉稀疏的小樹
 };
 
 // 尋寶圖上的位置換算成校園座標。範圍內原有的樹換成該種植物：[編號, x0, x1, z0, z1]
 const ZONES = [
   [8, -64, -47, -23, -16], [36, -47, -20, -23, -16],
   [6, -64, -56, -16, -9], [9, -56, -42, -16, -9], [10, -42, -20, -16, -9],
-  [3, 14, 28, -34, -29], [32, 28, 58, -34, -29], [31, 28, 41, -23, -15], [18, 41, 58, -23, -15],
+  [3, 14, 28, -34, -29], [32, 28, 44, -34, -29], [18, 44, 58, -34, -29], [31, 28, 41, -23, -15], [18, 41, 58, -23, -15],
   [14, 17, 23, 19, 43], [25, 16, 19, 46, 51], [35, 35, 66, 44, 51],
   [30, -23, -18, 57, 72], [25, -5, 14, 57, 64], [38, -15, 14, 64, 72], [16, -74, -66, 63, 78],
   [15, 80, 90, -9, 12], [11, 81, 90, 12, 41], [35, 81, 90, 41, 56],
@@ -123,10 +126,22 @@ export function grow([x, z, s, y = 0, kind = 0], index) {
     core([0, top + w * 0.12, 0], w * 0.66, w * 0.6);
     for (let i = 0; i < 6; i++) { const a = i * 1.047 + rnd() * 0.5, d = w * (0.5 + rnd() * 0.1), q = [Math.cos(a) * d, top - w * (0.12 + (i % 2) * 0.24), Math.sin(a) * d]; core(q, w * 0.5, w * 0.42); if (i % 2) limb([lean, bole * 0.95, -lean], q, 0.017 * h); }
     scatter(1.5);
-  } else if (sp.form === 'multi') {
+  } else if (sp.form === 'high') { // 高大的主幹，上半才分成幾支往上長，樹冠疏朗
+    const fork = [0, h * 0.4, 0]; limb([0, -0.05, 0], fork, 0.026 * h);
+    for (let i = 0; i < 3; i++) {
+      const a = i * 2.094 + rnd(), c = Math.cos(a), q = Math.sin(a), up = [c * w * 0.28, h * (0.68 + rnd() * 0.08), q * w * 0.28]; limb(fork, up, 0.015 * h);
+      for (let j = 0; j < 4; j++) { const b = a - 0.95 + j * 0.63, r = w * (0.55 + rnd() * 0.3), tip = [Math.cos(b) * r, h * (0.62 + j % 2 * 0.17 + rnd() * 0.08), Math.sin(b) * r]; limb([up[0] * 0.7, h * 0.6, up[2] * 0.7], tip, 0.006 * h); core(tip, w * 0.32, w * 0.16); }
+      core([c * w * 0.25, h * 0.93, q * w * 0.25], w * 0.4, w * 0.2); limb(up, [c * w * 0.25, h * 0.93, q * w * 0.25], 0.008 * h);
+    }
+    scatter(2.2);
+  } else if (sp.form === 'pollard') {
+    const bole = h * 0.44; limb([0, -0.05, 0], [0, h * 0.2, 0], 0.34); limb([0, h * 0.2, 0], [0.05, bole, 0], 0.27);
+    for (let i = 0; i < 4; i++) { const a = i * 1.571 + rnd() * 0.7, c = Math.cos(a), q = Math.sin(a), r = w * (0.45 + rnd() * 0.25), top = h * (0.72 + (i % 2) * 0.16 + rnd() * 0.05); limb([0.05, bole - 0.1, 0], [c * r, h * 0.56, q * r], 0.16); limb([c * r, h * 0.56, q * r], [c * r, top, q * r], 0.09); for (const [k, m] of [[0.56, 0.4], [0.7, 0.36], [0.84, 0.3]]) if (h * k < top + 0.4) core([c * r * 1.15, h * k, q * r * 1.15], w * m, h * 0.075); }
+    scatter(1.5);
+  } else if (sp.form === 'multi' || sp.form === 'vase') {
     for (let i = 0; i < 6; i++) {
       const a = i * 1.047 + rnd() * 0.6, c = Math.cos(a), q = Math.sin(a), r = w * (0.35 + rnd() * 0.3), y1 = h * (0.4 + rnd() * 0.12), mid = [c * r * 0.4, y1, q * r * 0.4], tip = [c * r, h * (0.72 + rnd() * 0.2), q * r];
-      limb([c * 0.05, -0.05, q * 0.05], mid, 0.032); limb(mid, tip, 0.02); core(tip, w * 0.3, w * 0.17);
+      if (sp.form === 'vase') { if (!i) limb([0, -0.05, 0], [0, h * 0.27, 0], 0.075); limb([0, h * 0.25, 0], mid, 0.035); } else limb([c * 0.05, -0.05, q * 0.05], mid, kind === 42 ? 0.055 : 0.032); limb(mid, tip, 0.02); core(tip, w * 0.3, w * 0.17);
       const b = a + 0.8, far = [Math.cos(b) * w * 0.8, h * (0.55 + rnd() * 0.2), Math.sin(b) * w * 0.8]; limb(mid, far, 0.014); core(far, w * 0.24, w * 0.13);
     }
     scatter(1.5);
@@ -177,7 +192,7 @@ export function grow([x, z, s, y = 0, kind = 0], index) {
     for (let i = 0; i < 72; i++) { const a = i * 2.4, e = 1.4 - (i / 72) ** 0.85 * 2.15, c = Math.cos(a), q = Math.sin(a), ce = Math.cos(e), se = Math.sin(e); bit('plume', [c * 0.2, h + 0.1 - i * 0.008, q * 0.2], [c * ce, se, q * ce], [-c * se, ce, -q * se], 3.3, i > 66 ? 0xa08a48 : [0x5f7f48, 0x4d6e3c, 0x6b8a50][i % 3]); }
     for (let i = 0; i < sp.fruit[3]; i++) { const a = i * 0.698; bit('raceme', [Math.cos(a) * 0.6, h - 0.1, Math.sin(a) * 0.6], [Math.cos(a) * 0.45, -1, Math.sin(a) * 0.45], [0, 0, 1], sp.fruit[1], sp.fruit[2]); }
   }
-  return { cores, limbs, bits, coreColor: lc, fill: s >= 0.3 && /round|shrub/.test(sp.form) ? 0.72 : s < 0.3 ? 0.35 : sp.form === 'multi' ? 0.12 : 0.5 }; // fill：葉團深處的實心部分佔多少
+  return { cores, limbs, bits, coreColor: lc, fill: s >= 0.3 && /round|shrub/.test(sp.form) ? 0.72 : s < 0.3 ? 0.35 : sp.form === 'multi' || sp.form === 'vase' ? 0.12 : sp.form === 'high' ? 0.3 : 0.5 }; // fill：葉團深處的實心部分佔多少
 }
 
 // 葉、花、果的形狀：三角形頂點清單。長 1 公尺，沿 +x 生長、正面朝 +y

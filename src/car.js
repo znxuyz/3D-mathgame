@@ -1,21 +1,25 @@
 // 停著的車與機車。不放車牌。
-export function vehicles({ beam, rod, rods, blocker }) {
+export function vehicles({ beam, rod, rods, polys, blocker }) {
   const frame = (x, z, rot) => {
     const cs = Math.cos(rot), sn = Math.sin(rot), at = (a, h, b) => [x + a * cs + b * sn, h, z - a * sn + b * cs];
     return { at, P: (k, a0, a1, h0, h1, b0, b1, tilt = 0) => beam(k, at((a0 + a1) / 2, (h0 + h1) / 2, (b0 + b1) / 2), [a1 - a0, h1 - h0, b1 - b0], [0, rot, tilt]) };
   };
   const car = (x, z, rot, c, tall = 0, suv = false) => { // 車頭朝 +a；suv：黑色輪拱與下護板、車頂架
-    const { at, P } = frame(x, z, rot), h = 1.42 + tall;
-    P(c, -2.15, 2.1, 0.32, 0.86, -0.87, 0.87); P(c, -2, 0.75, 0.8, 0.96, -0.85, 0.85); P(c, 0.7, 2.05, 0.8, 0.92, -0.82, 0.82, -0.07);
-    P('screen', -1.75, 0.45, 0.94, h - 0.05, -0.76, 0.76); P(c, -1.65, 0.3, h - 0.07, h, -0.74, 0.74); P('screen', 0.33, 0.9, 1.08, 1.13, -0.74, 0.74, -0.75); P(c, -1.95, -1.6, 0.94, h - 0.2, -0.78, 0.78);
-    for (const a of [-0.62, -0.02]) for (const b of [-0.775, 0.755]) P(c, a, a + 0.07, 0.94, h - 0.04, b, b + 0.02);
-    for (const a of [-1.35, 1.3]) for (const b of [-0.9, 0.7]) { P('screen', a - 0.32, a + 0.32, 0.12, 0.54, b, b + 0.2); P('screen', a - 0.21, a + 0.21, 0.01, 0.65, b, b + 0.2); P('steel', a - 0.19, a + 0.19, 0.14, 0.52, b + (b < 0 ? -0.01 : 0.19), b + (b < 0 ? 0 : 0.21)); }
-    P('dark', 2.08, 2.12, 0.42, 0.68, -0.5, 0.5); for (const b of [-0.8, 0.5]) { P('white', 2.08, 2.12, 0.66, 0.8, b, b + 0.3); P('red', -2.17, -2.13, 0.7, 0.84, b, b + 0.3); }
+    const { at, P } = frame(x, z, rot), h = 1.44 + tall;
+    // 沿車長切成幾段，每段給高度與半寬，接出引擎蓋、擋風玻璃和車尾的斜面
+    const loft = (color, y0, st) => { for (let i = 1; i < st.length; i++) { const [a0, h0, w0] = st[i - 1], [a1, h1, w1] = st[i]; polys.push({ color, points: [[a0, -w0], [a1, -w1], [a1, w1], [a0, w0]].map(([a, b]) => { const q = at(a, 0, b); return [q[0], q[2]]; }), y0, y1: [h0, h1, h1, h0] }); } };
+    loft(c, 0.32, [[-2.2, 0.82, 0.76], [-2.08, 0.98, 0.86], [-1.2, 1.0, 0.9], [0.95, 1.0, 0.9], [1.85, 0.86, 0.86], [2.18, 0.66, 0.72]]);
+    loft('screen', 0.96, [[-2.02, 1.02, 0.74], [-1.68, h - 0.08, 0.7], [-0.4, h, 0.7], [0.3, h - 0.05, 0.69], [1.08, 1.0, 0.76]]);
+    loft(c, h - 0.16, [[-1.86, h - 0.13, 0.7], [-1.66, h - 0.03, 0.72], [-0.4, h + 0.04, 0.72], [0.34, h - 0.02, 0.71]]);
+    for (const [a, k] of [[-1.35, 0.07], [-0.42, 0.05]]) for (const b of [-0.755, 0.735]) P(c, a, a + k, 0.98, h - 0.06, b, b + 0.02);
+    for (const a of [-1.35, 1.32]) for (const s of [-1, 1]) { // 輪胎與鋁圈
+      const R = suv ? 0.36 : 0.32; rod('screen', at(a, R, s * 0.72), at(a, R, s * 0.925), R); rod('steel', at(a, R, s * 0.925), at(a, R, s * 0.935), R * 0.64); rod('dark', at(a, R, s * 0.935), at(a, R, s * 0.94), R * 0.16);
+      for (let k = 0; k < 3; k++) { const q = k * Math.PI / 3, i = R * 0.6; rod('shutter', at(a - i * Math.cos(q), R - i * Math.sin(q), s * 0.938), at(a + i * Math.cos(q), R + i * Math.sin(q), s * 0.938), 0.028); }
+    }
+    P('dark', 2.1, 2.2, 0.38, 0.6, -0.55, 0.55); for (const s of [-1, 1]) { P('white', 2.02, 2.13, 0.66, 0.77, s * 0.68 - 0.13, s * 0.68 + 0.13); P('red', -2.18, -2.06, 0.74, 0.9, s * 0.68 - 0.16, s * 0.68 + 0.16); P(c, 0.72, 0.9, 0.98, 1.12, s * 0.95 - 0.07, s * 0.95 + 0.07); for (const a of [-0.75, 0.2]) P('steel', a, a + 0.18, 0.86, 0.89, s * 0.905 - 0.01, s * 0.905 + 0.01); }
     if (suv) {
-      P('dark', -2.2, 2.14, 0.24, 0.4, -0.885, 0.885); P('screen', -2.0, -1.93, 1.02, h - 0.24, -0.62, 0.62); P('screen', -2.18, -2.12, 0.42, 0.56, -0.7, 0.7); P(c, -2.05, -1.6, h - 0.12, h - 0.06, -0.72, 0.72);
-      for (const b of [-0.68, 0.64]) P('dark', -1.5, 0.2, h + 0.03, h + 0.07, b, b + 0.04);
-      for (const a of [-1.35, 1.3]) for (const b of [-0.88, 0.86]) P('dark', a - 0.42, a + 0.42, 0.56, 0.7, b, b + 0.02);
-      for (const b of [-0.95, 0.83]) P(c, 0.42, 0.56, 0.98, 1.1, b, b + 0.12);
+      loft('dark', 0.22, [[-2.22, 0.5, 0.78], [-2.0, 0.42, 0.915], [1.9, 0.42, 0.915], [2.2, 0.42, 0.74]]); for (const b of [-0.6, 0.56]) P('dark', -1.4, 0.15, h + 0.06, h + 0.1, b, b + 0.04);
+      for (const a of [-1.35, 1.32]) for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { const q = (k + 0.5) * Math.PI / 6, r = 0.41; beam('dark', at(a + r * Math.cos(q), 0.36 + r * Math.sin(q), s * 0.905), [0.24, 0.07, 0.03], [0, rot, q + Math.PI / 2]); }
     }
     const turn = Math.abs(Math.sin(2 * rot)) > 0.2; // 斜停的車用一串小方塊擋，不會擋到旁邊
     if (!turn) { const cs = Math.cos(rot), sn = Math.sin(rot), w = Math.abs(cs) * 2.1 + Math.abs(sn) * 0.9, d = Math.abs(sn) * 2.1 + Math.abs(cs) * 0.9; blocker(x - w, x + w, z - d, z + d, h); }

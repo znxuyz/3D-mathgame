@@ -140,7 +140,7 @@ export function buildCourtyard({ FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, b
   polys.push({ color: 'line', points: [[-68.3, -24.6], [-67.6, -23.4], [-69, -23.4]], y0: 0, y1: 0.03 }); paint('line', -68.42, -68.18, -23.4, -21.6, 1.5);
   beam('roofUnder', [-73.4, 2.62, 13.4], [4.9, 0.1, 55.8], [0, 0, 0.06]); beam('dark', [-73.4, 2.52, 13.4], [4.7, 0.08, 55.6], [0, 0, 0.06]); flat('concrete', -70.98, -70.9, 2.68, 2.86, -14.5, 41.3);
   for (let z = -14; z <= 41.5; z += 5.5) { box('dark', -74.9, -74.65, 0, 2.4, z - 0.12, z + 0.12); bar('dark', [-74.7, 1.7, z], [-73.4, 2.45, z], 0.14); flat('dark', -75.7, -71.1, 2.34, 2.46, z - 0.06, z + 0.06); }
-  const { car } = vehicles({ beam, blocker });
+  const { car } = vehicles({ beam, rod, polys, blocker });
   [['white', 0.2], ['screen'], ['steel'], ['white', 0.25], ['dark', 0.2], ['steelBlue'], ['white'], ['screen', 0.2], ['steel', 0.2], ['white', 0.2]].forEach(([c, t], i) => car(-73.2, -11.5 + i * 3.1 + (i > 6 ? 0.8 : 0), 0, c, t));
   car(-73.2, 39.6, 0, 'steelBlue', 0.25); car(-73.2, 36.1, 0, 'white', 0.3);
   car(-66.5, -19, -E, 'steel', 0.35); car(-66.4, -25, -E, 'white', 0.2);

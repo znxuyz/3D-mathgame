@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { aiPoint } from '../src/ai-center.js';
-import { SPECIES, plantView } from '../src/plants.js';
+import { SPECIES, grow, plantView } from '../src/plants.js';
 import { cabin, ride, tick } from '../src/lift.js';
 import { buildWorld, OFFICES, OFFICE_DOORS, PLACES, placeAt, FLOOR0, FLOOR_H } from '../src/world.js';
 import { SKY, skyVolume } from '../src/look.js';
@@ -393,11 +393,15 @@ test('地下室南端的環形階梯每個方向都走得上去，兩端的黑�
 });
 
 test('前棟東端：從車道走台階或無障礙坡道，都能進一樓走廊', () => {
-  near(walk(createPlayer(73, 4.5), [[67, 4.5], [63, 4.5], [55, 5]]).y, FLOOR0);
-  near(walk(createPlayer(73, -4.1), [[70, -4.1], [66, -4.1], [62.9, -4.1], [62.9, 1], [62.9, 4], [55, 5]]).y, FLOOR0);
+  near(walk(createPlayer(73, 5.2), [[67, 5.2], [63, 5.2], [55, 5]]).y, FLOOR0);
+  near(walk(createPlayer(73, -4.1), [[70, -5.6], [66, -5.6], [62.9, -5.6], [62.9, 1], [62.9, 4.6], [55, 5]]).y, FLOOR0);
   blocked(createPlayer(66.5, 0), [[62.9, 0]]); // 坡道外側有矮牆
 });
 
 test('正門廣場往東，沿樹下的車道可以走到 AI 中心與前棟東側，路上沒有樹和車', () => {
   walk(createPlayer(10, -25), [[30, -25.4], [46, -25.6], [54, -24.6], [60, -19.6], [68, -11], [73, -4], [73, 12], [73, 30]]);
+});
+
+test('樹冠不會伸進前棟二、三樓的走廊', () => {
+  for (const [i, t] of world.trees.entries()) if (!t[3] && t[0] > 15 && t[0] < 64 && t[1] > 6 && t[1] < 12) for (const { p, r } of grow(t, i).cores) if (p[1] > 4.5) assert.ok(p[2] - r[2] > 6.5, `(${t[0]}, ${t[1]}) 的樹`);
 });

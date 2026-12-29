@@ -45,7 +45,7 @@ export const COLORS = {
   oakFloor: 0xc9ae88, oak: 0xd8a860, kraft: 0xc09a68, blindGreen: 0x8fa397, blindBlue: 0x7f9fae, posterPink: 0xe3b0bb, cork: 0xb9946a, basketGreen: 0x35b04a,
   tileBlue: 0x9298a6, tileCream: 0xdcd2ae, tileTeal: 0x76998f, sofaRed: 0x5c2527, marble: 0x9fc0ad, peachWood: 0xc58d78, deepGreen: 0x3c5a58, deskGreen: 0x3f937f, glassLight: 0xdde6e2, leaf: 0x3f7a45,
   deepTeal: 0x24555c, carton: 0xb98f61, cartonTape: 0xd8bd92, zebra: 0xf0efe8, frosted: 0xdfe9e6, pinkTop: 0xe6c6c6, mintTop: 0xcfe2dd, steelCream: 0xd9d6c6, tote: 0xd990bd, peach: 0xecc49f, brickRed: 0xa4534a, aiSky: 0x2f86c4, vinylTile: 0xd2cbb8, ceilPanel: 0xe0dfda, plaid: 0x7d5358,
-  paver: 0x8d6a6c, pebbleWhite: 0xf1f0ea, pebbleDark: 0x4a4f58, darkWood: 0x54423b, deck: 0x7f5a4a, moon: 0xb9bacb, rock: 0xd8cfc4, blueMetal: 0x2f72c8, postGrey: 0x77797c, grassBlock: 0x7c8170, gridTile: 0xe6e7e8, stepDark: 0x87888b, ageStone: 0xaeada8,
+  paver: 0x8d6a6c, pebbleWhite: 0xf1f0ea, pebbleDark: 0x4a4f58, darkWood: 0x54423b, deck: 0x7f5a4a, moon: 0xb9bacb, rock: 0xd8cfc4, blueMetal: 0x2f72c8, postGrey: 0x77797c, grassBlock: 0x7c8170, gridTile: 0xe6e7e8, stepDark: 0x87888b, ageStone: 0xaeada8, louvre: 0x34363b, capDark: 0x626d66, barrel: 0x2347b8,
 };
 
 export function buildWorld() {
@@ -777,7 +777,7 @@ export function buildWorld() {
   }
   for (let i = 0; i < 9; i++) paint(i % 2 ? 'green' : 'line', -25, -15, -55.6 + i * 1.25, -54.35 + i * 1.25, 2); // 綠白斑馬線
   paint('asphalt', -76, -16, -31, -24); paint('asphalt', 62, 77, 13, 47); paint('asphalt', 73, 77.5, 47, 58);
-  paint('asphalt', 21, 62, 13, 17); paint('plaza', 16.3, 62, 6.5, 13); paint('paving', 16.3, 62, 17, 46);
+  paint('asphalt', 21, 62, 13, 17); paint('paving', 16.3, 62, 17, 46);
     paint('lawn', 23, 71, 52, 82.5); paint('lawn', 71, 74.5, 52, 62.3); paint('plaza', 19, 22, 45, 81.6, 2);
   for (const x of [18.35, 22]) for (let i = 0; i < 12; i++) if (i * 7 % 5) { // 步道兩側修剪成一叢一叢的樹籬
     const z = 49 + i * 2.6, h = 0.5 + (i * 5 % 4) * 0.08;
@@ -934,7 +934,7 @@ export function buildWorld() {
   // 東側圍牆邊的紅瓦小涼亭、廚房出入口旁的崗亭
   for (const [dx, dz] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) box('white', 82.2 + dx - 0.12, 82.2 + dx + 0.12, 0, 2.6, 13.3 + dz - 0.12, 13.3 + dz + 0.12);
   rod('step', [82.2, 2.6, 13.3], [82.2, 4, 13.3], 2.9, 0.1); rod('concrete', [82.2, 0, 13.3], [82.2, 0.45, 13.3], 0.7);
-  box('white', 78, 80.4, 0, 2.6, 59.6, 62); box('blueRoof', 77.6, 80.8, 2.6, 2.8, 59.2, 62.4); box('glass2', 77.96, 78, 1, 2, 60, 61.6, false);
+  box('white', 78, 80.4, 0, 2.6, 59.6, 62); for (const [a, b, c, d] of [[77.95, 80.45, 59.56, 59.6], [77.95, 78, 59.56, 62.04]]) for (const [y0, y1] of [[0, 0.12], [0.95, 1.03], [2.05, 2.13], [2.48, 2.6]]) box('steelBlue', a, b, y0, y1, c, d, false); box('glass2', 78.2, 80.2, 1.05, 2.03, 59.55, 59.59, false); box('blueRoof', 77.6, 80.8, 2.6, 2.8, 59.2, 62.4); box('glass2', 77.96, 78, 1, 2, 60, 61.6, false);
 
   // 5 AI 中心：獨立一個檔案
   buildEastEnd({ FLOOR0, FLOOR_H, RAIL, box, beam, bar, rod, rods, boxes, polys, signs, lumps, trees, paint, blocker });
@@ -997,11 +997,16 @@ export function buildWorld() {
   const fence = (ax, az, bx, bz) => {
     const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 3)), ry = Math.atan2(az - bz, bx - ax), w = L / n;
     const at = (s, y) => [ax + (bx - ax) * s / L, y, az + (bz - az) * s / L];
-    beam('concrete', at(L / 2, 0.15), [L, 0.3, 0.3], [0, ry, 0]); beam('white', at(L / 2, 1.55), [L, 0.14, 0.36], [0, ry, 0]);
-    for (let i = 0; i < n; i++) {
-      beam('white', at(i * w + 0.12, 0.85), [0.26, 1.5, 0.34], [0, ry, 0]);
-      if (i % 2) for (let k = 0; k < 6; k++) beam('white', at((i + 0.18 + k * 0.145) * w, 0.9), [0.13, 1.2, 0.12], [0, ry, 0]);
-      else beam('brick', at((i + 0.5) * w, 0.9), [w - 0.2, 1.2, 0.2], [0, ry, 0]);
+    beam('concrete', at(L / 2, 0.15), [L, 0.3, 0.3], [0, ry, 0]); const cap = az === bz && az < 0 ? 'washed' : 'creamOut'; // 北側圍牆風化得比較灰
+    for (let i = 0; i < n; i++) { // 紅磚段：上面一排小方孔再壓頂；欄杆段矮一些，五支短柱，上緣也有一排方孔
+      beam(cap, at(i * w + 0.12, 0.8), [0.26, 1.6, 0.36], [0, ry, 0]); const mid = (i + 0.5) * w + 0.06;
+      if (i % 2) {
+        beam(cap, at(mid, 1.33), [w - 0.2, 0.12, 0.34], [0, ry, 0]); beam(cap, at(mid, 1.0), [w - 0.2, 0.05, 0.16], [0, ry, 0]);
+        for (let k = 0; k < 5; k++) { const p = (i + 0.2 + k * 0.165) * w; beam(cap, at(p, 0.62), [0.24, 0.72, 0.13], [0, ry, 0]); beam(cap, at(p, 1.14), [0.13, 0.28, 0.13], [0, ry, 0]); }
+      } else {
+        beam('brick', at(mid, 0.72), [w - 0.2, 0.86, 0.2], [0, ry, 0]); beam(cap, at(mid, 1.18), [w - 0.2, 0.06, 0.28], [0, ry, 0]); beam(cap, at(mid, 1.45), [w - 0.2, 0.12, 0.4], [0, ry, 0]);
+        beam('dark', at(mid, 1.3), [w - 0.2, 0.18, 0.06], [0, ry, 0]); for (let k = 0; k < 8; k++) beam(cap, at((i + 0.13 + k * 0.118) * w, 1.3), [0.15, 0.18, 0.24], [0, ry, 0]);
+      }
     }
     const cut = ax === bx || az === bz ? 1 : Math.ceil(Math.min(Math.abs(bx - ax), Math.abs(bz - az)) / 0.3); // 斜的圍牆切成小段來擋
     for (let i = 0; i < cut; i++) { const p = at(L * i / cut, 0), q = at(L * (i + 1) / cut, 0); blocker(Math.min(p[0], q[0]) - 0.15, Math.max(p[0], q[0]) + 0.15, Math.min(p[2], q[2]) - 0.15, Math.max(p[2], q[2]) + 0.15); }
@@ -1085,6 +1090,7 @@ export function buildWorld() {
   grove(40, 60, 47, 47, 5); trees.push([25.5, 47.3, 1.3], [17.3, 41.3, 1.5], [17.4, 48.6, 1.3], [21.2, 21.5, 0.8], [18.6, 34, 0.6]);
   grove(82.6, 82.6, -5, 54, 7); grove(-70, 20, 130, 130, 6.5); grove(25, 25, 92, 128, 7); grove(35.5, 35.5, 92, 128, 7);
   grove(20, 84, -35.4, -35.4, 6.4); grove(-60, -24, -34.4, -34.4, 7); grove(-52, -22, -41, -41, 7.5); grove(22, 82, -41.4, -41.4, 7.5); grove(79.4, 79.4, 19, 56, 5.6); // 圍牆內外的林帶
+  for (const [x, z] of trees) if (x > 77.3 && x < 86 && z > 16 && z < 48) { paint('soil', x - 0.65, x + 0.65, z - 0.65, z + 0.65, 2.4); paint('lawn', x - 0.5, x + 0.55, z - 0.5, z + 0.4, 2.8); } // 磚道上的樹穴
   buildOutdoor({ FLOOR0, FLOOR_H, BACK, box, beam, bar, rod, signs, polys, arcs, lumps, trees, flags, rings, paint, blocker, arcPoints, solidPoly });
   plantCampus(trees);
   for (const t of trees) if (!t[3] && girth(t)) { const [x, z] = t, r = girth(t); blocker(x - r, x + r, z - r, z + r, r > 0.25 ? 1.1 : 2.4); }
