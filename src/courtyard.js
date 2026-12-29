@@ -136,7 +136,7 @@ export function buildCourtyard({ FLOOR0, FLOOR_H, SLAB, RAIL, BACK, box, beam, b
   { const z = BACK.south + 0.5; for (const [a, b] of [[[-62.75, 6.6, z], [-62.75, 3.7, z]], [[-62.75, 3.7, z], [-62.3, 3.4, z]]]) rod('steel', a, b, 0.17); } // 排煙管
 
   // ---- 停車場：車道、植草磚、車棚、汽機車 ----
-  paint('asphalt', -71.2, -65.4, -31, 41); paint('grassBlock', -75.8, -71.2, -14.5, 41.5, 1.5); paint('concrete', -71.2, -64, 41, 41.7, 2); for (const x of [-70, -66.4]) paint('dark', x, x + 1.3, 41.1, 41.6, 3);
+  paint('grassBlock', -75.8, -71.2, -14.5, 41.5, 1.5); paint('concrete', -71.2, -64, 41, 41.7, 2); for (const x of [-70, -66.4]) paint('dark', x, x + 1.3, 41.1, 41.6, 3);
   polys.push({ color: 'line', points: [[-68.3, -24.6], [-67.6, -23.4], [-69, -23.4]], y0: 0, y1: 0.03 }); paint('line', -68.42, -68.18, -23.4, -21.6, 1.5);
   beam('roofUnder', [-73.4, 2.62, 13.4], [4.9, 0.1, 55.8], [0, 0, 0.06]); beam('dark', [-73.4, 2.52, 13.4], [4.7, 0.08, 55.6], [0, 0, 0.06]); flat('concrete', -70.98, -70.9, 2.68, 2.86, -14.5, 41.3);
   for (let z = -14; z <= 41.5; z += 5.5) { box('dark', -74.9, -74.65, 0, 2.4, z - 0.12, z + 0.12); bar('dark', [-74.7, 1.7, z], [-73.4, 2.45, z], 0.14); flat('dark', -75.7, -71.1, 2.34, 2.46, z - 0.06, z + 0.06); }

@@ -197,14 +197,13 @@ export function buildAiCenter({ boxes, polys, signs, trees, rod, beam, bar, door
 
   // 外側草地、停車格線、小樹
   const O = side(1);
-O('grass', 1, LEN + 0.5, -0.05, 0.05, 1.7, 3.6); O('asphalt', 1.6, 18.15, -0.05, 0.045, 3.6, 6.4);
-  O('line', 2.4, 18.1, 0, 0.06, 6.05, 6.15); for (const a of [2.4, 7.6, 12.8, 18]) O('line', a, a + 0.1, 0, 0.06, 3.7, 6.05); // 三格沿著車道的停車格
+  O('line', 2.4, 18.1, 0, 0.045, 6.05, 6.15); for (const a of [2.4, 7.6, 12.8, 18]) O('line', a, a + 0.1, 0, 0.045, 3.7, 6.05); // 三格沿著車道的停車格
   for (const [a, b, k] of [[5.2, 2.5, 0.8], [11.4, 2.6, 1], [15.6, 2.5, 0.7]]) trees.push([...P(...O.go(a, b)), k, 0, 41]);
-  trees.push([...P(2.9, 5.6), 1, 0, 42]);
+  trees.push([...P(2.7, 3.35), 0.9, 0, 42]);
   // 入口：車道接進來的深灰抿石子小徑，兩邊立磚收邊；門旁的鐵網小門；草地上的人孔蓋
   {
-    const path = [[5, 3.4], [8.2, 3.6], [8.6, 7.9], [4.4, 7.6]]; plate('stepDark', path, -0.1, 0.028);
-    for (const [p, q] of [[path[3], path[0]], [path[1], path[2]]]) for (let i = 0, n = 18; i < n; i++) { const k = (i + 0.5) / n; beam('dark', at(p[0] + (q[0] - p[0]) * k, 0.02, p[1] + (q[1] - p[1]) * k), [0.09, 0.09, 0.22], [0, -AXIS + (i % 3 - 1) * 0.06, 0]); }
+    const path = [[5, 3.2], [8.2, 3.4], [8.6, 7.6], [4.4, 7.4]]; plate('stepDark', path, -0.1, 0.012); // 比路面低一點點，接到車道的那一端由路邊線切齊
+    for (const [p, q, d] of [[path[3], path[0], -0.12], [path[1], path[2], 0.12]]) plate('stepGrey', [p, q, [q[0] + d, q[1]], [p[0] + d, p[1]]], -0.1, 0.02); // 平貼的收邊磚
     for (const v of [-W0 - 0.15, -W0 - 1.5]) { rod('steel', at(FRONT + 0.3, 0, v), at(FRONT + 0.3, 1.5, v), 0.035); block(FRONT + 0.3, v, 0.05, 1.5); }
     for (const y of [0.12, 0.8, 1.45]) rod('steel', at(FRONT + 0.3, y, -W0 - 0.15), at(FRONT + 0.3, y, -W0 - 1.5), 0.02);
     for (let i = 0; i < 9; i++) { const v = -W0 - 0.15 - i * 0.15; bar('postGrey', at(FRONT + 0.3, 0.12, v), at(FRONT + 0.3, 1.45, Math.max(-W0 - 1.5, v - 0.6)), 0.008); bar('postGrey', at(FRONT + 0.3, 1.45, v), at(FRONT + 0.3, 0.12, Math.max(-W0 - 1.5, v - 0.6)), 0.008); }

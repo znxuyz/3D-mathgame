@@ -12,6 +12,7 @@ const SLAB = 0.3;
 const CORRIDOR = 3;
 const RAIL = 1.1;
 
+import { buildRoads } from './roads.js';
 import { drape, furnishClass } from './classroom.js';
 import { buildBasement, inHall, PITS, groundHole } from './basement.js';
 import { buildLift } from './lift.js';
@@ -764,20 +765,15 @@ export function buildWorld() {
   for (const [x, z] of [[3.4, 28.4], [12.4, 25.6], [10.8, 28.6], [14.4, 18.4], [-5.4, 29.4], [5.2, 9.2], [15, 8.2]]) { box('white', x - 0.28, x + 0.28, r3, r3 + 0.95, z - 0.28, z + 0.28, false); box('white', x - 0.36, x + 0.36, r3 + 0.95, r3 + 1.02, z - 0.36, z + 0.36, false); } // 屋頂的白色通氣箱
 
   // 地面
-  paint('asphalt', -80, 200, -56, -44); paint('asphalt', 90, 104, -44, 95); paint('asphalt', -80, 46, 139, 151);
-  { // 愛華路：在東南角往西南彎
-    const inner = [[90, 95], [87, 107], [80, 119], [70, 129.5], [58, 136.5], [46, 139]], outer = [[104, 95], [101.5, 112], [92, 128], [80, 140], [64, 149], [46, 151]];
-    for (let i = 1; i < inner.length; i++) polys.push({ color: 'asphalt', points: [inner[i], outer[i], outer[i - 1], inner[i - 1]], y0: 0, y1: 0.03 });
-  }
-  paint('plaza', -13, 11, -44, -33); paint('asphalt', -72, -65, -44, -31);
+  buildRoads(polys);
+  paint('plaza', -13, 11, -44, -33);
   paint('plaza', -16, 13.5, -33, -6.5);
   for (const k of [-1, 1]) for (let c = -60; c < 40; c += 5) { // 廣場的灰磚斜格：x + k·z = c，裁到廣場範圍內
     const [x0, x1, z0, z1] = [-16, 13.5, -33, -9.6], a = Math.max(x0, k > 0 ? c - z1 : c + z0), b = Math.min(x1, k > 0 ? c - z0 : c + z1); if (b - a < 0.8) continue;
     const m = (a + b) / 2; beam('stepGrey', [m, 0.02, k * (c - m)], [(b - a) * Math.SQRT2 - 0.5, 0.02, 0.42], [0, k * Math.PI / 4, 0]);
   }
   for (let i = 0; i < 9; i++) paint(i % 2 ? 'green' : 'line', -25, -15, -55.6 + i * 1.25, -54.35 + i * 1.25, 2); // 綠白斑馬線
-  paint('asphalt', -76, -16, -31, -24); paint('asphalt', 62, 77, 13, 47); paint('asphalt', 73, 77.5, 47, 58);
-  paint('asphalt', 21, 62, 13, 17); paint('paving', 16.3, 62, 17, 46);
+  paint('paving', 16.3, 62, 13, 46);
     paint('lawn', 23, 71, 52, 82.5); paint('lawn', 71, 74.5, 52, 62.3); paint('plaza', 19, 22, 45, 81.6, 2);
   for (const x of [18.35, 22]) for (let i = 0; i < 12; i++) if (i * 7 % 5) { // 步道兩側修剪成一叢一叢的樹籬
     const z = 49 + i * 2.6, h = 0.5 + (i * 5 % 4) * 0.08;
@@ -949,8 +945,8 @@ export function buildWorld() {
   box('steel', 43, 67, 4.4, 4.45, 85.3, 85.35, false); box('concrete', 42.9, 68.9, 5, 5.05, 86.5, 118.5, false);
   box('solar', 52.7, 67.5, 5.5, 5.6, 87, 93, false); box('solar', 52.7, 65, 5.5, 5.6, 93.6, 100.5, false); beam('blueRoof', [59.4, 6.2, 110.4], [7.8, 0.12, 16.6], [0, 0, -0.05]); box('block', 55.7, 63.1, 5.05, 5.9, 102.4, 118.4, false);
   for (const z of [88.6, 92, 109, 112.2, 114.6]) for (const x of [44, 48.4]) { box('steel', x, x + 2.4, 5.05, 5.9, z - 0.7, z + 0.7, false); box('white', x + 0.2, x + 2.2, 5.9, 6, z - 0.5, z + 0.5, false); } // 屋頂排煙機
-  for (const points of [[[40, 83.4], [71.2, 83.4], [71.2, 133.8], [40, 133.8]], [[71.2, 65], [73.5, 62.6], [82.7, 62.6], [82.2, 90], [78, 107.5], [71.2, 119.5]]]) polys.push({ color: 'asphalt', points: points.reverse(), y0: 0, y1: 0.04 }); // 廚房東側與南側的水泥空地，北端伸到草皮旁
-  box('steel', 40, 71, 0, 1.8, 83.2, 83.4); box('steel', 40, 40.2, 0, 1.8, 83.4, 134); box('steel', 71, 71.2, 0, 1.8, 65, 83.4); box('steel', 71.2, 77.6, 0, 1.8, 62.4, 62.6); box('steel', 80.8, 82.7, 0, 1.8, 62.4, 62.6);
+  box('steel', 40, 71, 0, 1.8, 83.2, 83.4); box('steel', 40, 40.2, 0, 1.8, 83.4, 134); box('steel', 71, 71.2, 0, 1.8, 65, 83.4); box('steel', 71.2, 73.4, 0, 1.8, 62.4, 62.6); box('steel', 77.6, 82.7, 0, 1.8, 62.4, 62.6);
+  for (const y of [0.12, 0.95, 1.72]) box('steel', 73.4, 77.6, y, y + 0.06, 62.47, 62.53, false); for (let i = 0; i <= 28; i++) box('steel', 73.4 + i * 0.149, 73.43 + i * 0.149, 0.12, 1.75, 62.485, 62.515, false); // 車道盡頭的鐵柵門
   blocker(40, 71, 83.2, 83.4); blocker(40, 40.2, 83.4, 134); blocker(71, 71.2, 62.4, 83.4); blocker(71, 83, 62.4, 62.6);
   for (let i = 0; i < 7; i++) box('line', 77.8, 82, 0.04, 0.052, 68 + i * 2.6, 68.1 + i * 2.6, false); // 停車格
   for (const z of [121.6, 125.6]) { box('steel', 42.5, 53, 0.5, 0.55, z - 0.03, z + 0.03, false); for (let i = 0; i < 14; i++) for (const dz of [-0.4, 0.4]) box('steel', 42.6 + i * 0.8, 42.64 + i * 0.8, 0, 0.8, z + dz - 0.02, z + dz + 0.02, false); } // 腳踏車架

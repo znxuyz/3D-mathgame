@@ -1,5 +1,6 @@
 // 前棟東端：白磁磚山牆、七級抿石子台階、無障礙坡道，以及樹下通到 AI 中心的車道。依現場照片重建。
 // 衛星圖上這一帶的柏油路大半被樹冠遮住，路線由樹冠縫隙露出的路面、停著的車與照片推得。
+import { EAST_BEND, sheet } from './roads.js';
 import { vehicles } from './car.js';
 
 const X = 62, S0 = 3.95, S1 = 6.5, RUN = 63.7, FOOT = 65.7;  // 山牆、台階的南北範圍、平台邊緣與最下一級
@@ -69,7 +70,7 @@ export function buildEastEnd({ FLOOR0, FLOOR_H, RAIL, box, beam, bar, rod, rods,
   for (const h of [0.85, 0.65]) rod('stainless', [OUT - 0.08, MID + h, TURN], [OUT - 0.08, FLOOR0 + h, Z0 - 0.3], 0.02);
 
   // ---- 鋪面：紅灰磚、植草磚、水溝蓋 ----
-  paint('stepGrey', X, 69.5, S1 + 0.2, 7.6, 2); paint('stepGrey', 69.5, 70.4, -7.9, 13, 3); paint('stepGrey', X, 69.5, -7.9, BACKZ - 0.2, 2); paint('stepGrey', END, 69.5, -7.9, TURN + 0.1, 2);
+  paint('stepGrey', X, 69.5, S1 + 0.2, 7.6, 2); sheet(polys, 'stepGrey', [[X, -7.9], ...EAST_BEND, [70.4, 13.18], [69.5, 13.18], [69.5, TURN + 0.1], [END, TURN + 0.1], [END, BACKZ - 0.2], [X, BACKZ - 0.2]], 0.05); // 沿著車道彎過去的水泥走道
   const brick = (x0, x1, z0, z1) => { // 紅磚底，灰磚鋪成斜角相接的方格，格心各有一塊綠灰磚
     paint('brickPath', x0, x1, z0, z1, 2.5); const g = (c, a, b, d, e) => { a = Math.max(a, x0); b = Math.min(b, x1); d = Math.max(d, z0); e = Math.min(e, z1); if (b > a && e > d) paint(c, a, b, d, e, 3); };
     for (let x = Math.floor(x0 / 1.76) * 1.76; x < x1; x += 1.76) g('brickGrey', x, x + 0.22, z0, z1); for (let z = Math.floor(z0 / 1.76) * 1.76; z < z1; z += 1.76) { g('brickGrey', x0, x1, z, z + 0.22); for (let x = Math.floor(x0 / 1.76) * 1.76; x < x1; x += 1.76) g('brickGreen', x + 0.88, x + 1.21, z + 0.88, z + 1.1); }
@@ -81,16 +82,11 @@ export function buildEastEnd({ FLOOR0, FLOOR_H, RAIL, box, beam, bar, rod, rods,
   const grate = (x, z, w, d, c = 'steel') => { paint('screen', x, x + w, z, z + d, 3.4); for (let i = 0; i * 0.07 < w; i++) paint(c, x + i * 0.07, x + i * 0.07 + 0.03, z, z + d, 3.9); for (const q of [0, d / 2 - 0.02, d - 0.04]) paint(c, x, x + w, z + q, z + q + 0.04, 3.9); };
   grate(69.6, 3.4, 0.7, 0.85); grate(69.6, -1.6, 0.7, 0.6); grate(69.7, -5.2, 0.7, 0.9); grate(66.7, 6.85, 0.75, 0.55, 'brown'); grate(63, 6.9, 0.7, 0.5, 'brown');
 
-  // ---- 樹下的車道：正門廣場往東，繞過樹群彎到前棟東側 ----
-  const north = [[13.5, -28.4], [30, -28.9], [46, -29.4], [54, -29], [58, -27], [59.6, -24.8], [61.6, -21.6], [64, -18.6], [75.6, -7.4], [77, -5], [77, 13.1]];
-  const south = [[13.5, -22.8], [30, -23.6], [46, -23.8], [51, -23.1], [55, -21.2], [57.4, -19.4], [59.3, -17.5], [61.8, -14.4], [68, -7.6], [70.3, -5.2], [70.3, 13.1]];
-  for (let i = 1; i < north.length; i++) polys.push({ color: 'asphalt', points: [north[i - 1], south[i - 1], south[i], north[i]], y0: 0, y1: 0.03 });
-  for (const pts of [[[70.4, -4.4], [71.2, -4.9], [71.9, -4.6], [72.3, -3.9], [73.1, -3.8]], [[70.5, 5.2], [71.4, 4.3], [71.7, 3], [72.6, 1.9], [72.7, 0.4], [73.4, -0.7]], [[74.8, 9.5], [74.2, 7.7], [74.7, 6.1], [74.1, 4.9]], [[58, -21.5], [59.4, -22], [60.1, -23.1], [61, -23.4]]]) // 路面裂縫
-    for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]]; bar('dark', [a[0], 0.027, a[1]], [b[0], 0.027, b[1]], 0.014); }
+  // ---- 樹下的車道兩旁（路面在 roads.js）----
   for (let i = 0; i < 60; i++) { const x = 58 + (i * 11.3 % 11), z = -19 + (x - 58) * 1.02 + (i * 2.7 % 2.4), k = 0.05 + (i % 3) * 0.02; flat(['leafFall', 'carton', 'brown'][i % 3], x, x + k * 1.7, -0.02, 0.036, z, z + k); } // 路邊落葉
-  const ground = (c, y, pts) => polys.push({ color: c, points: pts, y0: -0.05, y1: y }); // 樹下踩禿的泥土，邊緣不規則
-  ground('soil', -0.012, [[57.6, -18.2], [48, -21.9], [38, -22.2], [35.5, -19.5], [41, -15.6], [50, -13.6], [60.5, -11.2], [61, -13.8]]); ground('soil', -0.012, [[64, -9.6], [61.4, -12.6], [59.6, -10.2], [60.8, -8.6], [63.4, -8.4]]);
-  ground('soil', -0.012, [[60.4, -28.4], [57.8, -29.9], [48, -31], [46.5, -33], [56, -34.2], [60, -31.6]]); ground('soil', -0.012, [[63, -24.9], [62.2, -26.1], [60, -26.2], [59.7, -24.2], [61, -22.7]]);
+  const ground = (c, y, pts) => sheet(polys, c, pts.map(p => [...p, 6]), y); // 樹下的泥土，邊緣是圓弧
+  ground('soil', -0.012, [[57.6, -18.2], [48, -21.9], [38, -22.2], [35.5, -19.5], [41, -15.6], [50, -13.6], [60.5, -11.2], [61, -13.8]]);
+  ground('soil', -0.012, [[60.4, -28.4], [57.8, -29.9], [48, -31], [46.5, -33], [56, -34.2], [60, -31.6]]);
   for (let i = 0; i < 260; i++) { const far = i % 3 === 0, x = 36 + (i * 17.93 % 25), z = far ? -29.8 - (i * 3.31 % 5) : -21 + (x - 36) * 0.18 + (i * 2.77 % 6.5), k = 0.05 + (i % 4) * 0.018; flat(['leafFall', 'carton', 'brown', 'leafFall', 'yellow'][i % 5], x, x + k * 1.8, -0.02, -0.004, z, z + k); }
 
   const { car, scooter } = vehicles({ beam, rod, rods, polys, blocker });

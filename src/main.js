@@ -228,10 +228,11 @@ for (const { color, a, b, ra, rb, ball } of world.rods) {
 for (const { color, x, z, r, from, to, y0, y1 } of world.arcs) {
   piece(new THREE.CylinderGeometry(r, r, y1 - y0, 32, 1, true, from, to - from), color, THREE.DoubleSide).place(new THREE.Matrix4().setPosition(x, (y0 + y1) / 2, z));
 }
-for (const { color, points, y0, y1 } of world.polys) { // 凸多邊形：上下兩面加側面
+for (const { color, points, y0, y1, flat } of world.polys) { // 凸多邊形：上下兩面加側面
   const n = points.length, h = (v, i) => Array.isArray(v) ? v[i] : v, pos = [];
   const lo = i => [points[i % n][0], h(y0, i % n), points[i % n][1]], hi = i => [points[i % n][0], h(y1, i % n), points[i % n][1]];
   for (let i = 0; i < n; i++) {
+    if (flat) { if (i > 0 && i < n - 1) pos.push(...hi(0), ...hi(i), ...hi(i + 1)); continue; }
     if (i > 0 && i < n - 1) pos.push(...hi(0), ...hi(i), ...hi(i + 1), ...lo(0), ...lo(i + 1), ...lo(i));
     pos.push(...lo(i), ...lo(i + 1), ...hi(i + 1), ...lo(i), ...hi(i + 1), ...hi(i));
   }
